@@ -34,16 +34,16 @@ def _data_labels():
         if col is None:
             continue
         for r in rows:
-            yield path.relative_to(REPO).as_posix(), r[col], r.get("backbone") or None
+            yield path.relative_to(REPO).as_posix(), r[col], r.get("backbone") or None, r.get("side") or None
 
 
 def test_every_data_label_is_mapped_or_explicitly_excluded():
     unmapped = set()
-    for path, label, backbone in _data_labels():
+    for path, label, backbone, side in _data_labels():
         if label in EXCLUDED_ARMS:
             continue
         try:
-            parsed = parse_legacy(label, backbone=backbone)
+            parsed = parse_legacy(label, backbone=backbone, side=side)
         except UnknownLegacyName:
             unmapped.add((path, label))
             continue
@@ -84,6 +84,22 @@ def test_names_follow_the_technique_chain():
 def test_known_translations(label, expected):
     p = parse_legacy(label)
     assert (p.method, p.budget, p.scales) == expected
+
+
+@pytest.mark.parametrize("label,kw,expected", [
+    ("M5_core_raw_nocal_noctx_blur", {}, ("Comp-DCT2D-RTN4", "full", "5-8", "")),
+    ("M5_alpha0.0_ctx1", {}, ("Comp-DCT2D-RTN4", "full", "5-8", "+ spatial calibration (alpha 0) + K-means context head")),
+    ("M5_blocks5to9_core", {}, ("Comp-DCT2D-RTN4", "full", "5-9", "")),
+    ("b59_adaptive_int8_256k", {}, ("Comp-INT8", "256k", "5-9", "")),
+    ("Projected_S2", {}, ("Comp-LDCT-ProjGPTQ4", "", "5-8", "")),
+    ("DPLO_sw3", {}, ("Comp-LDCT-DPLO4", "", "5-8", "3 sweeps")),
+    ("S2_gptq", {}, ("Comp-LDCT-GPTQ4", "", "5-8", "")),
+    ("int4_raw", {"side": "top"}, ("PCA-RTN4", "", "5-8", "")),
+    ("fp32_sT_top_64k", {}, ("PCA-FP32", "64k", "5-8", "")),
+])
+def test_round2_translations(label, kw, expected):
+    p = parse_legacy(label, **kw)
+    assert (p.method, p.budget, p.blocks, p.variant) == expected
 
 
 def test_v3_ambiguity_is_resolved():

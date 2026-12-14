@@ -45,10 +45,11 @@ DEFAULT_BACKBONE = "DINOv2-B/14-reg4"
 DEFAULT_SCALES = "392+784"
 DEFAULT_BLOCKS = "5-8"
 
-ROLE_ORDER = ("ours", "ablation", "control", "baseline")
+ROLE_ORDER = ("ours", "ablation", "mechanism", "control", "baseline")
 ROLE_LABEL = {
     "ours": "Proposed (ours)",
     "ablation": "Ablation of the proposed pipeline",
+    "mechanism": "Stage 9 mechanism study (does not replace the proposed model)",
     "control": "Internal control / oracle",
     "baseline": "Baseline on the same DINOv2 features",
 }
@@ -112,6 +113,18 @@ METHODS: tuple[Method, ...] = (
     _m("Comp-LDCT-GPTQ4-EigW", "ablation", "Comp", "LDCT", "GPTQ", 4,
        "Proposed INT4 model with eigenvalue (Ledoit-Wolf) weighted complement scoring.",
        "Eigen-weighted minor", "SC203-INT4-WeightedLW", "A4"),
+    # ---------------------------------------------------------------- Stage 9 mechanism study
+    _m("Comp-LDCT-DPLO4", "mechanism", "Comp", "LDCT", "DPLO", 4,
+       "Starts from the Comp-LDCT-GPTQ4 codes and moves individual INT4 codes to minimise the post-QR "
+       "leakage objective directly (Direct Post-QR Leakage Optimisation). Mechanism study only.",
+       "S3", "S3_DPLO", "SC203-INT4-DPLO"),
+    _m("Comp-LDCT-ProjGPTQ4", "mechanism", "Comp", "LDCT", "ProjGPTQ", 4,
+       "One GPTQ pass with the projected Hessian P_perp Sigma P_perp (P_perp projects off the stored subspace): "
+       "same bytes and encode time as Comp-LDCT-GPTQ4. Pilot-8 classes only.",
+       "Projected_S2", "SC203-INT4-Proj"),
+    _m("Comp-LDCT-CD4", "mechanism", "Comp", "LDCT", "CD", 4,
+       "Equal-compute coordinate-descent control for Comp-LDCT-DPLO4.",
+       "CD_Surrogate", "SC203-INT4-CDSur"),
     # ---------------------------------------------------------------- controls
     _m("Comp-FP16", "control", "Comp", "none", "FP16", 16,
        "PCA complement basis stored in FP16 (no quantization)."),
@@ -175,14 +188,11 @@ METHOD_BY_NAME: dict[str, Method] = {m.name: m for m in METHODS}
 # Legacy names that refer to work kept OUT of this repository, with the name we
 # would give them, so questions in the presentation can still be answered.
 OUT_OF_SCOPE: tuple[tuple[str, str, str], ...] = (
-    ("S3, S3_DPLO, minor_S3_DPLO", "Comp-LDCT-DPLO4", "Stage 9 post-QR leakage optimisation; mechanism study only, does not replace Comp-LDCT-GPTQ4."),
-    ("Projected_S2", "Comp-ProjGPTQ4", "Stage 9 projected-Hessian GPTQ; Pilot-8 only."),
-    ("CD_Surrogate", "Comp-LDCT-CD4", "Stage 9 equal-compute coordinate-descent control."),
     ("V4 ... V14, V14_final_w55_autohflip_256k", "TriHybrid (3 backbones)", "Teammate track (DINOv2 + DINOv3 + WRN50, ~309 MiB encoder); Dev-27 only, no holdout."),
     ("baseline_package_v1 (RTX 5050)", "Companion replication", "Independent re-run on an RTX 5050; adds KMeans-INT8-1NN, Coreset1%-kNN, Random10%-kNN."),
     ("PatchCore (10 variants), AnomalyDINO", "PatchCore / AnomalyDINO", "Upstream code, different backbone and resolution; reference only."),
     ("Dinomaly, INP-Former, RD4AD, SuperSimpleNet, RAD-DINOv3", "(do not cite)", "Old budget-cut trainable runs in legacy_handoff/; not comparable."),
-    ("M0-M5, v2_*", "Head ablations", "Stage 2 ablations that justified the head-free pipeline."),
+    ("v2_*", "Head ablations on the old v2 model", "Stage 2 head ablations of the legacy v2 model (the M5 ones are in this repo)."),
     ("Pilot v2, HAC, Hybrid*, Multiscale v1/v2, PA1-PA4, v1_btad", "Legacy Gen 0-2", "Earlier team prototypes (pre center-crop fix 5e811ba)."),
 )
 
@@ -208,6 +218,12 @@ ARM_TO_METHOD: dict[str, str] = {
     "fp32_matched": "Comp-FP32", "minor_fp32_same_rank": "Comp-FP32", "fp32_same_rank": "Comp-FP32",
     "fp32_sM_minor256": "Comp-FP32",
     "adaptive_C1": "Adapt-LDCT-RTN4", "adaptive_S2": "Adapt-LDCT-GPTQ4",
+    "fp32_full": "Comp-FP32", "fp32_sM_minor": "Comp-FP32", "fp32_sT_top": "PCA-FP32",
+    # Stage 9 labels
+    "C1_rtn": "Comp-LDCT-RTN4", "S1_mseclip": "Comp-LDCT-Clip4", "S2_gptq": "Comp-LDCT-GPTQ4",
+    "S3": "Comp-LDCT-DPLO4", "S3_DPLO": "Comp-LDCT-DPLO4", "S3_DPLO_GPTQ_sw2": "Comp-LDCT-DPLO4",
+    "minor_S3_DPLO": "Comp-LDCT-DPLO4",
+    "Projected_S2": "Comp-LDCT-ProjGPTQ4", "CD_Surrogate": "Comp-LDCT-CD4", "minor_CD_Surrogate": "Comp-LDCT-CD4",
     # baselines
     "top_fp16": "PCA-FP16", "twoscale_fp16_top": "PCA-FP16",
     "top_fp32_same_rank": "PCA-FP32", "top_fp32_matched": "PCA-FP32",
@@ -231,6 +247,32 @@ ARM_VARIANTS: dict[str, tuple[str, str]] = {
     "S1_diagH_clip": ("Comp-LDCT-Clip4", "diag(H)-weighted clip"),
     "H_lambda_0.5": ("Comp-LDCT-GPTQ4", "Hessian off-diagonal x0.5"),
     "S1_plus_S2": ("Comp-LDCT-GPTQ4", "MSE-clip scales + GPTQ"),
+    "S3_DPLO_locked": ("Comp-LDCT-DPLO4", "locked Pilot-8 configuration"),
+}
+
+# Stage 9 DPLO solver / stability variants (prefix DPLO_)
+DPLO_VARIANTS: dict[str, str] = {
+    "RTN": "initialised from RTN codes", "pm1_sw2": "+/-1 code moves, 2 sweeps", "sw1": "1 sweep",
+    "sw3": "3 sweeps", "sw5": "5 sweeps", "grad_top05": "update the top 5 % columns by gradient",
+    "grad_top10": "update the top 10 % columns by gradient", "grad_top25": "update the top 25 % columns by gradient",
+    "random_10": "update 10 % random columns", "col_reverse": "column order reversed",
+    "col_eigdesc": "column order by eigenvalue", "col_graddesc": "column order by gradient",
+    "sigma_off": "conditioning gate off", "sigma_025": "conditioning gate 0.25", "sigma_075": "conditioning gate 0.75",
+    "scale_unitnorm": "unit-norm column rescaling", "moment_fp16": "FP16 second moment",
+}
+
+# Stage 2 head ablations of the first INT4 model (prefix M5_): suffix -> (blocks, variant)
+M5_VARIANTS: dict[str, tuple[str, str]] = {
+    "core_raw_nocal_noctx_blur": ("5-8", ""),
+    "core_raw_nocal_noctx_noblur": ("5-8", "no blur"),
+    "alpha0.0_ctx0": ("5-8", "+ spatial calibration (alpha 0)"),
+    "alpha0.0_ctx1": ("5-8", "+ spatial calibration (alpha 0) + K-means context head"),
+    "alpha0.16_ctx0": ("5-8", "+ spatial calibration (alpha 0.16)"),
+    "alpha0.16_ctx1": ("5-8", "+ spatial calibration (alpha 0.16) + K-means context head"),
+    "core_global_deep": ("5-8", "+ global image head (deep)"),
+    "core_global_deep_early": ("5-8", "+ global image head (deep + early)"),
+    "blocks5to9_core": ("5-9", ""),
+    "blocks5to9_alpha0.0_ctx0": ("5-9", "+ spatial calibration (alpha 0)"),
 }
 
 # Labels found in the data that belong to out-of-scope work.
@@ -250,7 +292,8 @@ _TAG_CODEC = {
 }
 _BUDGET_RE = re.compile(r"^(.*?)_(\d+k|full)$")
 _BLOCK_PREFIX = {"early_1_4__": "1-4", "mid_5_8__": "5-8", "late_8_11__": "8-11"}
-_BACKBONE_LABEL = {"wrn50": "WideResNet-50", "clip_b16": "CLIP ViT-B/16"}
+_BACKBONE_LABEL = {"wrn50": "WideResNet-50", "wrn50_2": "WideResNet-50", "clip_b16": "CLIP ViT-B/16",
+                   "clip_vit_b16": "CLIP ViT-B/16"}
 
 
 class UnknownLegacyName(KeyError):
@@ -273,17 +316,36 @@ class Parsed:
         return self.method if self.qr else f"{self.method}-noQR"
 
 
-def parse_legacy(arm: str, *, backbone: str | None = None) -> Parsed:
+def parse_legacy(arm: str, *, backbone: str | None = None, side: str | None = None) -> Parsed:
     """Translate one legacy experiment label into a method name + attributes.
 
-    ``backbone`` is the value of a ``backbone`` column if the source CSV has one.
+    ``backbone`` / ``side`` are the values of a ``backbone`` / ``side`` column when the
+    source CSV has one (Stage 6 M1 stores the same codec once per side).
     Raises :class:`UnknownLegacyName` for labels that are neither mapped nor
     explicitly excluded, and ``ValueError`` for excluded labels.
     """
+    parsed = _parse(arm, backbone)
+    if side == "top" and parsed.method.startswith("Comp-"):
+        pca = "PCA-" + parsed.method[len("Comp-"):]
+        if pca not in METHOD_BY_NAME:
+            raise UnknownLegacyName(f"{arm} on the PCA side")
+        parsed = Parsed(pca, parsed.budget, parsed.scales, parsed.backbone, parsed.blocks, parsed.variant, parsed.qr)
+    return parsed
+
+
+def _parse(arm: str, backbone: str | None) -> Parsed:
     if arm in EXCLUDED_ARMS:
         raise ValueError(f"{arm!r} is excluded: {EXCLUDED_ARMS[arm]}")
     attrs: dict[str, object] = {}
     stem = arm
+
+    if stem.startswith("M5_") and stem[3:] in M5_VARIANTS:  # Stage 2 head ablations (first INT4 model)
+        blocks, variant = M5_VARIANTS[stem[3:]]
+        return Parsed("Comp-DCT2D-RTN4", budget="full", blocks=blocks, variant=variant)
+    if stem.startswith("b59_"):  # Stage 2 matched control with DINOv2 blocks 5..9
+        stem, attrs["blocks"] = stem[4:], "5-9"
+    if stem.startswith("DPLO_") and stem[5:] in DPLO_VARIANTS:  # Stage 9 solver / stability ablations
+        return Parsed("Comp-LDCT-DPLO4", variant=DPLO_VARIANTS[stem[5:]])
 
     for prefix, blocks in _BLOCK_PREFIX.items():
         if stem.startswith(prefix):

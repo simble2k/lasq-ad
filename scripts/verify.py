@@ -63,7 +63,7 @@ def gate_names() -> list[str]:
             if r[col] in EXCLUDED_ARMS:
                 continue
             try:
-                parse_legacy(r[col], backbone=r.get("backbone") or None)
+                parse_legacy(r[col], backbone=r.get("backbone") or None, side=r.get("side") or None)
             except UnknownLegacyName:
                 errs.add(f"unmapped label {r[col]!r} in {p.relative_to(REPO)}")
     return sorted(errs)

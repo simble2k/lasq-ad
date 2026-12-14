@@ -14,6 +14,7 @@ import sys
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
+from sc203.bank import RECIPES  # noqa: E402
 from sc203.naming import (  # noqa: E402
     ARM_TO_METHOD,
     ARM_VARIANTS,
@@ -64,17 +65,22 @@ def render() -> str:
         "Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default) and DINOv2 blocks "
         "(5-8 by default) are **separate columns** in every table, not part of the name.",
         "",
+        "**Code here**: `yes` = the encoder is implemented in `sc203/` (`sc203.encode_bank(spectra, name, ...)`) and "
+        "checked against the original code by `tests/test_parity.py`; `results only` = this repository has the "
+        "result files, the implementation lives in the original repository (see docs/PROVENANCE.md).",
+        "",
         "## Methods in this repository",
         "",
     ]
     for role in ROLE_ORDER:
         ms = [m for m in METHODS if m.role == role]
         out += [f"### {ROLE_LABEL[role]}", "",
-                "| Name | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |",
-                "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |"]
+                "| Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |",
+                "| :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |"]
         for m in ms:
-            bits = m.quantizer + (str(m.bits) if m.quantizer in ("RTN", "Clip", "GPTQ") else "")
-            cells = [f"**{m.display}**", m.stores, m.rotation, bits, m.summary, ", ".join(m.aliases) or "-",
+            bits = m.quantizer + (str(m.bits) if m.quantizer in ("RTN", "Clip", "GPTQ", "DPLO", "ProjGPTQ", "CD") else "")
+            code = "yes" if m.name in RECIPES else "results only"
+            cells = [f"**{m.display}**", code, m.stores, m.rotation, bits, m.summary, ", ".join(m.aliases) or "-",
                      ", ".join(sorted(arms.get(m.name, []))) or "-"]
             out.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
         out.append("")
@@ -90,6 +96,9 @@ def render() -> str:
         "`early_1_4__` / `mid_5_8__` / `late_8_11__` -> `blocks` column.",
         "- Suffixes `_16k` ... `_256k` / `_full` -> `budget` column.",
         "- `S2_gamma_*`, `S2_order_*`, `S2_64k_<post-processing>` -> `Comp-LDCT-GPTQ4` with a `variant` column.",
+        "- Stage 2 head ablations `M5_*` -> `Comp-DCT2D-RTN4` at full rank with the head in `variant`; prefix `b59_` -> blocks 5-9.",
+        "- Stage 9 `DPLO_*` -> `Comp-LDCT-DPLO4` with the solver setting in `variant`.",
+        "- Stage 6 M1 rows with `side = top` -> the `PCA-` version of the codec.",
         "- Excluded on purpose: " + ", ".join(f"`{k}` ({v})" for k, v in EXCLUDED_ARMS.items()) + ".",
         "",
         "## Names for work that is NOT in this repository",
