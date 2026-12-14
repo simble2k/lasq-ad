@@ -1,0 +1,87 @@
+{
+  "headroom_by_budget": {
+    "128k": {
+      "Bplus_int8_aupro05": 83.34317498654349,
+      "C1_left_dct_rtn_aupro05": 83.5188527726481,
+      "S2_gptq_int4_aupro05": 83.82149943984109,
+      "minor_fp32_same_rank_aupro05": 83.91867201956015,
+      "quant_headroom_fp32_minus_s2_pp": 0.09717257971905724,
+      "s2_minus_c1_pp": 0.30264666719298816
+    },
+    "16k": {
+      "Bplus_int8_aupro05": 67.23142456001575,
+      "C1_left_dct_rtn_aupro05": 70.33260249480152,
+      "S2_gptq_int4_aupro05": 76.79945010774354,
+      "minor_fp32_same_rank_aupro05": 76.54587294417266,
+      "quant_headroom_fp32_minus_s2_pp": -0.2535771635708812,
+      "s2_minus_c1_pp": 6.4668476129420185
+    },
+    "32k": {
+      "Bplus_int8_aupro05": 77.2854836907768,
+      "C1_left_dct_rtn_aupro05": 79.82399925740037,
+      "S2_gptq_int4_aupro05": 81.23861321244858,
+      "minor_fp32_same_rank_aupro05": 81.4229545319229,
+      "quant_headroom_fp32_minus_s2_pp": 0.18434131947431354,
+      "s2_minus_c1_pp": 1.4146139550482104
+    },
+    "64k": {
+      "Bplus_int8_aupro05": 81.55800400588728,
+      "C1_left_dct_rtn_aupro05": 82.70589652495215,
+      "S2_gptq_int4_aupro05": 83.20755103043257,
+      "minor_fp32_same_rank_aupro05": 83.35252015316142,
+      "quant_headroom_fp32_minus_s2_pp": 0.14496912272885254,
+      "s2_minus_c1_pp": 0.5016545054804169
+    }
+  },
+  "mode": "stage9_0_ceiling",
+  "n_categories": 27,
+  "protocol_version": "sc203-stage9-dplo-s3-2026-12",
+  "recommended_pilot8_pairs": [
+    [
+      "mvtec_ad",
+      "screw"
+    ],
+    [
+      "mvtec_ad",
+      "hazelnut"
+    ],
+    [
+      "mvtec_ad",
+      "pill"
+    ],
+    [
+      "mvtec_ad",
+      "toothbrush"
+    ],
+    [
+      "visa",
+      "pcb4"
+    ],
+    [
+      "visa",
+      "macaroni2"
+    ],
+    [
+      "visa",
+      "cashew"
+    ],
+    [
+      "visa",
+      "pcb3"
+    ]
+  ],
+  "recommended_primary_budget": "16k",
+  "runtime_fingerprint": {
+    "compute_capability": "sm_89",
+    "cuda_version": "13.0",
+    "fingerprint_sha256": "a7cf9430c0a48ffdd29d89662af1600bbb2af158bcd999fdf75bfec2ca8bf0a4",
+    "gpu_name": "NVIDIA L4",
+    "gpu_tier": "L4",
+    "sdp_backends": {
+      "flash_sdp_enabled": true,
+      "math_sdp_enabled": true,
+      "mem_efficient_sdp_enabled": true
+    },
+    "torch_version": "2.14.1+cu130"
+  }
+}

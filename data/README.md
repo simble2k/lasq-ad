@@ -1,6 +1,6 @@
 # Raw result files
 
-Byte-identical copies of the original experiment outputs (SHA-256 in [`MANIFEST.csv`](MANIFEST.csv), origin in [docs/PROVENANCE.md](../docs/PROVENANCE.md)). They keep their **original file names and original method labels**; translate labels with `sc203.naming.parse_legacy` or read the renamed versions in [`results/`](../results/tables/README.md).
+Byte-identical copies of the original experiment outputs: 82 files from the original repository and 7 Stage 9 files from the team Drive (SHA-256 in [`MANIFEST.csv`](MANIFEST.csv), origin in [docs/PROVENANCE.md](../docs/PROVENANCE.md)). They keep their **original file names and original method labels**; translate labels with `sc203.naming.parse_legacy` or read the renamed versions in [`results/`](../results/tables/README.md).
 
 | Folder | Contents | Main files |
 | :--- | :--- | :--- |
@@ -11,7 +11,9 @@ Byte-identical copies of the original experiment outputs (SHA-256 in [`MANIFEST.
 | `ad2_private/` | Official MVTec AD 2 server results (hidden splits) and the ClassF1 audit | `*_leaderboard_*.json`, `mvtec_ad2_private_leaderboard_comparison.csv` |
 | `efficiency/` | Load / scoring latency (L4 GPU, CPU), multi-SKU memory, lossless coding | `stage3_l4_profile.csv`, `stage8_multiclass_gpu_cpu_profile.csv`, `stage8_multi_sku_footprint.csv` |
 | `robustness/` | Other backbones (WRN50, CLIP, DINOv2-S/14), DINOv2 depth, number of build images | `stage8b_*`, `stage3_s14.csv`, `stage3_nbuild.csv` |
-| `protocol/` | Frozen protocol and pre-evaluation lock manifests | `protocol_v3.json`, `stage4_lock_manifest.json`, `stage7_lock_v2_manifest.json` |
+| `ablation/` | Design and sensitivity ablations: head-free pipeline, DINOv2 blocks 5-9, GPTQ damping / row order, tau, post-processing, input sizes, byte split between scales | `stage2_v3_ablation_M0_M5.csv`, `stage2_dev_blocks5to9_matched.csv`, `stage8_{gamma,actorder,tau,micro,res392_518}*.csv`, `stage6_m3_allocation_per_cat.csv` |
+| `stage9/` | Stage 9 quantization ceiling, Pilot-8 optimiser ablation, cross-family and low-N stress test (from the team Drive, see PROVENANCE) | `stage9_0_ceiling_dev27.csv`, `stage9b_pilot_summary.csv`, `stage9c_*.csv` |
+| `protocol/` | Frozen protocol, pre-evaluation lock manifests, MVTec AD 2 submission checksums | `protocol_v3.json`, `stage4_lock_manifest.json`, `stage7_lock_v2_manifest.json`, `stage8_blind_lock_manifest.json` |
 
 ## Common columns
 

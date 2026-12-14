@@ -1,0 +1,72 @@
+{
+  "pilot_pairs": [
+    [
+      "mvtec_ad",
+      "screw"
+    ],
+    [
+      "mvtec_ad",
+      "hazelnut"
+    ],
+    [
+      "mvtec_ad",
+      "pill"
+    ],
+    [
+      "mvtec_ad",
+      "toothbrush"
+    ],
+    [
+      "visa",
+      "pcb4"
+    ],
+    [
+      "visa",
+      "macaroni2"
+    ],
+    [
+      "visa",
+      "cashew"
+    ],
+    [
+      "visa",
+      "pcb3"
+    ]
+  ],
+  "primary_budget": "16k",
+  "protocol_version": "sc203-stage9-dplo-s3-2026-12",
+  "runtime_fingerprint": {
+    "compute_capability": "sm_89",
+    "cuda_version": "13.0",
+    "fingerprint_sha256": "a7cf9430c0a48ffdd29d89662af1600bbb2af158bcd999fdf75bfec2ca8bf0a4",
+    "gpu_name": "NVIDIA L4",
+    "gpu_tier": "L4",
+    "sdp_backends": {
+      "flash_sdp_enabled": true,
+      "math_sdp_enabled": true,
+      "mem_efficient_sdp_enabled": true
+    },
+    "torch_version": "2.14.1+cu130"
+  },
+  "selected_arm": "DPLO_col_graddesc",
+  "selected_dplo_config": {
+    "alpha_projector": 0.0,
+    "cand_mode": "full",
+    "candidate_fraction": 1.0,
+    "col_order": "grad_norm_desc",
+    "decoder_obj_tol": 0.001,
+    "max_sweeps": 2,
+    "min_sigma": 0.5,
+    "moment_mode": "cov_fp64",
+    "rank_tol": 1e-12,
+    "refresh_every": 16,
+    "scale_policy": "frozen_s2",
+    "seed": 20309,
+    "solver_mode": "fast_rank1",
+    "step_mode": "full_alphabet",
+    "tol": 1e-10,
+    "track_peak_ram": false
+  },
+  "selected_init_mode": "s2",
+  "selected_refine_mode": "dplo"
+}

@@ -102,7 +102,48 @@ SELECTION: dict[str, list[str]] = {
         "stage4_lock_manifest.json",
         "stage7_v3_optim/stage7_lock_v2_manifest.json",
         "stage7_v3_optim/stage7_lock_v2_manifest.json.sha256",
+        "stage8_paper_closure/session3_blind_and_external/stage8_blind_lock_manifest.json",
+        "stage8_paper_closure/session3_blind_and_external/mvtec_ad2_private_s2/ad2_private_s2_submission_manifest.json",
+        "stage4_ad2_submissions_sha256.json",
     ],
+    "ablation": [
+        "stage2_v3_ablation_M0_M5.csv",
+        "stage2_dev_blocks5to9_matched.csv",
+        "stage8_paper_closure/session2_s2_mechanism_dev27/stage8_gamma_sweep_dev27.csv",
+        "stage8_paper_closure/session2_s2_mechanism_dev27/stage8_actorder_dev27.csv",
+        "stage8_paper_closure/session2_s2_mechanism_dev27/stage8_tau_sweep_dev27.csv",
+        "stage8_paper_closure/session2_s2_mechanism_dev27/stage8_res392_518_dev27.csv",
+        "stage8_paper_closure/session2_s2_mechanism_dev27/stage8_micro_controls_dev27.csv",
+        "stage6_v3_geometry/stage6_m3_allocation_per_cat.csv",
+        "stage6_v3_geometry/stage6_supp_table_allocation.csv",
+    ],
+}
+SELECTION["mechanism"] += [
+    "stage6_v3_geometry/stage6_m1_top_vs_minor_int4_full.csv",
+    "stage6_v3_geometry/stage6_m2_truncation_fp32_per_cat.csv",
+    "stage6_v3_geometry/stage6_m2_leakage_per_cat.csv",
+    "stage6_v3_geometry/stage6_parity_check.json",
+    "posthoc_ad2_pr_bins.csv",
+    "posthoc_fidelity_bootstrap_256k.json",
+    "stage8_paper_closure/session2_s2_mechanism_dev27/stage8_ad2_128k_fp32_control.csv",
+]
+SELECTION["external"] += ["stage8_paper_closure/session4_mvtec_ff_viz_profile/mvtec_center_crop_gt_loss_audit.csv"]
+SELECTION["robustness"] += [
+    "stage8_paper_closure/session2_cross_family_and_blocks/dino_blocks_dev27/stage8b_dino_blocks_bootstrap.json",
+]
+
+# Stage 9 results exist only on the team Google Drive (SC203_FINAL_MODEL/12_stage9_dplo), with no
+# SHA-256 manifest. They were downloaded once with the Drive connector; this script only checks their
+# size against the Drive metadata and records the hash. path -> (Drive file id, Drive folder, bytes)
+DRIVE_ROOT = "SC203_FINAL_MODEL/12_stage9_dplo"
+DRIVE_FILES: dict[str, tuple[str, str, int]] = {
+    "stage9/stage9_0_ceiling_dev27.csv": ("1jADswo4zY7mswK63jmNdy_sSXs5Ot6oX", "stage9_0_ceiling", 191440),
+    "stage9/stage9_0_headroom_summary.json": ("1nQlzXAWBaSj4oGOnA4Jbmjih_pGO7Fl9", "stage9_0_ceiling", 2297),
+    "stage9/stage9b_pilot_summary.csv": ("1XiEPysiXHKxbYrUn5rI0RK7vA4AaQJPZ", "stage9b_pilot", 9681),
+    "stage9/stage9b_pilot_ablation.csv": ("1sGWoz12-juznmTxu_SXRYHToZw1GHmcD", "stage9b_pilot", 313700),
+    "stage9/stage9_pilot_lock.json": ("1u6XXMYDNYb-tAlHmQdWQ_TkeqpZ73lcR", "stage9b_pilot", 1443),
+    "stage9/stage9c_cross_family_dev27.csv": ("1ncLbQVi-j4eMtVyXkyAkAYrp94srD0NH", "stage9c_cross_family", 177483),
+    "stage9/stage9c_low_nbuild_stress.csv": ("1lX-Pp2UpSEimZfJG1WPIi-VFJcQzw6fN", "stage9c_cross_family", 53375),
 }
 
 
@@ -152,20 +193,36 @@ def main() -> int:
             digest = sha256(blob).hexdigest()
             rows.append({
                 "path": dest.relative_to(repo).as_posix(),
+                "source": f"git:{COMMIT[:7]}",
                 "source_path": RES + rel,
-                "source_commit": COMMIT[:7],
                 "sha256": digest,
                 "bytes": len(blob),
                 "in_original_manifest": "yes" if orig else "no",
                 "line_endings": eol,
             })
+    for rel, (drive_id, folder, size) in DRIVE_FILES.items():
+        p = data / rel
+        if not p.exists():
+            raise SystemExit(f"missing {p}: download Drive file {drive_id} first")
+        blob = p.read_bytes()
+        if len(blob) != size:
+            raise SystemExit(f"{rel}: {len(blob)} bytes on disk but {size} on Drive")
+        rows.append({
+            "path": p.relative_to(repo).as_posix(),
+            "source": f"drive:{drive_id}",
+            "source_path": f"{DRIVE_ROOT}/{folder}/{p.name}",
+            "sha256": sha256(blob).hexdigest(),
+            "bytes": len(blob),
+            "in_original_manifest": "no (no Drive manifest)",
+            "line_endings": "crlf" if b"\r\n" in blob else "lf",
+        })
     with open(data / "MANIFEST.csv", "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     n_listed = sum(r["in_original_manifest"] == "yes" for r in rows)
-    print(f"copied {len(rows)} files ({sum(r['bytes'] for r in rows) / 1e6:.2f} MB); "
-          f"{n_listed} verified against the original MANIFESTs")
+    print(f"{len(rows)} files ({sum(r['bytes'] for r in rows) / 1e6:.2f} MB); "
+          f"{n_listed} verified against the original MANIFESTs, {len(DRIVE_FILES)} from Drive (size-checked)")
     return 0
 
 
