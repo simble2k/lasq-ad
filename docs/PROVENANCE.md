@@ -19,18 +19,56 @@ Every function was copied from the original package with its body unchanged; onl
 | `bank.encode_int4_bank` | `sc203_bplus/stage8_mechanisms.py: encode_stage8_subspace_bank` |
 | `scoring.*` | `sc203_bplus/subspace_codec.py` |
 | `features.extract_tokens` | `sc203_bplus/features.py: extract_single_pass_features` (final-model path only) |
+| `metrics.*` (AUPRO, pixel AP/AUROC, paired bootstrap) | `sc203_bplus/metrics.py` (whole file, verbatim) |
 
-Not carried over: the Stage 0–9 GPU runners, Colab notebooks, Drive checkpointing, runtime lock guards, metric and bootstrap code (the numbers in `data/` were produced by them).
+Not carried over:
+- the Stage 0–9 GPU runners and Colab notebooks
+- the same-feature baselines (`stage8_baselines.py`) and the Stage 9 optimisers (`stage9_dplo.py`)
+- dataset loaders, Drive checkpointing and runtime lock guards
 
-**Parity.** `tools/make_golden.py` ran the original functions on deterministic synthetic features (D = 64 and D = 768, two scales) for every codec in `bank.RECIPES` and three budgets, and stored payload hashes, decoded bases, anomaly maps and scores in `tests/fixtures/`. `tests/test_parity.py` requires byte-identical payloads and anomaly maps on the same platform, and on any platform requires identical decoding of the original payloads and near-identical re-encoding. The same run confirmed that the Stage 7 encoder (`encode_stage7_bank`) and the Stage 8 encoder produce byte-identical banks for `Comp-LDCT-GPTQ4`, `Comp-DCT2D-RTN4` and `Comp-INT8` (18 / 18 cases).
+The results of these are in `data/`; [NAMING.md](../NAMING.md) marks each method as `yes` (code here) or `results only`.
+
+**Metric parity.** The same tool also ran the original `evaluate_predictions`, `exact_aupro_reference` and `paired_image_bootstrap` (200 replicates, fixed seed) on synthetic masks and maps. `tests/test_metrics.py` requires identical numbers on the same platform and a relative difference ≤ 1e-6 elsewhere.
+
+**Codec parity.** `tools/make_golden.py` ran the original functions on deterministic synthetic features (D = 64 and D = 768, two scales) for every codec in `bank.RECIPES` and three budgets, and stored payload hashes, decoded bases, anomaly maps and scores in `tests/fixtures/`. `tests/test_parity.py` requires byte-identical payloads and anomaly maps on the same platform, and on any platform requires identical decoding of the original payloads and near-identical re-encoding. The same run confirmed that the Stage 7 encoder (`encode_stage7_bank`) and the Stage 8 encoder produce byte-identical banks for `Comp-LDCT-GPTQ4`, `Comp-DCT2D-RTN4` and `Comp-INT8` (18 / 18 cases).
 
 The original repository also locks 12 core files by SHA-256 (`data/protocol/stage4_lock_manifest.json`); those hashes refer to the files inside the Colab bundle, not to this extract.
 
 ## Data (`data/`)
 
-61 files selected from the three original MANIFEST files (`sc203_bplus/results/MANIFEST.csv`, `stage7_v3_optim/MANIFEST.csv`, `stage8_paper_closure/MANIFEST.csv`). `tools/collect_data.py` read them from the Git object store of commit `83e9a29` and restored the exact bytes whose SHA-256 the original MANIFEST lists: the experiment CSVs were written with CRLF line endings and Git had normalised them to LF, so 32 CSVs are stored here with CRLF again. All 61 files match their original SHA-256. `.gitattributes` keeps Git from touching them.
+89 files, from two sources.
 
-`data/MANIFEST.csv` columns: `path` (here), `source_path` (original repository), `source_commit`, `sha256`, `bytes`, `in_original_manifest`, `line_endings`.
+**82 files from the original Git repository.** They were selected from its three MANIFEST files (`sc203_bplus/results/MANIFEST.csv`, `stage7_v3_optim/MANIFEST.csv`, `stage8_paper_closure/MANIFEST.csv`).
+- `tools/collect_data.py` read them from the Git object store of commit `83e9a29`.
+- It restored the exact bytes whose SHA-256 the original MANIFEST lists. The experiment CSVs were written with CRLF line endings and Git had normalised them to LF, so those CSVs are stored here with CRLF again.
+- All 82 match their original SHA-256.
+
+**7 Stage 9 files from the team Google Drive.** They come from `SC203_FINAL_MODEL/12_stage9_dplo`; the owner is the Stage 9 author.
+- The original repository only has the Stage 9 report, and the Drive folder has no SHA-256 manifest.
+- The files were downloaded unchanged with the Google Drive connector on 2026-12-14. `tools/collect_data.py` checks that their sizes equal the Drive metadata and records their SHA-256.
+- Drive file IDs:
+
+| File | Drive ID |
+| :--- | :--- |
+| `stage9_0_ceiling_dev27.csv` | `1jADswo4zY7mswK63jmNdy_sSXs5Ot6oX` |
+| `stage9_0_headroom_summary.json` | `1nQlzXAWBaSj4oGOnA4Jbmjih_pGO7Fl9` |
+| `stage9b_pilot_summary.csv` | `1XiEPysiXHKxbYrUn5rI0RK7vA4AaQJPZ` |
+| `stage9b_pilot_ablation.csv` | `1sGWoz12-juznmTxu_SXRYHToZw1GHmcD` |
+| `stage9_pilot_lock.json` | `1u6XXMYDNYb-tAlHmQdWQ_TkeqpZ73lcR` |
+| `stage9c_cross_family_dev27.csv` | `1ncLbQVi-j4eMtVyXkyAkAYrp94srD0NH` |
+| `stage9c_low_nbuild_stress.csv` | `1lX-Pp2UpSEimZfJG1WPIi-VFJcQzw6fN` |
+
+The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.json`. The Pilot-8 classes are read from `stage9_pilot_lock.json`.
+
+`.gitattributes` keeps Git from changing any byte in `data/`. `data/MANIFEST.csv` has these columns:
+- `path`: the file in this repository
+- `source`: `git:83e9a29` or `drive:<id>`
+- `source_path`
+- `sha256`, `bytes`
+- `in_original_manifest`
+- `line_endings`
+
+`tests/test_data_usage.py` checks that every file feeds at least one table. The only exceptions are the lock / submission manifests and run summaries listed in `scripts/tables_extra.py: PROVENANCE_ONLY`.
 
 ## Old names
 

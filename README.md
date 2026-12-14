@@ -38,22 +38,25 @@ All numbers are recomputed from `data/` by `scripts/build_results.py` and checke
 | Holds on unseen data with frozen settings | KolektorSDD2 (pre-registered) 94.62 vs 94.35 for uncompressed PCA-FP16; MPDD 87.47 vs 84.17 for RP-PCA-Tight-FP16 ([table](results/tables/external_64k.md), [figure](results/figures/fig3_external_64k.png)) |
 | Official hidden test (MVTec AD 2 server) | Comp-INT8 @ 248.90 KiB: 56.08 AU-PRO / 25.17 SegF1; Comp-LDCT-GPTQ4 @ 63.97 KiB: 54.55 / 25.07 ([table](results/tables/ad2_private_server.md)) |
 | Cheap to deploy | 5,000 product types in 436.93 MiB instead of 8,429.51 MiB; switching product on CPU: 5.73 ms load + 5.12 ms scoring ([footprint](results/tables/multi_sku_footprint.md), [latency](results/tables/latency_profile.md)) |
+| Little left for a better 4-bit quantizer | The unquantized oracle with the same columns is at most 0.18 pp above Comp-LDCT-GPTQ4 from 16 to 128 KiB (Stage 9) ([table](results/tables/stage9_ceiling.md), [figure](results/figures/fig5_quantization_headroom.png)) |
 
-**Limits we report openly** (see [docs/RESULTS.md](docs/RESULTS.md)): on the MVTec AD 2 public split the PCA-side codecs score higher AUPRO@5 (44.86 vs 40.13) while ours keeps higher Pixel AP (26.99 vs 21.10); on non-DINOv2 backbones (WideResNet-50) the complement trick does not help; INT4 results move by ~0.1 pp with the GPU batch size (83.17 in Stage 7 vs 83.27 in Stage 8).
+**Ablations and robustness.** Every design choice and the usual reviewer questions (heads, DINOv2 blocks, damping, τ, blur and fusion, byte split, QR, the MVTec AD 2 reversal, the error bound, few build images, full-frame MVTec AD, class-level statistics, Stage 9) have their own table; start from **[results/tables/ablations.md](results/tables/ablations.md)**.
+
+**Limits we report openly** (see [docs/RESULTS.md](docs/RESULTS.md)): on the MVTec AD 2 public split the PCA-side codecs score higher AUPRO@5 (44.86 vs 40.13) while ours keeps higher Pixel AP (26.99 vs 21.10); on non-DINOv2 backbones (WideResNet-50) the complement trick does not help; INT4 results move by ~0.1 pp with the GPU batch size (83.17 in Stage 7 vs 83.27 in Stage 8); DINOv2 blocks 5–9 would score higher on Dev-27 (84.52 vs 83.66 for the first INT4 codec) but blocks 5–8 were frozen before the blind evaluation.
 
 ## Repository map
 
 | Path | What is inside |
 | :--- | :--- |
-| [`sc203/`](sc203/) | Core algorithm (~1,700 lines incl. docstrings): PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank + QR loader (`bank.py`), scoring (`scoring.py`), DINOv2 features (`features.py`), the naming table (`naming.py`) |
-| [`results/tables/`](results/tables/README.md) | Presentation tables (Markdown + CSV) with the new names |
+| [`sc203/`](sc203/) | Core algorithm: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank + QR loader (`bank.py`), scoring (`scoring.py`), the evaluation metrics AUPRO / pixel AP / paired bootstrap (`metrics.py`), DINOv2 features (`features.py`), the naming table (`naming.py`) |
+| [`results/tables/`](results/tables/README.md) | Presentation tables (Markdown + CSV) with the new names; [`ablations.md`](results/tables/ablations.md) indexes the ablations |
 | [`results/figures/`](results/figures/) | Slide-ready figures (PNG + SVG) |
 | [`results/per_class/`](results/per_class/) | Per-class numbers behind every table, with the new names and the original label |
-| [`data/`](data/README.md) | 61 original result files, byte-identical to the experiment outputs (SHA-256 in `data/MANIFEST.csv`) |
+| [`data/`](data/README.md) | 89 original result files: 82 byte-identical to the original repository (SHA-256 checked against its manifests) and 7 Stage 9 files from the team Drive (`data/MANIFEST.csv`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |
 | [`examples/demo_synthetic.py`](examples/demo_synthetic.py) | 10-second CPU demo: compress a synthetic bank with every codec |
 | [`scripts/`](scripts/) | `build_results.py` (tables + figures), `make_naming_doc.py`, `verify.py` |
-| [`tests/`](tests/) | Parity with the original code, math properties, naming coverage, headline numbers |
+| [`tests/`](tests/) | Parity with the original code (codecs and metrics), math properties, naming coverage, headline numbers, every data file used |
 | [`tools/`](tools/) | One-off maintainer tools that pulled data and parity fixtures from the original repository |
 
 ## Reproduce
@@ -81,12 +84,15 @@ scores, maps = score_images(test_tokens, load_bank(bank["payload"]))
 
 Real images need `timm` + `torchvision` (`sc203/features.py`) and, in practice, a GPU; the datasets are not redistributed here.
 
+**What is not runnable from this repository.** The encoders of the two proposed models and their INT4 / INT8 ablations are here (column *Code here* in [NAMING.md](NAMING.md)). The same-feature baselines (RP-PCA, coresets, Gaussians), the Stage 9 optimisers, the dataset loaders and the GPU experiment runners are not: this repository holds their result files, and their code lives in the original repository at commit `83e9a29` ([docs/PROVENANCE.md](docs/PROVENANCE.md)).
+
 ## Authors and provenance
 
 SC203 Research Team (APCS, VNU-HCM):
 
 - **Truong Quang Bao Duong** (GitHub `baoduong2342007`) — method, Stage 0–9 experiments and the original code.
 - `simble2k` — companion baseline replication (RTX 5050) and this presentation repository.
+- `tqhuy0602` (Trần Quốc Huy) — repository review and verification.
 - `MikaelVo639` — team member (multi-backbone track, not included here).
 
-This repository is a curated, renamed extract of [`baoduong2342007/sc203-subspace-compression`](https://github.com/baoduong2342007/sc203-subspace-compression) at commit `83e9a29`. The code in `sc203/` is copied from it function by function, and `tests/test_parity.py` proves byte-identical banks against the original implementation. See [docs/PROVENANCE.md](docs/PROVENANCE.md).
+This repository is a curated, renamed extract of [`baoduong2342007/sc203-subspace-compression`](https://github.com/baoduong2342007/sc203-subspace-compression) at commit `83e9a29`. The code in `sc203/` is copied from it function by function; `tests/test_parity.py` and `tests/test_metrics.py` check byte-identical banks and identical metrics against the original implementation. See [docs/PROVENANCE.md](docs/PROVENANCE.md).

@@ -21,6 +21,39 @@ Index of tables: [results/tables/README.md](../results/tables/README.md).
 
 Deployment numbers: [latency](../results/tables/latency_profile.md), [multi-SKU footprint](../results/tables/multi_sku_footprint.md). Other backbones and DINOv2 depths: [cross_backbone](../results/tables/cross_backbone.md).
 
+## Ablations, mechanism and robustness
+
+The index [ablations.md](../results/tables/ablations.md) lists one question per row with its short answer and table. The ones most likely to come up:
+
+- **Design choices.**
+  - [Rotation × quantizer](../results/tables/ablation_64k.md) and the [Stage 7 promotion gates](../results/tables/encoder_selection_gates.md): why left DCT + GPTQ.
+  - [Truncation side](../results/tables/truncation_side.md): why the complement, already true in FP32.
+  - [Head-free pipeline](../results/tables/head_free_pipeline.md): a K-means context head lifts AUPRO@5 from 83.66 to 84.30 but needs 288.83 KiB instead of 156.12.
+  - [Byte split and column choice](../results/tables/column_allocation.md).
+- **Sensitivity.** [Hyper-parameters](../results/tables/hyperparameter_sensitivity.md):
+  - GPTQ damping γ from 0 to 1 keeps AUPRO@5 between 83.18 and 83.34.
+  - Row order and image-score top-k barely matter.
+  - A wide Gaussian blur (k = 25) drops AUPRO@5 from 83.27 to 80.87.
+  - τ below 0.98 changes the stored side (see the caveat below).
+- **Mechanism.**
+  - [QR on/off](../results/tables/qr_ablation.md).
+  - [Post-QR leakage and the M3 bound](../results/tables/postqr_leakage_m3.md): the bound holds in every case.
+  - [MVTec AD 2 reversal by defect size](../results/tables/ad2_mechanism.md) and [fidelity to the full detector](../results/tables/fidelity_to_full_detector.md).
+- **Robustness.**
+  - [Few build images](../results/tables/robustness_nbuild.md).
+  - [Full-frame MVTec AD](../results/tables/mvtec_fullframe.md): the center crop removes 14 of 1,891 defect regions, and the ranking is unchanged.
+  - [Class-level statistics](../results/tables/class_level_stats.md): BCa intervals, sign-flip p-values, wins/ties/losses per class.
+
+## Stage 9: is there room for a better 4-bit quantizer?
+
+Stage 9 compares Comp-LDCT-GPTQ4 with an oracle that keeps the **same complement columns without quantization** ([table](../results/tables/stage9_ceiling.md), [figure](../results/figures/fig5_quantization_headroom.png)). The gap is −0.254 / +0.184 / +0.145 / +0.097 pp at 16 / 32 / 64 / 128 KiB. Any better 4-bit quantizer could gain at most that much. The accuracy lost at small budgets comes from keeping fewer columns, not from 4-bit rounding.
+
+On the 8 hardest classes ([pilot](../results/tables/stage9_pilot.md)), two alternatives were tried:
+- **Comp-LDCT-DPLO4** directly optimises the post-QR leakage. At 64 KiB it scores 83.29 against 83.26 for Comp-LDCT-GPTQ4 on the same classes, for about 12 s of extra encoding per class.
+- **Comp-LDCT-ProjGPTQ4** (a projected Hessian) is free and best on the pilot: 74.74 / 81.43 / 83.40 at 16 / 32 / 64 KiB.
+
+Both are mechanism studies only. They were not run on all classes or on any holdout, so neither replaces the proposed model.
+
 ## Caveats (say these out loud)
 
 1. **MVTec AD 2 public split reverses AUPRO.** At 64 KiB, PCA-LDCT-Clip4 scores 44.86 AUPRO@5 against 40.13 for Comp-LDCT-GPTQ4, while ours keeps the higher Pixel AP (26.99 vs 21.10). The Stage 5 analysis traced this to a *detector shift*: truncating the PCA side boosts AUPRO on the many tiny (< 0.2 % of the image) regions of AD 2 while losing pixel precision; FP32 banks with the same columns reproduce the effect, so it is not a quantization error. On the hidden private splits the server scores were 56.08 (Comp-INT8, 248.90 KiB) and 54.55 (Comp-LDCT-GPTQ4, 63.97 KiB).
@@ -30,7 +63,10 @@ Deployment numbers: [latency](../results/tables/latency_profile.md), [multi-SKU 
 5. **INT4 numerics depend slightly on the GPU batch.** Comp-LDCT-GPTQ4 @ 64 KiB is 83.17 in the Stage 7 run (batch 4) and 83.27 in Stage 8 (batch 8). Tables use Stage 8; the Stage 7 number is in `data/dev27/stage7_dev27_per_cat.csv`. The banks themselves are byte-identical between the Stage 7 and Stage 8 encoders (checked by `tests/test_parity.py`).
 6. **The complement trick is DINOv2-specific.** On WideResNet-50 the PCA side is better at 64 KiB (57.12 for PCA-LDCT-Clip4 vs 51.90); on CLIP the two are close ([table](../results/tables/cross_backbone.md)). It works when normal patches fill most of the feature space, so the complement is small.
 7. **Baselines are re-implementations on the same features**, not numbers copied from their papers: PCA-FP16 is SubspaceAD adapted to two scales; Mahalanobis-LW is a global patch Gaussian (not spatial PaDiM); coresets use plain 1-NN without PatchCore's re-weighting; product quantization uses M = 32 with FP16 codebooks.
-8. **Stage 7 post-lock checks were not blind** (they reused MPDD / LOCO / AD 2 after Stage 4); they are kept in `data/holdouts/` for transparency, not as evidence.
+8. **Stage 7 post-lock checks were not blind.** They reused MPDD / LOCO / AD 2 after Stage 4. They are shown in [postlock_stage7](../results/tables/postlock_stage7.md) for transparency, not as evidence.
+9. **DINOv2 blocks 5–8 are not the best choice on Dev-27.** Blocks 5–9 lift every codec by 0.7–1.4 pp ([table](../results/tables/blocks_5_8_vs_5_9.md)). Blocks 5–8 were fixed by the protocol before the blind sets, so switching now would make the holdout results post hoc. The ranking of the codecs is the same with either choice.
+10. **τ must stay at or above 0.98.** For τ ≤ 0.95 the PCA subspace is smaller than its complement, so the adaptive rule stores the PCA side and accuracy falls to the PCA-side level. These rows are named `Adapt-*` in [hyperparameter_sensitivity](../results/tables/hyperparameter_sensitivity.md).
+11. **Stage 9 numbers come from the team Drive, not from the original Git repository.** No SHA-256 manifest exists for them; this repository records their Drive IDs, sizes and hashes ([PROVENANCE](PROVENANCE.md)). Stage 9 is a separate run, so its Comp-LDCT-GPTQ4 values differ from Table 8 by < 0.1 pp (83.21 vs 83.27 at 64 KiB).
 
 ## Where each number comes from
 
@@ -44,3 +80,10 @@ Deployment numbers: [latency](../results/tables/latency_profile.md), [multi-SKU 
 | ad2_private_server | `ad2_private/*.json` | official MVTec server |
 | latency_profile, multi_sku_footprint | `efficiency/*.csv` | Stage 8 / 3 |
 | cross_backbone | `robustness/stage8b_*.csv`, `robustness/stage8_s2_dinov2_s14_dev27.csv` | Stage 8B |
+| head_free_pipeline, blocks_5_8_vs_5_9 | `ablation/stage2_*.csv` | Stage 2 |
+| hyperparameter_sensitivity | `ablation/stage8_{gamma,actorder,tau,micro,res392_518}*.csv` | Stage 8 |
+| column_allocation, truncation_side, int4_side_full_rank | `ablation/stage6_*`, `mechanism/stage6_*` | Stage 6 |
+| qr_ablation, ad2_mechanism, fidelity_to_full_detector | `mechanism/posthoc_*` | Stage 5 |
+| postqr_leakage_m3, encoder_selection_gates, class_level_stats | `mechanism/stage8_postqr_leakage_dev27.csv`, `dev27/stage7_dev27_decision.json`, `dev27/stage8_dev27_class_stats.json` | Stage 8 / 7 |
+| robustness_nbuild, mvtec_fullframe | `robustness/stage3_nbuild.csv`, `robustness/stage8_nbuild_s2_dev27.csv`, `external/mvtec_*` | Stage 3 / 8 / 9 |
+| stage9_ceiling, stage9_pilot, stage9_cross_family | `stage9/*` (team Drive) | Stage 9 |

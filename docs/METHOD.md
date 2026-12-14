@@ -58,7 +58,24 @@ Bytes per stored column (D = 768): FP16 1,536 · INT8 770 · INT4 386 (384 code 
 
 One file per class: `b"SC3B"` + header length + JSON header (dimensions, side, codec, column counts) + raw arrays (`mu` in FP16, codes, FP16 scales). `bank.serialize_class_bank` / `deserialize_class_bank`. The parity tests check that this package writes the same bytes as the original code for every method and budget.
 
-## 5. Baselines on the same features
+## 5. How results are measured (`sc203/metrics.py`)
+
+The metric code is copied verbatim from the original repository, and `tests/test_metrics.py` checks it against the original output.
+
+- **AUPRO@5 %** (`ExtendedLocalization`, `evaluate_predictions`):
+  1. Each connected defect region (8-connectivity) gets its overlap with the thresholded anomaly map.
+  2. These overlaps are averaged over regions.
+  3. The result is integrated over false-positive rates from 0 to 5 % and normalised to 0–100.
+  
+  It rewards outlining every defect, small ones included, while the clean background stays quiet.
+- **Small-AUPRO@5**: the same metric over the smallest quarter of regions only. **Pixel AP / AUROC**: over all pixels. **I-AUROC**: image AUROC on the image score.
+- **Paired image-cluster bootstrap** (`paired_image_bootstrap`):
+  - The two methods are compared on the same resampled images: whole images are resampled per class, with all their regions.
+  - Classes are averaged per replicate, with 10,000 replicates in the experiments.
+  - The 95 % interval of the difference gives the verdict with a ±0.50 pp equivalence margin.
+- `exact_aupro_reference` is a slow all-threshold implementation that validates the fast one, including on tied scores and skewed resamples.
+
+## 6. Baselines on the same features
 
 All baselines use the identical DINOv2 tokens and scales, so differences come from the memory model only:
 
