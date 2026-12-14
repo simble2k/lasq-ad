@@ -11,5 +11,5 @@
 
 - The paper's setting is DINOv2-B/14-reg4, blocks 5-8, two scales.
 - On WRN50 and CLIP the PCA side wins at 64 KiB: the complement trick is specific to backbones whose normal patches fill most of the feature space (DINOv2).
-- DINOv2-S/14 rows come from the Stage 8 S/14 run (64 KiB not run there; 32 KiB shown).
+- DINOv2-S/14 rows come from the Stage 8 S/14 run (64 KiB not run there; 32 KiB shown). The Stage 3 S/14 run at 64 KiB (Comp-INT8, Comp-DCT2D-RTN4, PCA-INT8) is in dinov2_s14_stage3.csv; bootstrap contrasts for these backbones and DINOv2 depths are in cross_backbone_contrasts.csv.
 - Empty cell = not run.

@@ -78,6 +78,33 @@ def test_multi_sku_and_latency_headlines():
     assert round(float(cpu["load_p50_ms"]), 2) == 5.73 and round(float(cpu["score_p50_ms"]), 2) == 5.12
 
 
+def test_round2_headlines():
+    """Numbers published in STAGE2_CHECKPOINT_REPORT.md, STAGE8_PAPER_CLOSURE_REPORT.md and STAGE9_DPLO_REPORT.md."""
+    hf = {(r["blocks"], r["variant"]): r for r in _rows("head_free_pipeline")}
+    assert round(float(hf[("5-8", "")]["aupro5"]), 2) == 83.66
+    ctx = hf[("5-8", "+ spatial calibration (alpha 0) + K-means context head")]
+    assert round(float(ctx["aupro5"]), 2) == 84.30 and round(float(ctx["kib"]), 1) == 288.8
+    assert round(float(hf[("5-9", "")]["aupro5"]), 2) == 84.52
+    ceil = {r["budget"]: r for r in _rows("stage9_ceiling")}
+    assert [round(float(ceil[b]["headroom_pp"]), 3) for b in ("16k", "32k", "64k", "128k")] == [-0.254, 0.184, 0.145, 0.097]
+    assert [round(float(ceil[b]["comp_ldct_gptq4"]), 2) for b in ("16k", "32k", "64k", "128k")] == [76.80, 81.24, 83.21, 83.82]
+    pilot = {(r["method"], r["variant"], r["budget"]): r for r in _rows("stage9_pilot")}
+    assert [round(float(pilot[("Comp-LDCT-ProjGPTQ4", "", b)]["aupro5"]), 2) for b in ("16k", "32k", "64k")] == [74.74, 81.43, 83.40]
+    assert [round(float(pilot[("Comp-FP32", "", b)]["aupro5"]), 2) for b in ("16k", "32k", "64k")] == [73.98, 81.43, 83.62]
+    ff = {(r["method"], r["budget"]): r for r in _rows("mvtec_fullframe")}
+    assert round(float(ff[("Comp-LDCT-GPTQ4", "64k")]["aupro5_full_frame"]), 2) == 83.40
+    assert round(float(ff[("PCA-FP16", "full")]["aupro5_full_frame"]), 2) == 83.50
+    hp = [r for r in _rows("hyperparameter_sensitivity") if r["method"] == "Comp-LDCT-GPTQ4" and r["budget"] == "64k"]
+    default = {r["parameter"]: r["aupro5"] for r in hp if r["default"] == "True"}
+    assert set(default.values()) == {_rows_dev_s2_64()}  # every sweep's default equals the Table 8 bank
+    leak = _rows("postqr_leakage_m3")
+    assert sum(int(r["bound_holds"]) for r in leak) == sum(int(r["cases"]) for r in leak)
+
+
+def _rows_dev_s2_64() -> str:
+    return f"{_dev('Comp-LDCT-GPTQ4', '64k', 'aupro5'):.3f}"
+
+
 def test_holdout_headlines():
     h = {(r["dataset"], r["subset"], r["method"], r["budget"]): r for r in _rows("blind_holdouts")}
     assert round(float(h[("mpdd", "all", "Comp-INT8", "256k")]["aupro5"]), 2) == 88.07

@@ -43,12 +43,17 @@ DATASET_LABEL = {
 # ============================================================================ helpers
 
 
+FILES_READ: set[str] = set()  # data files used by the build (checked by tests/test_data_usage.py)
+
+
 def read_csv(rel: str) -> list[dict]:
+    FILES_READ.add(rel)
     with open(DATA / rel, encoding="utf-8", newline="") as fh:
         return list(csv.DictReader(fh))
 
 
 def read_json(rel: str):
+    FILES_READ.add(rel)
     return json.loads((DATA / rel).read_text(encoding="utf-8"))
 
 
@@ -754,7 +759,9 @@ def write_cross_backbone(w: Writer) -> None:
          ["The paper's setting is DINOv2-B/14-reg4, blocks 5-8, two scales.",
           "On WRN50 and CLIP the PCA side wins at 64 KiB: the complement trick is specific to backbones whose "
           "normal patches fill most of the feature space (DINOv2).",
-          "DINOv2-S/14 rows come from the Stage 8 S/14 run (64 KiB not run there; 32 KiB shown).",
+          "DINOv2-S/14 rows come from the Stage 8 S/14 run (64 KiB not run there; 32 KiB shown). The Stage 3 S/14 run "
+          "at 64 KiB (Comp-INT8, Comp-DCT2D-RTN4, PCA-INT8) is in dinov2_s14_stage3.csv; bootstrap contrasts for "
+          "these backbones and DINOv2 depths are in cross_backbone_contrasts.csv.",
           "Empty cell = not run."])
 
 
@@ -770,6 +777,9 @@ def write_per_class(w: Writer) -> None:
                                ("external/stage8c_external_patch.csv", "arm", "budget"),
                                ("external/kolektorsdd2_results.csv", "arm", "budget"),
                                ("external/stage8c_kolektor_rp_pca_tight.csv", "arm", "budget")],
+        "stage9_per_class": [("stage9/stage9_0_ceiling_dev27.csv", "arm", "budget"),
+                             ("stage9/stage9b_pilot_ablation.csv", "arm", "budget"),
+                             ("stage9/stage9c_cross_family_dev27.csv", "arm", "budget")],
     }
     for name, srcs in plan.items():
         out = []
@@ -814,11 +824,14 @@ def build(out: Path, *, figures: bool = True) -> None:
     write_efficiency(w)
     write_cross_backbone(w)
     write_per_class(w)
+    from scripts import tables_extra  # noqa: PLC0415
+
+    facts = tables_extra.write_all(w, sys.modules[__name__], dev)
     write_index(w)
     if figures:
         from scripts import figures as figs  # noqa: PLC0415
 
-        figs.make_all(out, dev)
+        figs.make_all(out, dev, facts)
 
 
 def compare_dirs(a: Path, b: Path) -> list[str]:

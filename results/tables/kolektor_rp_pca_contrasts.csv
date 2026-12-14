@@ -1,0 +1,5 @@
+metric,method_a,budget_a,method_b,budget_b,obs_delta_pp,boot_delta_pp,ci_low_pp,ci_high_pp,verdict,role
+aupro_05_pct,Comp-LDCT-GPTQ4,64k,RP-PCA-Tight-FP16,64k,0.694,0.691,0.145,1.276,INCONC,exploratory_patch
+aupro_05_pct,Comp-LDCT-GPTQ4,128k,RP-PCA-Tight-FP16,128k,0.440,0.435,0.026,0.883,INCONC,exploratory_patch
+aupro_05_pct,Comp-INT8,256k,RP-PCA-Tight-FP16,256k,0.024,0.027,-0.221,0.263,EQUIV,exploratory_patch
+small_aupro_05_pct,Comp-LDCT-GPTQ4,64k,PCA-FP16,full,0.594,0.576,-0.243,1.437,INCONC,prespecified_small_ref

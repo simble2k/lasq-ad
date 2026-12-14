@@ -1,0 +1,11 @@
+method,blocks,variant,kib,head_kib,aupro5,pixel_ap,n_classes
+Comp-DCT2D-RTN4,5-8,,156.123,0.000,83.659,55.724,27
+Comp-DCT2D-RTN4,5-8,no blur,156.123,0.000,83.626,55.394,27
+Comp-DCT2D-RTN4,5-8,+ spatial calibration (alpha 0),156.243,0.008,83.762,57.007,27
+Comp-DCT2D-RTN4,5-8,+ spatial calibration (alpha 0.16),157.774,1.531,83.616,56.657,27
+Comp-DCT2D-RTN4,5-8,+ global image head (deep),180.400,24.062,83.659,55.724,27
+Comp-DCT2D-RTN4,5-8,+ global image head (deep + early),198.583,42.082,83.659,55.724,27
+Comp-DCT2D-RTN4,5-8,+ spatial calibration (alpha 0) + K-means context head,288.825,132.203,84.296,57.631,27
+Comp-DCT2D-RTN4,5-8,+ spatial calibration (alpha 0.16) + K-means context head,291.882,135.250,84.108,57.217,27
+Comp-DCT2D-RTN4,5-9,,169.662,0.000,84.516,56.259,27
+Comp-DCT2D-RTN4,5-9,+ spatial calibration (alpha 0),169.782,0.008,84.575,57.456,27

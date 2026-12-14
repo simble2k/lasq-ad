@@ -1,0 +1,22 @@
+backbone,blocks,method_a,method_b,budget,delta_pp,ci_low_pp,ci_high_pp,verdict
+WideResNet-50,,Comp-LDCT-GPTQ4,Comp-LDCT-RTN4,64k,4.914,4.241,5.597,WIN
+WideResNet-50,,Comp-LDCT-GPTQ4,Comp-RTN4,64k,13.448,12.350,14.566,WIN
+WideResNet-50,,Comp-LDCT-GPTQ4,PCA-LDCT-Clip4,64k,-5.217,-6.120,-4.316,LOSS
+WideResNet-50,,Comp-LDCT-GPTQ4,PCA-LDCT-GPTQ4,64k,-1.357,-2.383,-0.324,INCONCLUSIVE
+WideResNet-50,,Adapt-LDCT-GPTQ4,Adapt-LDCT-RTN4,64k,3.571,3.008,4.129,WIN
+CLIP ViT-B/16,,Comp-LDCT-GPTQ4,Comp-LDCT-RTN4,64k,-0.358,-0.549,-0.169,INCONCLUSIVE
+CLIP ViT-B/16,,Comp-LDCT-GPTQ4,Comp-RTN4,64k,-0.336,-0.521,-0.155,INCONCLUSIVE
+CLIP ViT-B/16,,Comp-LDCT-GPTQ4,PCA-LDCT-Clip4,64k,-1.056,-1.316,-0.795,LOSS
+CLIP ViT-B/16,,Comp-LDCT-GPTQ4,PCA-LDCT-GPTQ4,64k,-1.329,-1.601,-1.056,LOSS
+CLIP ViT-B/16,,Adapt-LDCT-GPTQ4,Adapt-LDCT-RTN4,64k,-0.359,-0.554,-0.175,INCONCLUSIVE
+DINOv2-B/14-reg4,5-8 vs 1-4,Comp-LDCT-GPTQ4,Comp-LDCT-GPTQ4,64k,15.301,14.265,16.328,WIN
+DINOv2-B/14-reg4,5-8 vs 8-11,Comp-LDCT-GPTQ4,Comp-LDCT-GPTQ4,64k,0.641,0.104,1.183,INCONCLUSIVE
+DINOv2-B/14-reg4,5-8 vs 1-4,PCA-FP16,PCA-FP16,full,15.862,14.856,16.927,WIN
+DINOv2-B/14-reg4,5-8 vs 8-11,PCA-FP16,PCA-FP16,full,1.570,1.097,2.057,WIN
+DINOv2-B/14-reg4,1-4,Comp-LDCT-GPTQ4,Comp-LDCT-RTN4,64k,8.006,7.540,8.482,WIN
+DINOv2-B/14-reg4,5-8,Comp-LDCT-GPTQ4,Comp-LDCT-RTN4,64k,0.692,0.518,0.865,WIN
+DINOv2-B/14-reg4,8-11,Comp-LDCT-GPTQ4,Comp-LDCT-RTN4,64k,0.765,0.561,0.972,WIN
+CLIP ViT-B/16,,adaptive rule chose minor,,,27.000,,,count of classes
+CLIP ViT-B/16,,adaptive rule chose top,,,0.000,,,count of classes
+WideResNet-50,,adaptive rule chose minor,,,19.000,,,count of classes
+WideResNet-50,,adaptive rule chose top,,,8.000,,,count of classes

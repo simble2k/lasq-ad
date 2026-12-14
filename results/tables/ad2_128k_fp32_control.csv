@@ -1,0 +1,4 @@
+method,budget_n,aupro5,small_aupro5,pixel_ap,n_classes
+Comp-FP32,128k,42.379,40.001,25.253,8
+Comp-DCT2D-RTN4,128k,42.579,40.156,24.985,8
+Comp-LDCT-GPTQ4,128k,42.345,40.044,25.194,8

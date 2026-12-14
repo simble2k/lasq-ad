@@ -1,0 +1,74 @@
+axis,method,variant,budget,aupro5,small_aupro5,pixel_ap,test_energy_ratio,encode_ms_p95
+A_obj_init,Comp-LDCT-RTN4,,16k,67.046,59.557,39.610,2.848,0.000
+A_obj_init,Comp-LDCT-RTN4,,32k,78.797,72.515,49.756,2.004,0.000
+A_obj_init,Comp-LDCT-RTN4,,64k,82.260,76.680,52.978,1.691,0.000
+A_obj_init,Comp-LDCT-Clip4,,16k,67.000,58.041,41.041,2.212,0.000
+A_obj_init,Comp-LDCT-Clip4,,32k,79.166,71.268,50.196,1.663,0.000
+A_obj_init,Comp-LDCT-Clip4,,64k,82.920,77.001,52.872,1.459,0.000
+A_obj_init,Comp-LDCT-GPTQ4,,16k,74.169,65.286,45.636,1.308,0.000
+A_obj_init,Comp-LDCT-GPTQ4,,32k,80.935,74.233,51.179,1.159,0.000
+A_obj_init,Comp-LDCT-GPTQ4,,64k,83.261,77.633,53.239,1.101,0.000
+A_obj_init,Comp-LDCT-ProjGPTQ4,,16k,74.736,65.783,46.593,1.308,0.000
+A_obj_init,Comp-LDCT-ProjGPTQ4,,32k,81.431,75.054,51.966,1.157,0.000
+A_obj_init,Comp-LDCT-ProjGPTQ4,,64k,83.401,78.000,53.424,1.097,0.000
+A_obj_init,Comp-LDCT-CD4,,16k,74.149,64.930,45.467,1.297,1315.030
+A_obj_init,Comp-LDCT-CD4,,32k,81.090,74.603,51.166,1.153,4493.371
+A_obj_init,Comp-LDCT-CD4,,64k,83.285,77.742,53.178,1.097,11545.249
+A_obj_init,Comp-LDCT-DPLO4,initialised from RTN codes,16k,74.767,66.759,46.371,1.561,2635.741
+A_obj_init,Comp-LDCT-DPLO4,initialised from RTN codes,32k,80.803,74.356,51.247,1.297,5895.979
+A_obj_init,Comp-LDCT-DPLO4,initialised from RTN codes,64k,83.321,78.068,53.278,1.194,13149.796
+A_obj_init,Comp-LDCT-DPLO4,,16k,74.367,65.691,45.350,1.297,2427.871
+A_obj_init,Comp-LDCT-DPLO4,,32k,81.078,74.625,51.256,1.153,5487.307
+A_obj_init,Comp-LDCT-DPLO4,,64k,83.287,77.763,53.229,1.096,12292.851
+B_solver,Comp-LDCT-DPLO4,"+/-1 code moves, 2 sweeps",16k,74.367,65.691,45.350,1.297,529.265
+B_solver,Comp-LDCT-DPLO4,"+/-1 code moves, 2 sweeps",32k,81.078,74.625,51.256,1.153,1634.570
+B_solver,Comp-LDCT-DPLO4,"+/-1 code moves, 2 sweeps",64k,83.287,77.763,53.229,1.096,3133.629
+B_solver,Comp-LDCT-DPLO4,1 sweep,16k,74.219,65.229,45.375,1.300,1304.353
+B_solver,Comp-LDCT-DPLO4,1 sweep,32k,81.177,74.859,51.252,1.154,2985.852
+B_solver,Comp-LDCT-DPLO4,1 sweep,64k,83.302,77.764,53.218,1.098,6436.971
+B_solver,Comp-LDCT-DPLO4,3 sweeps,16k,74.359,65.691,45.316,1.296,3609.862
+B_solver,Comp-LDCT-DPLO4,3 sweeps,32k,81.127,74.699,51.249,1.152,8222.855
+B_solver,Comp-LDCT-DPLO4,3 sweeps,64k,83.306,77.769,53.304,1.096,18068.225
+B_solver,Comp-LDCT-DPLO4,5 sweeps,16k,74.318,65.610,45.267,1.295,5737.949
+B_solver,Comp-LDCT-DPLO4,5 sweeps,32k,81.135,74.682,51.293,1.151,13276.961
+B_solver,Comp-LDCT-DPLO4,5 sweeps,64k,83.300,77.744,53.339,1.095,29307.572
+B_solver,Comp-LDCT-DPLO4,update the top 5 % columns by gradient,16k,74.341,65.543,45.742,1.300,721.054
+B_solver,Comp-LDCT-DPLO4,update the top 5 % columns by gradient,32k,81.077,74.508,51.273,1.154,1454.799
+B_solver,Comp-LDCT-DPLO4,update the top 5 % columns by gradient,64k,83.255,77.635,53.246,1.097,3658.516
+B_solver,Comp-LDCT-DPLO4,update the top 10 % columns by gradient,16k,74.216,65.218,45.859,1.299,796.457
+B_solver,Comp-LDCT-DPLO4,update the top 10 % columns by gradient,32k,81.109,74.597,51.284,1.154,2030.045
+B_solver,Comp-LDCT-DPLO4,update the top 10 % columns by gradient,64k,83.226,77.521,53.254,1.097,4184.295
+B_solver,Comp-LDCT-DPLO4,update the top 25 % columns by gradient,16k,74.385,65.591,45.664,1.296,1060.127
+B_solver,Comp-LDCT-DPLO4,update the top 25 % columns by gradient,32k,81.030,74.339,51.374,1.153,2466.747
+B_solver,Comp-LDCT-DPLO4,update the top 25 % columns by gradient,64k,83.312,77.645,53.290,1.096,5582.157
+B_solver,Comp-LDCT-DPLO4,update 10 % random columns,16k,74.158,65.118,45.766,1.305,676.174
+B_solver,Comp-LDCT-DPLO4,update 10 % random columns,32k,81.042,74.530,51.191,1.157,1508.928
+B_solver,Comp-LDCT-DPLO4,update 10 % random columns,64k,83.286,77.663,53.228,1.100,3222.249
+B_solver,Comp-LDCT-DPLO4,column order reversed,16k,74.232,65.163,45.368,1.297,2435.750
+B_solver,Comp-LDCT-DPLO4,column order reversed,32k,81.199,74.724,51.410,1.153,5719.463
+B_solver,Comp-LDCT-DPLO4,column order reversed,64k,83.291,77.701,53.247,1.097,12234.701
+B_solver,Comp-LDCT-DPLO4,column order by eigenvalue,16k,74.298,65.621,45.346,1.297,2537.311
+B_solver,Comp-LDCT-DPLO4,column order by eigenvalue,32k,81.158,74.760,51.276,1.153,5629.388
+B_solver,Comp-LDCT-DPLO4,column order by eigenvalue,64k,83.268,77.711,53.268,1.096,12303.089
+B_solver,Comp-LDCT-DPLO4,column order by gradient,16k,74.481,65.827,45.535,1.298,2445.318
+B_solver,Comp-LDCT-DPLO4,column order by gradient,32k,81.135,74.732,51.289,1.153,5705.800
+B_solver,Comp-LDCT-DPLO4,column order by gradient,64k,83.255,77.675,53.210,1.097,12300.048
+C_stability,Comp-LDCT-DPLO4,conditioning gate off,16k,74.367,65.691,45.350,1.297,2102.069
+C_stability,Comp-LDCT-DPLO4,conditioning gate off,32k,81.078,74.625,51.256,1.153,4846.354
+C_stability,Comp-LDCT-DPLO4,conditioning gate off,64k,83.287,77.763,53.229,1.096,10459.371
+C_stability,Comp-LDCT-DPLO4,conditioning gate 0.25,16k,74.367,65.691,45.350,1.297,2456.383
+C_stability,Comp-LDCT-DPLO4,conditioning gate 0.25,32k,81.078,74.625,51.256,1.153,5587.837
+C_stability,Comp-LDCT-DPLO4,conditioning gate 0.25,64k,83.287,77.763,53.229,1.096,12367.615
+C_stability,Comp-LDCT-DPLO4,conditioning gate 0.75,16k,74.367,65.691,45.350,1.297,2517.091
+C_stability,Comp-LDCT-DPLO4,conditioning gate 0.75,32k,81.078,74.625,51.256,1.153,5608.883
+C_stability,Comp-LDCT-DPLO4,conditioning gate 0.75,64k,83.287,77.763,53.229,1.096,12473.077
+C_stability,Comp-LDCT-DPLO4,unit-norm column rescaling,16k,74.367,65.691,45.350,1.297,2155.292
+C_stability,Comp-LDCT-DPLO4,unit-norm column rescaling,32k,81.078,74.625,51.256,1.153,4871.426
+C_stability,Comp-LDCT-DPLO4,unit-norm column rescaling,64k,83.287,77.763,53.229,1.096,10734.661
+C_stability,Comp-LDCT-DPLO4,FP16 second moment,16k,74.367,65.691,45.350,1.297,2429.247
+C_stability,Comp-LDCT-DPLO4,FP16 second moment,32k,81.078,74.625,51.256,1.153,5690.390
+C_stability,Comp-LDCT-DPLO4,FP16 second moment,64k,83.287,77.763,53.229,1.096,12361.773
+oracle,Comp-FP32,,16k,73.981,64.691,46.448,,
+oracle,Comp-FP32,,32k,81.427,75.068,51.687,,
+oracle,Comp-FP32,,64k,83.618,78.180,53.683,,
+oracle,Comp-FP32,,128k,84.261,79.102,53.346,,

@@ -1,0 +1,13 @@
+method,variant,budget,cases,bound_holds,build_energy_ratio,test_energy_ratio
+Comp-LDCT-GPTQ4,,64k,54,54,1.1070,1.1012
+Comp-LDCT-GPTQ4,Hessian off-diagonal x0.5,64k,54,54,1.1739,1.1646
+Comp-LDCT-Clip4,diag(H)-weighted clip,64k,54,54,1.5045,1.4724
+Comp-LDCT-RTN4,,64k,54,54,1.7507,1.7023
+Comp-DCT2D-RTN4,,64k,54,54,1.7694,1.7222
+Comp-RTN4,,64k,54,54,4.4371,4.2225
+Comp-LDCT-GPTQ4,,full,54,54,1.0619,1.0590
+Comp-LDCT-GPTQ4,Hessian off-diagonal x0.5,full,54,54,1.1075,1.1025
+Comp-LDCT-Clip4,diag(H)-weighted clip,full,54,54,1.3213,1.3037
+Comp-LDCT-RTN4,,full,54,54,1.4788,1.4522
+Comp-DCT2D-RTN4,,full,54,54,1.4875,1.4608
+Comp-RTN4,,full,54,54,2.2184,2.1521

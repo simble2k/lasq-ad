@@ -181,7 +181,38 @@ def footprint(tables: Path, out: Path) -> None:
     _save(fig, out, "fig4_multi_sku_footprint")
 
 
-def make_all(out: Path, dev: list[dict]) -> None:
+def headroom(out: Path, ceiling: list[dict]) -> None:
+    """Stage 9: proposed INT4 codec vs the unquantized oracle with the same columns, per budget."""
+    series = [("comp_int8", "Comp-INT8", SLOT[2], "s"), ("comp_ldct_rtn4", "Comp-LDCT-RTN4", SLOT[3], "D"),
+              ("comp_ldct_gptq4", "Comp-LDCT-GPTQ4", SLOT[1], "o"), ("comp_fp32_oracle", "Comp-FP32 oracle (same columns)", INK, "|")]
+    fig, ax = plt.subplots(figsize=(8.2, 4.2))
+    rows = list(reversed(ceiling))
+    for y, r in enumerate(rows):
+        lo = min(r[k] for k, *_ in series)
+        ax.plot([lo, r["comp_fp32_oracle"]], [y, y], color=GRID, linewidth=2, zorder=1)
+    for key, name, color, marker in series:
+        xs = [r[key] for r in rows]
+        if marker == "|":
+            ax.scatter(xs, range(len(rows)), s=260, marker="|", color=color, linewidths=2.5, zorder=5, label=name)
+        else:
+            ax.scatter(xs, range(len(rows)), s=70, marker=marker, color=color, edgecolors=SURFACE, linewidths=2,
+                       zorder=4, label=_label(name))
+    for y, r in enumerate(rows):
+        right = max(r["comp_fp32_oracle"], r["comp_ldct_gptq4"])
+        ax.text(right + 0.45, y, f"gap {r['headroom_pp']:+.2f} pp", va="center", color=INK, fontsize=9.5)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([f"{r['budget'][:-1]} KiB" for r in rows], color=INK)
+    ax.set_xlim(65, 87.5)
+    ax.set_xlabel("AUPRO@5 on Dev-27 (%)")
+    ax.set_title("Little left to gain: GPTQ 4-bit is within 0.2 pp of the unquantized oracle")
+    ax.grid(axis="y", visible=False)
+    ax.spines["left"].set_visible(False)
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), fontsize=9, ncol=4, handletextpad=0.4)
+    _save(fig, out, "fig5_quantization_headroom")
+
+
+def make_all(out: Path, dev: list[dict], facts: dict | None = None) -> None:
     """Write all figures to <out>/figures; reads the tables already written to <out>/tables."""
     figs = out / "figures"
     figs.mkdir(parents=True, exist_ok=True)
@@ -190,3 +221,5 @@ def make_all(out: Path, dev: list[dict]) -> None:
     dot_plot_64k(figs, dev)
     external(tables, figs)
     footprint(tables, figs)
+    if facts:
+        headroom(figs, facts["stage9"]["ceiling"])

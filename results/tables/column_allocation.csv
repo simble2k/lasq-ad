@@ -1,0 +1,51 @@
+source,method,budget,allocation,column_choice,mean_cols_392,mean_cols_392_from_per_class,mean_cols_784,kib,aupro5,pixel_ap
+Stage 1,Comp-DCT2D-RTN4,64k,equal_50_50,contiguous,,,,63.968,82.689,55.839
+Stage 1,Comp-DCT2D-RTN4,128k,equal_50_50,contiguous,,,,126.045,83.564,55.582
+Stage 1,Comp-DCT2D-RTN4,128k,rank_proportional,contiguous,,,,126.943,83.606,55.656
+Stage 1,Comp-DCT2D-RTN4,256k,equal_50_50,contiguous,,,,156.123,83.659,55.724
+Stage 1,Comp-DCT2D-RTN4,256k,rank_proportional,contiguous,,,,156.135,83.659,55.724
+Stage 1,Comp-DCT2D-RTN4,512k,equal_50_50,contiguous,,,,156.123,83.659,55.724
+Stage 1,Comp-DCT2D-RTN4,full,equal_50_50,contiguous,,,,156.123,83.659,55.724
+Stage 1,Comp-FP16,64k,equal_50_50,contiguous,,,,63.540,78.132,53.982
+Stage 1,Comp-FP16,64k,equal_50_50,contiguous (side forced to Comp),,,,63.537,78.132,53.982
+Stage 1,Comp-FP16,128k,equal_50_50,contiguous,,,,126.540,81.794,56.113
+Stage 1,Comp-FP16,128k,equal_50_50,contiguous (side forced to Comp),,,,126.537,81.794,56.113
+Stage 1,Comp-FP16,256k,equal_50_50,contiguous,,,,255.542,83.382,56.583
+Stage 1,Comp-FP16,256k,equal_50_50,contiguous (side forced to Comp),,,,255.539,83.382,56.583
+Stage 1,Comp-FP16,512k,equal_50_50,contiguous,,,,503.796,83.935,56.044
+Stage 1,Comp-FP16,512k,equal_50_50,contiguous (side forced to Comp),,,,503.793,83.935,56.044
+Stage 1,Comp-FP16,full,equal_50_50,contiguous,,,,610.233,84.068,56.021
+Stage 1,Comp-FP16,full,equal_50_50,contiguous (side forced to Comp),,,,610.230,84.068,56.021
+Stage 1,Comp-INT8,64k,equal_50_50,contiguous,,,,63.796,81.586,55.978
+Stage 1,Comp-INT8,64k,equal_50_50,contiguous (side forced to Comp),,,,63.793,81.586,55.978
+Stage 1,Comp-INT8,128k,equal_50_50,contiguous,,,,126.962,83.348,56.560
+Stage 1,Comp-INT8,128k,equal_50_50,contiguous (side forced to Comp),,,,126.959,83.348,56.560
+Stage 1,Comp-INT8,128k,equal_50_50,strided (side forced to Comp),,,,126.956,83.590,55.440
+Stage 1,Comp-INT8,128k,rank_proportional,contiguous,,,,127.193,83.491,56.688
+Stage 1,Comp-INT8,256k,equal_50_50,contiguous,,,,251.769,83.933,56.086
+Stage 1,Comp-INT8,256k,equal_50_50,contiguous (side forced to Comp),,,,251.766,83.933,56.086
+Stage 1,Comp-INT8,256k,equal_50_50,strided (side forced to Comp),,,,251.763,83.925,55.900
+Stage 1,Comp-INT8,256k,rank_proportional,contiguous,,,,253.391,84.025,56.088
+Stage 1,Comp-INT8,512k,equal_50_50,contiguous,,,,307.783,84.064,56.021
+Stage 1,Comp-INT8,512k,equal_50_50,contiguous (side forced to Comp),,,,307.780,84.064,56.021
+Stage 1,Comp-INT8,full,equal_50_50,contiguous,,,,307.783,84.064,56.021
+Stage 1,Comp-INT8,full,equal_50_50,contiguous (side forced to Comp),,,,307.780,84.064,56.021
+Stage 1,Comp-RTN4,64k,equal_50_50,contiguous,,,,63.968,77.248,50.405
+Stage 1,Comp-RTN4,128k,equal_50_50,contiguous,,,,126.045,82.170,54.358
+Stage 1,Comp-RTN4,256k,equal_50_50,contiguous,,,,156.123,82.728,54.613
+Stage 1,Comp-RTN4,512k,equal_50_50,contiguous,,,,156.123,82.728,54.613
+Stage 1,Comp-RTN4,full,equal_50_50,contiguous,,,,156.123,82.728,54.613
+Stage 6 M3,Comp-DCT2D-RTN4,64k,equal_50_50,contiguous,80.000,80.000,80.000,63.970,82.689,55.839
+Stage 6 M3,Comp-DCT2D-RTN4,64k,equal_50_50,strided,80.000,80.000,80.000,63.970,83.256,54.950
+Stage 6 M3,Comp-DCT2D-RTN4,64k,fusion_40_60,contiguous,64.000,64.000,96.000,63.970,82.895,55.711
+Stage 6 M3,Comp-DCT2D-RTN4,64k,rank_proportional,contiguous,74.500,74.481,84.500,63.600,82.709,55.903
+Stage 6 M3,Comp-DCT2D-RTN4,64k,spectral_optimal,contiguous,0.300,0.333,159.700,63.970,83.132,54.326
+Stage 6 M3,Comp-DCT2D-RTN4,128k,equal_50_50,contiguous,160.800,160.778,163.500,126.050,83.564,55.582
+Stage 6 M3,Comp-DCT2D-RTN4,128k,equal_50_50,strided,160.800,160.778,163.500,126.050,83.639,55.683
+Stage 6 M3,Comp-DCT2D-RTN4,128k,fusion_40_60,contiguous,134.600,134.593,192.400,127.010,83.795,55.793
+Stage 6 M3,Comp-DCT2D-RTN4,128k,rank_proportional,contiguous,153.000,153.000,173.800,126.940,83.606,55.656
+Stage 6 M3,Comp-DCT2D-RTN4,128k,spectral_optimal,contiguous,112.700,112.667,214.300,127.010,83.582,55.764
+Stage 6 M3,Comp-INT8,64k,equal_50_50,contiguous,40.000,40.000,40.000,63.800,81.586,55.978
+Stage 6 M3,Comp-INT8,64k,equal_50_50,strided,40.000,40.000,40.000,63.800,82.336,54.604
+Stage 6 M3,Comp-INT8,128k,equal_50_50,contiguous,82.000,82.000,82.000,126.960,83.348,56.560
+Stage 6 M3,Comp-INT8,128k,equal_50_50,strided,82.000,82.000,82.000,126.960,83.590,55.440

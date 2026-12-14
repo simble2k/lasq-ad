@@ -1,0 +1,3 @@
+method,budget,good_images_flagged_pct,defective_images_flagged_pct,class_f1,class_f1_flag_everything,seg_f1
+Comp-INT8,256k,100.00,100.00,79.42,79.42,17.97
+Comp-LDCT-GPTQ4,64k,98.12,100.00,79.65,79.42,18.11

@@ -1,0 +1,54 @@
+source,method,budget,n_build,seeds,aupro5,aupro5_sd_over_seeds
+Stage 3,Comp-DCT2D-RTN4,64k,16,3,81.789,0.297
+Stage 3,Comp-DCT2D-RTN4,64k,64,3,82.308,0.480
+Stage 3,Comp-DCT2D-RTN4,64k,128,3,82.557,0.175
+Stage 3,Comp-DCT2D-RTN4,full,16,3,82.813,0.221
+Stage 3,Comp-DCT2D-RTN4,full,64,3,83.542,0.150
+Stage 3,Comp-DCT2D-RTN4,full,128,3,83.627,0.126
+Stage 3,Comp-INT8,64k,16,3,80.738,0.352
+Stage 3,Comp-INT8,64k,64,3,81.372,0.161
+Stage 3,Comp-INT8,64k,128,3,81.528,0.028
+Stage 3,Comp-INT8,256k,16,3,82.865,0.197
+Stage 3,Comp-INT8,256k,64,3,83.577,0.114
+Stage 3,Comp-INT8,256k,128,3,83.778,0.057
+Stage 3,Comp-INT8,full,16,3,83.070,0.249
+Stage 3,Comp-INT8,full,64,3,83.756,0.145
+Stage 3,Comp-INT8,full,128,3,83.947,0.047
+Stage 3,PCA-INT8,256k,16,3,82.507,0.249
+Stage 3,PCA-INT8,256k,64,3,82.955,0.070
+Stage 3,PCA-INT8,256k,128,3,83.036,0.025
+Stage 3,PCA-INT8,full,16,3,83.075,0.244
+Stage 3,PCA-INT8,full,64,3,83.760,0.147
+Stage 3,PCA-INT8,full,128,3,83.949,0.047
+Stage 8,Comp-INT8,full,16,3,83.291,0.286
+Stage 8,Comp-INT8,full,64,3,83.919,0.095
+Stage 8,Comp-INT8,full,128,3,84.018,0.016
+Stage 8,Comp-INT8,full,all,1,84.126,
+Stage 8,Comp-LDCT-GPTQ4,64k,16,3,82.635,0.368
+Stage 8,Comp-LDCT-GPTQ4,64k,64,3,83.197,0.050
+Stage 8,Comp-LDCT-GPTQ4,64k,128,3,83.237,0.073
+Stage 8,Comp-LDCT-GPTQ4,64k,all,1,83.424,
+Stage 8,Comp-LDCT-GPTQ4,full,16,3,83.284,0.289
+Stage 8,Comp-LDCT-GPTQ4,full,64,3,83.877,0.072
+Stage 8,Comp-LDCT-GPTQ4,full,128,3,83.956,0.006
+Stage 8,Comp-LDCT-GPTQ4,full,all,1,84.099,
+Stage 8,Comp-LDCT-RTN4,64k,16,3,82.104,0.300
+Stage 8,Comp-LDCT-RTN4,64k,64,3,82.572,0.106
+Stage 8,Comp-LDCT-RTN4,64k,128,3,82.699,0.207
+Stage 8,Comp-LDCT-RTN4,64k,all,1,82.902,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,16k,8,1,67.136,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,16k,16,1,69.206,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,16k,32,1,71.633,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,16k,all,1,72.494,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,32k,8,1,74.616,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,32k,16,1,76.314,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,32k,32,1,77.253,
+Stage 9 (Pilot-8),Comp-LDCT-DPLO4,32k,all,1,79.003,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,16k,8,1,66.866,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,16k,16,1,68.935,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,16k,32,1,71.732,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,16k,all,1,72.498,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,32k,8,1,74.505,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,32k,16,1,76.193,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,32k,32,1,77.290,
+Stage 9 (Pilot-8),Comp-LDCT-GPTQ4,32k,all,1,78.970,
