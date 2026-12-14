@@ -1,6 +1,7 @@
 # Core algorithm + tests (CPU is enough)
 numpy>=1.24
 torch>=2.2          # CPU wheel: pip install torch --index-url https://download.pytorch.org/whl/cpu
+scipy>=1.11         # sc203/metrics.py (connected regions for AUPRO)
 pytest>=8.0
 
 # Rebuilding tables and figures

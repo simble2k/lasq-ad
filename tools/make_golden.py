@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 from sc203.bank import RECIPES  # noqa: E402  (recipe table only)
-from sc203.synthetic import make_tokens  # noqa: E402
+from sc203.synthetic import make_maps, make_tokens  # noqa: E402
 
 CONFIGS = {
     # name: (dim, n_build_images, budgets in KiB (None = full rank))
@@ -131,6 +131,28 @@ def main() -> int:
                 e7 = s7.encode_stage7_bank(spectra, covs, arm, bb)
                 key = f"{cname}|{method}|{'full' if kib is None else f'{kib:g}KiB'}"
                 doc["cases"][key][f"stage7_{arm}_payload_equal"] = e7["payload_sha256"] == doc["cases"][key]["payload_sha256"]
+
+    # Metrics: original evaluate_predictions / exact_aupro_reference / paired_image_bootstrap on synthetic maps.
+    from sc203_bplus import metrics as mt
+
+    doc["metrics"] = {"evaluate": {}, "exact_aupro_05": {}}
+    boot_items = []
+    for seed in (0, 1):
+        d = make_maps(seed=seed)
+        for k, v in d.items():
+            arrays[f"metrics_s{seed}_{k}"] = v
+        for which in ("a", "b"):
+            maps = d[f"maps_{which}"]
+            scores = maps.reshape(len(maps), -1).max(axis=1)
+            res = mt.evaluate_predictions(d["labels"], d["masks"], scores, maps, cpu)
+            doc["metrics"]["evaluate"][f"s{seed}_{which}"] = {k: (None if v is None else float(v)) for k, v in res.items()}
+            loc = d["labels"] == 1
+            doc["metrics"]["exact_aupro_05"][f"s{seed}_{which}"] = float(
+                mt.exact_aupro_reference(d["masks"][loc], maps[loc], fpr_cap=0.05))
+        boot_items.append({"category": f"c{seed}", "masks": d["masks"], "labels": d["labels"],
+                           "maps_a": d["maps_a"], "maps_b": d["maps_b"]})
+    boot = mt.paired_image_bootstrap(boot_items, n_resamples=200, seed=0)
+    doc["metrics"]["bootstrap"] = json.loads(json.dumps(boot, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o)))
 
     (out_dir / "golden.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     np.savez_compressed(out_dir / "golden.npz", **arrays)
