@@ -1,0 +1,127 @@
+"""Mathematical properties of the codec (ported from the original test-suite)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+import torch
+
+from sc203.bank import encode_bank, load_bank
+from sc203.pca import compute_build_cov_f64, fit_pca_spectrum, select_basis
+from sc203.quantizers import (
+    _choose_s1_clipped_scales,
+    quantize_int4_columns,
+    quantize_pack_int4_columns,
+    unpack_dequant_int4_columns,
+)
+from sc203.rotation import dct2_matrix, dct_2d, left_dct, peak_to_l2
+from sc203.scoring import score_single_scale_tokens
+from sc203.synthetic import make_tokens
+
+CPU = torch.device("cpu")
+
+
+def _basis(dim=48, m=12, seed=0):
+    g = torch.Generator().manual_seed(seed)
+    q, _ = torch.linalg.qr(torch.randn(dim, m, generator=g, dtype=torch.float64))
+    return q.float()
+
+
+@pytest.mark.parametrize("n", [1, 2, 7, 64, 768])
+def test_dct_is_orthonormal(n):
+    c = dct2_matrix(n, dtype=torch.float64)
+    assert torch.allclose(c @ c.T, torch.eye(n, dtype=torch.float64), atol=1e-12)
+
+
+def test_right_rotation_does_not_change_the_span():
+    u = _basis()
+    v = dct_2d(u)
+    left_only = dct2_matrix(u.shape[0]).T @ v  # what the decoder does (undo the left factor only)
+    p1 = u @ u.T
+    q, _ = torch.linalg.qr(left_only)
+    assert torch.allclose(q @ q.T, p1, atol=1e-5)
+
+
+def test_left_dct_spreads_outliers():
+    u = torch.zeros(64, 4)
+    u[3, 0] = u[10, 1] = u[20, 2] = u[40, 3] = 1.0  # one-hot columns: peak/L2 = 1
+    assert peak_to_l2(u).min() == 1.0
+    assert peak_to_l2(left_dct(u)).max() < 0.25
+
+
+@pytest.mark.parametrize("dim", [47, 48])
+def test_int4_pack_roundtrip(dim):
+    u = _basis(dim=dim)
+    packed, scales = quantize_pack_int4_columns(u)
+    assert packed.shape == ((dim + 1) // 2, u.shape[1])
+    rec = unpack_dequant_int4_columns(packed, scales, dim, CPU)
+    step = torch.as_tensor(scales, dtype=torch.float32)
+    assert torch.all((rec - u).abs() <= 0.5 * step[None, :] + 1e-6)
+
+
+def test_gptq_with_identity_hessian_equals_rtn():
+    """No correlation to exploit -> GPTQ error feedback is zero -> same codes as RTN."""
+    u = _basis(dim=40, m=10, seed=3)
+    cov = torch.eye(40, dtype=torch.float64)
+    p_rtn, s_rtn, _ = quantize_int4_columns(u, cov, solver="rtn")
+    p_eye, s_eye, _ = quantize_int4_columns(u, cov, solver="gptq", hessian_mode="identity")
+    assert np.array_equal(p_rtn, p_eye) and np.array_equal(s_rtn, s_eye)
+
+
+def test_gptq_reduces_covariance_weighted_error():
+    build = make_tokens(64, n_images=60, grids=(8,), seed=5)[0]
+    sp = fit_pca_spectrum(build)
+    cov = compute_build_cov_f64(build)[1]
+    _, u, _ = select_basis(sp, "minor", max_cols=10)
+
+    def weighted_err(solver):
+        packed, scales, _ = quantize_int4_columns(u, cov, solver=solver)
+        v_hat = unpack_dequant_int4_columns(packed, scales, 64, CPU).double()
+        du = dct2_matrix(64, dtype=torch.float64).T @ v_hat - u.double()
+        return float(torch.trace(du.T @ cov @ du))
+
+    assert weighted_err("gptq") < weighted_err("rtn")
+
+
+def test_mse_clip_ties_keep_the_larger_alpha():
+    v = torch.tensor([[1.0], [0.0], [0.0]])  # a lone spike: alpha = 1 is exact, ties resolve to 1
+    _, diag = _choose_s1_clipped_scales(v)
+    assert diag["mean_alpha"] == 1.0
+
+
+def test_complement_and_pca_scores_agree_at_full_rank():
+    build, test = make_tokens(32, n_images=60, grids=(4,), seed=7), make_tokens(32, n_images=3, grids=(4,), seed=8)
+    sp = fit_pca_spectrum(build[0])
+    comp = load_bank(encode_bank([sp], "Comp-FP16")["payload"])
+    pca = load_bank(encode_bank([sp], "PCA-FP16")["payload"])
+    a = score_single_scale_tokens(test[0], comp["heads"][0], CPU)
+    b = score_single_scale_tokens(test[0], pca["heads"][0], CPU)
+    assert torch.allclose(a, b, rtol=2e-2, atol=1e-2)
+
+
+def test_qr_makes_decoded_basis_orthonormal():
+    build = make_tokens(64, n_images=60, grids=(4, 8), seed=9)
+    spectra = [fit_pca_spectrum(t) for t in build]
+    loaded = load_bank(encode_bank(spectra, "Comp-RTN4")["payload"])
+    for d in loaded["diagnostics"]:
+        assert d["orthonorm_fro_err"] < 1e-4 and not d["rank_deficient"]
+
+
+@pytest.mark.parametrize("kib", [1.5, 3.0])
+def test_budget_is_a_hard_cap(kib):
+    build = make_tokens(64, n_images=60, grids=(4, 8), seed=11)
+    spectra = [fit_pca_spectrum(t) for t in build]
+    covs = [compute_build_cov_f64(t)[1] for t in build]
+    for method in ("Comp-INT8", "Comp-LDCT-GPTQ4", "PCA-INT8"):
+        enc = encode_bank(spectra, method, budget_kib=kib, covs=covs)
+        assert enc["raw_bytes"] <= kib * 1024 and enc["feasible"]
+
+
+def test_comp_methods_refuse_a_pca_side_selection():
+    # a spectrum where the PCA side is smaller: the adaptive rule picks "top"
+    build = make_tokens(32, n_images=60, grids=(4,), seed=12, decay=1.0)
+    sp = fit_pca_spectrum(build[0])
+    assert sp.adaptive_side == "top"
+    with pytest.raises(ValueError, match="Adapt-INT8"):
+        encode_bank([sp], "Comp-INT8")
+    assert encode_bank([sp], "Adapt-INT8")["sides_per_scale"] == ["top"]
