@@ -32,6 +32,7 @@ SELECTION: dict[str, list[str]] = {
         "stage8_paper_closure/session1_table8_dev27/stage8_dev27_class_stats.json",
         "stage8_paper_closure/session5_stage8c_patch/stage8c_dev27_rp_pca_tight.csv",
         "stage8_paper_closure/session5_stage8c_patch/stage8c_dev27_rp_pca_bootstrap.json",
+        "stage8_paper_closure/session5_stage8c_patch/stage8c_dev27_rp_pca_class_stats.json",
         "stage8_paper_closure/session5_stage8c_patch/stage8c_dev27_summary.json",
         "stage1_h1_h2.csv",
         "stage1_h4_codecs.csv",

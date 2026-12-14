@@ -20,6 +20,7 @@ Every function was copied from the original package with its body unchanged; onl
 | `scoring.*` | `sc203_bplus/subspace_codec.py` |
 | `features.extract_tokens` | `sc203_bplus/features.py: extract_single_pass_features` (final-model path only) |
 | `metrics.*` (AUPRO, pixel AP/AUROC, paired bootstrap) | `sc203_bplus/metrics.py` (whole file, verbatim) |
+| `stats.stratified_class_level_inference`, `stats.holm_bonferroni_adjust` | `sc203_bplus/stage8_mechanisms.py`, `sc203_bplus/runners/stage8_cross_family.py` (verbatim) |
 
 Not carried over:
 - the Stage 0–9 GPU runners and Colab notebooks
@@ -36,12 +37,12 @@ The original repository also locks 12 core files by SHA-256 (`data/protocol/stag
 
 ## Data (`data/`)
 
-89 files, from two sources.
+90 files, from two sources.
 
-**82 files from the original Git repository.** They were selected from its three MANIFEST files (`sc203_bplus/results/MANIFEST.csv`, `stage7_v3_optim/MANIFEST.csv`, `stage8_paper_closure/MANIFEST.csv`).
+**83 files from the original Git repository.** They were selected from its three MANIFEST files (`sc203_bplus/results/MANIFEST.csv`, `stage7_v3_optim/MANIFEST.csv`, `stage8_paper_closure/MANIFEST.csv`).
 - `tools/collect_data.py` read them from the Git object store of commit `83e9a29`.
 - It restored the exact bytes whose SHA-256 the original MANIFEST lists. The experiment CSVs were written with CRLF line endings and Git had normalised them to LF, so those CSVs are stored here with CRLF again.
-- All 82 match their original SHA-256.
+- All 83 match their original SHA-256.
 
 **7 Stage 9 files from the team Google Drive.** They come from `SC203_FINAL_MODEL/12_stage9_dplo`; the owner is the Stage 9 author.
 - The original repository only has the Stage 9 report, and the Drive folder has no SHA-256 manifest.

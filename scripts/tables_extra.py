@@ -126,7 +126,8 @@ def hyperparameters(w, h, dev_idx) -> list[dict]:
     def add(param, setting, default, rows):
         for r in rows:
             out.append({"parameter": param, "setting": setting, "default": default, "method": r["method"],
-                        "budget": r["budget_n"], **{k: r[k] for k in ("kib", "aupro5", "small_aupro5", "pixel_ap")}})
+                        "budget": r["budget_n"],
+                        **{k: r[k] for k in ("kib", "aupro5", "small_aupro5", "pixel_ap", "image_auroc")}})
 
     for rel, param in (("ablation/stage8_gamma_sweep_dev27.csv", "GPTQ damping gamma"),
                        ("ablation/stage8_actorder_dev27.csv", "GPTQ row order")):
@@ -149,15 +150,18 @@ def hyperparameters(w, h, dev_idx) -> list[dict]:
         ref = dev_idx.get((r["method"], "392+784", r["budget_n"]))
         if ref:
             out.append({"parameter": "input scales", "setting": "392 + 784 px", "default": True, "method": r["method"],
-                        "budget": r["budget_n"], **{k: ref[k] for k in ("kib", "aupro5", "small_aupro5", "pixel_ap")}})
-    cols = ["parameter", "setting", "default", "method", "budget", "kib", "aupro5", "small_aupro5", "pixel_ap"]
+                        "budget": r["budget_n"],
+                        **{k: ref[k] for k in ("kib", "aupro5", "small_aupro5", "pixel_ap", "image_auroc")}})
+    cols = ["parameter", "setting", "default", "method", "budget", "kib", "aupro5", "small_aupro5", "pixel_ap",
+            "image_auroc"]
     w.csv("tables", "hyperparameter_sensitivity", h.fmt_rows(out, cols, 3), cols)
     focus = [r for r in out if r["method"] in ("Comp-LDCT-GPTQ4", "Adapt-LDCT-GPTQ4") and r["budget"] == "64k"]
     body = [[r["parameter"], r["setting"] + (" (default)" if r["default"] and "default" not in r["setting"] else ""),
-             h.display(r["method"]), h.r2(r["kib"]), h.r2(r["aupro5"]), h.r2(r["small_aupro5"]), h.r2(r["pixel_ap"])]
+             h.display(r["method"]), h.r2(r["kib"]), h.r2(r["aupro5"]), h.r2(r["small_aupro5"]), h.r2(r["pixel_ap"]),
+             h.r2(r["image_auroc"])]
             for r in focus]
     w.md("hyperparameter_sensitivity", "Are the numbers tuned? Sensitivity of the 64 KiB INT4 bank (Dev-27)",
-         ["Parameter", "Setting", "Bank", "KiB", "AUPRO@5", "Small-AUPRO@5", "Pixel AP"], body,
+         ["Parameter", "Setting", "Bank", "KiB", "AUPRO@5", "Small-AUPRO@5", "Pixel AP", "I-AUROC"], body,
          ["Each block changes one setting and keeps the others at their defaults; values are equal-dataset macros (%).",
           "tau <= 0.95: the PCA subspace that explains tau of the variance becomes smaller than its complement, so the "
           "adaptive rule stores the PCA side (named Adapt-LDCT-GPTQ4) and accuracy drops to the PCA-side level. At "
@@ -391,7 +395,7 @@ def m3_bound(w, h) -> dict:
          ["Method", "Variant", "Budget", "Bound holds", "Energy ratio on build normals", "on test normals"],
          [[h.display(r["method"]), r["variant"] or "-", h.budget_label(r["budget"]), f"{r['bound_holds']}/{r['cases']}",
            h.r2(r["build_energy_ratio"], 3), h.r2(r["test_energy_ratio"], 3)] for r in res],
-         [f"Bound holds in {holds:,}/{total:,} class x codec x budget x scale cases.",
+         [f"Bound holds in {holds:,}/{total:,} Dev-27 class x codec x budget x scale cases.",
           "Energy ratio = complement energy of normal patches after decoding / before (1 = no leakage). The "
           "covariance-aware GPTQ codec leaks least; build and test normals agree, so it does not overfit."])
     return {"holds": holds, "total": total}
@@ -482,16 +486,28 @@ def _key(h, arm: str, budget: str):
         return h.parse_key(arm)
 
 
+def _clean_class_id(name: str) -> str:
+    parts = name.split("/")
+    return f"{parts[-2]}/{parts[-1]}" if len(parts) >= 2 else name
+
+
 def class_stats(w, h) -> None:
     rows = []
-    for rec in h.read_json("dev27/stage8_dev27_class_stats.json"):
-        pa, pb = _key(h, rec["arm_a"], rec["budget_a"]), _key(h, rec["arm_b"], rec["budget_b"])
-        rows.append({"metric": rec["metric"], "method_a": pa[0], "scales_a": pa[2], "budget_a": rec["budget_a"],
-                     "method_b": pb[0], "scales_b": pb[2], "budget_b": rec["budget_b"],
-                     "mean_delta_pp": rec["obs_weighted_mean_pp"], "bca_low_pp": rec["bca_ci95_low_pp"],
-                     "bca_high_pp": rec["bca_ci95_high_pp"], "signflip_p": rec["signflip_p_two_sided"],
-                     "wins": rec["wins_gt_margin"], "ties": rec["ties_within_margin"], "losses": rec["losses_lt_neg_margin"],
-                     "best_class": rec["best_class"], "worst_class": rec["worst_class"]})
+    sources = (
+        ("Stage 8", "dev27/stage8_dev27_class_stats.json"),
+        ("Stage 8C", "dev27/stage8c_dev27_rp_pca_class_stats.json"),
+    )
+    for src, rel in sources:
+        for rec in h.read_json(rel):
+            pa, pb = _key(h, rec["arm_a"], rec["budget_a"]), _key(h, rec["arm_b"], rec["budget_b"])
+            rows.append({"source": src, "metric": rec["metric"], "method_a": pa[0], "scales_a": pa[2],
+                         "budget_a": rec["budget_a"], "method_b": pb[0], "scales_b": pb[2],
+                         "budget_b": rec["budget_b"], "mean_delta_pp": rec["obs_weighted_mean_pp"],
+                         "bca_low_pp": rec["bca_ci95_low_pp"], "bca_high_pp": rec["bca_ci95_high_pp"],
+                         "signflip_p": rec["signflip_p_two_sided"], "wins": rec["wins_gt_margin"],
+                         "ties": rec["ties_within_margin"], "losses": rec["losses_lt_neg_margin"],
+                         "best_class": _clean_class_id(rec["best_class"]),
+                         "worst_class": _clean_class_id(rec["worst_class"])})
     cols = list(rows[0])
     w.csv("tables", "class_level_stats", h.fmt_rows(rows, cols, 4), cols)
     body = [[f"{h.with_scales(h.display(r['method_a']), r['scales_a'])} @ {h.budget_label(r['budget_a'])}",
@@ -502,7 +518,8 @@ def class_stats(w, h) -> None:
     w.md("class_level_stats", "Class-level statistics on Dev-27 (27 classes as the unit, AUPRO@5)",
          ["A", "B", "Mean A - B (pp)", "BCa 95% CI", "Sign-flip p", "Classes W/T/L"], body,
          ["Treats each class as one observation (complements the image-level bootstrap). W/T/L = classes where A wins / "
-          "ties / loses by more than 0.50 pp. Pixel AP versions of every row are in class_level_stats.csv."])
+          "ties / loses by more than 0.50 pp. Additional metrics (Image AUROC for Stage 8; Small-AUPRO@5 and Pixel AP "
+          "for Stage 8C) are in class_level_stats.csv."])
 
 
 def postlock(w, h) -> None:
@@ -687,7 +704,8 @@ def index(w, h, facts: dict) -> None:
         ("Is the load-time QR needed?", "It restores an orthonormal basis for ~1 ms and 0 bytes.", "qr_ablation.md"),
         ("Why does MVTec AD 2 (public) reverse AUPRO?", "PCA-side truncation shifts the detector towards tiny regions; "
          "FP32 banks show the same effect.", "ad2_mechanism.md, fidelity_to_full_detector.md, ad2_classf1_audit.md"),
-        ("Does the error bound hold?", f"{facts['m3']['holds']:,}/{facts['m3']['total']:,} cases.", "postqr_leakage_m3.md"),
+        ("Does the error bound hold?", f"{facts['m3']['holds']:,}/{facts['m3']['total']:,} Dev-27 cases.",
+         "postqr_leakage_m3.md"),
         ("Few normal images?", "Accuracy changes little from 16 to 128 build images.", "robustness_nbuild.md"),
         ("Does the center crop hide defects?", "Full-frame MVTec AD keeps the same ranking.", "mvtec_fullframe.md"),
         ("Can a better 4-bit optimiser beat GPTQ?", "Headroom to the unquantized oracle: "

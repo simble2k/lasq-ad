@@ -48,11 +48,11 @@ All numbers are recomputed from `data/` by `scripts/build_results.py` and checke
 
 | Path | What is inside |
 | :--- | :--- |
-| [`sc203/`](sc203/) | Core algorithm: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank + QR loader (`bank.py`), scoring (`scoring.py`), the evaluation metrics AUPRO / pixel AP / paired bootstrap (`metrics.py`), DINOv2 features (`features.py`), the naming table (`naming.py`) |
+| [`sc203/`](sc203/) | Core algorithm: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank + QR loader (`bank.py`), scoring (`scoring.py`), evaluation metrics (`metrics.py`), class-level BCa / sign-flip / Holm statistics (`stats.py`), DINOv2 features (`features.py`), the naming table (`naming.py`) |
 | [`results/tables/`](results/tables/README.md) | Presentation tables (Markdown + CSV) with the new names; [`ablations.md`](results/tables/ablations.md) indexes the ablations |
 | [`results/figures/`](results/figures/) | Slide-ready figures (PNG + SVG) |
 | [`results/per_class/`](results/per_class/) | Per-class numbers behind every table, with the new names and the original label |
-| [`data/`](data/README.md) | 89 original result files: 82 byte-identical to the original repository (SHA-256 checked against its manifests) and 7 Stage 9 files from the team Drive (`data/MANIFEST.csv`) |
+| [`data/`](data/README.md) | 90 original result files: 83 byte-identical to the original repository (SHA-256 checked against its manifests) and 7 Stage 9 files from the team Drive (`data/MANIFEST.csv`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |
 | [`examples/demo_synthetic.py`](examples/demo_synthetic.py) | 10-second CPU demo: compress a synthetic bank with every codec |
 | [`scripts/`](scripts/) | `build_results.py` (tables + figures), `make_naming_doc.py`, `verify.py` |

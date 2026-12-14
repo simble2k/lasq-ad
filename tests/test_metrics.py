@@ -119,3 +119,25 @@ def test_fast_bootstrap_aupro_matches_exact_reference_with_ties_and_skewed_resam
     fast_skew = float(_integrate_pro_batch(bg_c, bg_t, reg_o, reg_c, w_skew, fpr_cap=0.05)[0])
     rep_idx = np.repeat(np.arange(n_imgs), w_skew[0].astype(int))
     assert abs(fast_skew - exact_aupro_reference(masks[rep_idx], maps[rep_idx], fpr_cap=0.05)) < 2.0e-3
+
+
+def test_class_level_inference_matches_stage8_json_and_holm():
+    import csv
+    from sc203 import holm_bonferroni_adjust, stratified_class_level_inference
+
+    repo = Path(__file__).resolve().parents[1]
+    table = list(csv.DictReader((repo / "data/dev27/stage8_table8_dev27.csv").open(encoding="utf-8", newline="")))
+    by_key = {(r["dataset"], r["category"], r["arm"], r["budget"]): float(r["aupro_05_pct"]) for r in table}
+    gold = json.loads((repo / "data/dev27/stage8_dev27_class_stats.json").read_text(encoding="utf-8"))[0]
+    deltas: dict[str, dict[str, float]] = {"mvtec_ad": {}, "visa": {}}
+    for ds, cat, arm, bud in sorted(by_key):
+        if arm == gold["arm_a"] and bud == gold["budget_a"] and (ds, cat, gold["arm_b"], gold["budget_b"]) in by_key:
+            deltas[ds][cat] = by_key[(ds, cat, arm, bud)] - by_key[(ds, cat, gold["arm_b"], gold["budget_b"])]
+    res = stratified_class_level_inference(deltas, stratum_weights={"mvtec_ad": 0.5, "visa": 0.5}, seed=20308)
+    for k in ("obs_weighted_mean_pp", "bca_ci95_low_pp", "bca_ci95_high_pp", "signflip_p_two_sided"):
+        assert res[k] == pytest.approx(gold[k], rel=1e-12, abs=1e-12)
+    assert (res["wins_gt_margin"], res["ties_within_margin"], res["losses_lt_neg_margin"]) == (
+        gold["wins_gt_margin"], gold["ties_within_margin"], gold["losses_lt_neg_margin"]
+    )
+    adj = holm_bonferroni_adjust({"a": 0.01, "b": 0.04, "c": 0.03})
+    assert adj == {"a": pytest.approx(0.03), "c": pytest.approx(0.06), "b": pytest.approx(0.06)}

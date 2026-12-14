@@ -10,7 +10,7 @@
 | How to split bytes between scales / which columns? | Alternatives gain up to ~0.75 pp AUPRO@5 at 64 KiB but lose Pixel AP; INCONC at 64 KiB, EQUIV at 128 KiB, so the simple default stays. | [column_allocation.md](column_allocation.md) |
 | Is the load-time QR needed? | It restores an orthonormal basis for ~1 ms and 0 bytes. | [qr_ablation.md](qr_ablation.md) |
 | Why does MVTec AD 2 (public) reverse AUPRO? | PCA-side truncation shifts the detector towards tiny regions; FP32 banks show the same effect. | [ad2_mechanism.md](ad2_mechanism.md), [fidelity_to_full_detector.md](fidelity_to_full_detector.md), [ad2_classf1_audit.md](ad2_classf1_audit.md) |
-| Does the error bound hold? | 648/648 cases. | [postqr_leakage_m3.md](postqr_leakage_m3.md) |
+| Does the error bound hold? | 648/648 Dev-27 cases. | [postqr_leakage_m3.md](postqr_leakage_m3.md) |
 | Few normal images? | Accuracy changes little from 16 to 128 build images. | [robustness_nbuild.md](robustness_nbuild.md) |
 | Does the center crop hide defects? | Full-frame MVTec AD keeps the same ranking. | [mvtec_fullframe.md](mvtec_fullframe.md) |
 | Can a better 4-bit optimiser beat GPTQ? | Headroom to the unquantized oracle: -0.254 pp @ 16 KiB / +0.184 pp @ 32 KiB / +0.145 pp @ 64 KiB / +0.097 pp @ 128 KiB. | [stage9_ceiling.md](stage9_ceiling.md), [stage9_pilot.md](stage9_pilot.md) |

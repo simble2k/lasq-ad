@@ -84,6 +84,6 @@ Both are mechanism studies only. They were not run on all classes or on any hold
 | hyperparameter_sensitivity | `ablation/stage8_{gamma,actorder,tau,micro,res392_518}*.csv` | Stage 8 |
 | column_allocation, truncation_side, int4_side_full_rank | `ablation/stage6_*`, `mechanism/stage6_*` | Stage 6 |
 | qr_ablation, ad2_mechanism, fidelity_to_full_detector | `mechanism/posthoc_*` | Stage 5 |
-| postqr_leakage_m3, encoder_selection_gates, class_level_stats | `mechanism/stage8_postqr_leakage_dev27.csv`, `dev27/stage7_dev27_decision.json`, `dev27/stage8_dev27_class_stats.json` | Stage 8 / 7 |
+| postqr_leakage_m3, encoder_selection_gates, class_level_stats | `mechanism/stage8_postqr_leakage_dev27.csv`, `dev27/stage7_dev27_decision.json`, `dev27/stage8*_class_stats.json` | Stage 8 / 8C / 7 |
 | robustness_nbuild, mvtec_fullframe | `robustness/stage3_nbuild.csv`, `robustness/stage8_nbuild_s2_dev27.csv`, `external/mvtec_*` | Stage 3 / 8 / 9 |
 | stage9_ceiling, stage9_pilot, stage9_cross_family | `stage9/*` (team Drive) | Stage 9 |

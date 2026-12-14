@@ -15,5 +15,5 @@
 | Comp-DCT2D-RTN4 | - | full rank | 54/54 | 1.487 | 1.461 |
 | Comp-RTN4 | - | full rank | 54/54 | 2.218 | 2.152 |
 
-- Bound holds in 648/648 class x codec x budget x scale cases.
+- Bound holds in 648/648 Dev-27 class x codec x budget x scale cases.
 - Energy ratio = complement energy of normal patches after decoding / before (1 = no leakage). The covariance-aware GPTQ codec leaks least; build and test normals agree, so it does not overfit.

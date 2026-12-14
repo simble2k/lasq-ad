@@ -1,63 +1,63 @@
-parameter,setting,default,method,budget,kib,aupro5,small_aupro5,pixel_ap
-GPTQ damping gamma,0,False,Comp-LDCT-GPTQ4,64k,63.968,83.316,81.877,56.441
-GPTQ damping gamma,0.0001,False,Comp-LDCT-GPTQ4,64k,63.968,83.268,81.703,56.481
-GPTQ damping gamma,0.001,False,Comp-LDCT-GPTQ4,64k,63.968,83.342,81.776,56.492
-GPTQ damping gamma,0.01,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-GPTQ damping gamma,0.1,False,Comp-LDCT-GPTQ4,64k,63.968,83.292,81.760,56.391
-GPTQ damping gamma,1,False,Comp-LDCT-GPTQ4,64k,63.968,83.176,81.653,56.314
-GPTQ damping gamma,0,False,Comp-LDCT-GPTQ4,full,156.123,84.022,83.165,55.954
-GPTQ damping gamma,0.0001,False,Comp-LDCT-GPTQ4,full,156.123,84.013,83.140,55.957
-GPTQ damping gamma,0.001,False,Comp-LDCT-GPTQ4,full,156.123,84.036,83.175,56.001
-GPTQ damping gamma,0.01,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901
-GPTQ damping gamma,0.1,False,Comp-LDCT-GPTQ4,full,156.123,83.967,83.076,55.854
-GPTQ damping gamma,1,False,Comp-LDCT-GPTQ4,full,156.123,83.923,83.013,55.739
-GPTQ row order,desc,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-GPTQ row order,natural,False,Comp-LDCT-GPTQ4,64k,63.968,83.222,81.654,56.399
-GPTQ row order,asc,False,Comp-LDCT-GPTQ4,64k,63.968,83.304,81.862,56.473
-GPTQ row order,desc,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901
-GPTQ row order,natural,False,Comp-LDCT-GPTQ4,full,156.123,83.972,83.111,55.850
-GPTQ row order,asc,False,Comp-LDCT-GPTQ4,full,156.123,84.032,83.200,55.882
-variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,PCA-FP16,full,459.949,82.955,82.351,52.627
-variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,PCA-INT8,full,232.440,82.954,82.354,52.628
-variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,Adapt-INT8,full,232.445,82.954,82.354,52.628
-variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,Adapt-LDCT-GPTQ4,full,118.354,82.522,81.855,52.136
-variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,Adapt-LDCT-GPTQ4,64k,63.964,80.849,80.123,49.908
-variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,PCA-FP16,full,854.012,83.777,83.125,54.537
-variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,PCA-INT8,full,429.986,83.777,83.130,54.536
-variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,Adapt-INT8,full,428.988,83.778,83.130,54.536
-variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,Adapt-LDCT-GPTQ4,full,216.882,83.195,82.460,53.892
-variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,Adapt-LDCT-GPTQ4,64k,63.964,80.737,80.113,49.781
-variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,PCA-FP16,full,1384.375,84.032,83.188,55.312
-variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,PCA-INT8,full,695.858,84.037,83.199,55.316
-variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,Adapt-INT8,full,466.382,84.032,83.193,55.312
-variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,Adapt-LDCT-GPTQ4,full,235.630,83.979,83.123,55.199
-variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,Adapt-LDCT-GPTQ4,64k,63.968,83.122,81.571,56.063
-variance threshold tau,0.99,True,PCA-FP16,full,1700.850,84.069,83.184,56.021
-variance threshold tau,0.99,True,PCA-INT8,full,854.509,84.066,83.189,56.018
-variance threshold tau,0.99,True,Comp-INT8,full,307.783,84.068,83.188,56.019
-variance threshold tau,0.99,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901
-variance threshold tau,0.99,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-variance threshold tau,0.995,False,PCA-FP16,full,1924.925,83.868,82.542,56.525
-variance threshold tau,0.995,False,PCA-INT8,full,966.838,83.859,82.539,56.521
-variance threshold tau,0.995,False,Comp-INT8,full,195.452,83.870,82.551,56.529
-variance threshold tau,0.995,False,Comp-LDCT-GPTQ4,full,99.812,83.750,82.369,56.390
-variance threshold tau,0.995,False,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-post-processing,"no blur, fusion 0.4/0.6",False,Comp-LDCT-GPTQ4,64k,63.968,83.292,81.854,56.218
-post-processing,"box blur 3x3, fusion 0.4/0.6",False,Comp-LDCT-GPTQ4,64k,63.968,83.266,81.656,56.415
-post-processing,"Gaussian blur k=3 sigma=4, fusion 0.4/0.6 (default)",True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-post-processing,"Gaussian blur k=3 sigma=4, fusion 0.5/0.5",False,Comp-LDCT-GPTQ4,64k,63.968,82.885,80.974,55.986
-post-processing,"true Gaussian blur k=25 sigma=4, fusion 0.4/0.6",False,Comp-LDCT-GPTQ4,64k,63.968,80.867,77.007,55.911
-post-processing,image score = mean of top 0.5 % pixels (default 1 %),False,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-post-processing,image score = mean of top 2 % pixels (default 1 %),False,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-input scales,392 + 518 px,False,PCA-FP16,full,1726.512,82.299,80.033,54.058
-input scales,392 + 784 px,True,PCA-FP16,full,1700.850,84.069,83.184,56.021
-input scales,392 + 518 px,False,Comp-INT8,full,294.918,82.293,80.030,54.045
-input scales,392 + 784 px,True,Comp-INT8,full,307.783,84.068,83.188,56.019
-input scales,392 + 518 px,False,Comp-INT8,256k,250.766,82.231,79.780,54.132
-input scales,392 + 784 px,True,Comp-INT8,256k,251.769,83.934,82.806,56.085
-input scales,392 + 518 px,False,Comp-LDCT-RTN4,64k,63.968,80.896,77.574,54.109
-input scales,392 + 784 px,True,Comp-LDCT-RTN4,64k,63.968,82.669,80.835,55.903
-input scales,392 + 518 px,False,Comp-LDCT-GPTQ4,64k,63.968,81.582,78.555,54.560
-input scales,392 + 784 px,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413
-input scales,392 + 518 px,False,Comp-LDCT-GPTQ4,full,149.674,82.253,80.002,54.027
-input scales,392 + 784 px,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901
+parameter,setting,default,method,budget,kib,aupro5,small_aupro5,pixel_ap,image_auroc
+GPTQ damping gamma,0,False,Comp-LDCT-GPTQ4,64k,63.968,83.316,81.877,56.441,97.345
+GPTQ damping gamma,0.0001,False,Comp-LDCT-GPTQ4,64k,63.968,83.268,81.703,56.481,97.298
+GPTQ damping gamma,0.001,False,Comp-LDCT-GPTQ4,64k,63.968,83.342,81.776,56.492,97.347
+GPTQ damping gamma,0.01,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.441
+GPTQ damping gamma,0.1,False,Comp-LDCT-GPTQ4,64k,63.968,83.292,81.760,56.391,97.369
+GPTQ damping gamma,1,False,Comp-LDCT-GPTQ4,64k,63.968,83.176,81.653,56.314,97.300
+GPTQ damping gamma,0,False,Comp-LDCT-GPTQ4,full,156.123,84.022,83.165,55.954,97.359
+GPTQ damping gamma,0.0001,False,Comp-LDCT-GPTQ4,full,156.123,84.013,83.140,55.957,97.339
+GPTQ damping gamma,0.001,False,Comp-LDCT-GPTQ4,full,156.123,84.036,83.175,56.001,97.374
+GPTQ damping gamma,0.01,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901,97.394
+GPTQ damping gamma,0.1,False,Comp-LDCT-GPTQ4,full,156.123,83.967,83.076,55.854,97.367
+GPTQ damping gamma,1,False,Comp-LDCT-GPTQ4,full,156.123,83.923,83.013,55.739,97.357
+GPTQ row order,desc,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.441
+GPTQ row order,natural,False,Comp-LDCT-GPTQ4,64k,63.968,83.222,81.654,56.399,97.334
+GPTQ row order,asc,False,Comp-LDCT-GPTQ4,64k,63.968,83.304,81.862,56.473,97.360
+GPTQ row order,desc,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901,97.394
+GPTQ row order,natural,False,Comp-LDCT-GPTQ4,full,156.123,83.972,83.111,55.850,97.358
+GPTQ row order,asc,False,Comp-LDCT-GPTQ4,full,156.123,84.032,83.200,55.882,97.363
+variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,PCA-FP16,full,459.949,82.955,82.351,52.627,96.188
+variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,PCA-INT8,full,232.440,82.954,82.354,52.628,96.185
+variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,Adapt-INT8,full,232.445,82.954,82.354,52.628,96.185
+variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,Adapt-LDCT-GPTQ4,full,118.354,82.522,81.855,52.136,96.219
+variance threshold tau,0.9 (complement stored for 0 % of class-scales),False,Adapt-LDCT-GPTQ4,64k,63.964,80.849,80.123,49.908,95.398
+variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,PCA-FP16,full,854.012,83.777,83.125,54.537,96.836
+variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,PCA-INT8,full,429.986,83.777,83.130,54.536,96.837
+variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,Adapt-INT8,full,428.988,83.778,83.130,54.536,96.835
+variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,Adapt-LDCT-GPTQ4,full,216.882,83.195,82.460,53.892,96.873
+variance threshold tau,0.95 (complement stored for 2 % of class-scales),False,Adapt-LDCT-GPTQ4,64k,63.964,80.737,80.113,49.781,95.345
+variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,PCA-FP16,full,1384.375,84.032,83.188,55.312,97.299
+variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,PCA-INT8,full,695.858,84.037,83.199,55.316,97.291
+variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,Adapt-INT8,full,466.382,84.032,83.193,55.312,97.298
+variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,Adapt-LDCT-GPTQ4,full,235.630,83.979,83.123,55.199,97.282
+variance threshold tau,0.98 (complement stored for 96 % of class-scales),False,Adapt-LDCT-GPTQ4,64k,63.968,83.122,81.571,56.063,97.279
+variance threshold tau,0.99,True,PCA-FP16,full,1700.850,84.069,83.184,56.021,97.429
+variance threshold tau,0.99,True,PCA-INT8,full,854.509,84.066,83.189,56.018,97.426
+variance threshold tau,0.99,True,Comp-INT8,full,307.783,84.068,83.188,56.019,97.421
+variance threshold tau,0.99,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901,97.394
+variance threshold tau,0.99,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.441
+variance threshold tau,0.995,False,PCA-FP16,full,1924.925,83.868,82.542,56.525,97.446
+variance threshold tau,0.995,False,PCA-INT8,full,966.838,83.859,82.539,56.521,97.437
+variance threshold tau,0.995,False,Comp-INT8,full,195.452,83.870,82.551,56.529,97.453
+variance threshold tau,0.995,False,Comp-LDCT-GPTQ4,full,99.812,83.750,82.369,56.390,97.465
+variance threshold tau,0.995,False,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.441
+post-processing,"no blur, fusion 0.4/0.6",False,Comp-LDCT-GPTQ4,64k,63.968,83.292,81.854,56.218,97.429
+post-processing,"box blur 3x3, fusion 0.4/0.6",False,Comp-LDCT-GPTQ4,64k,63.968,83.266,81.656,56.415,97.442
+post-processing,"Gaussian blur k=3 sigma=4, fusion 0.4/0.6 (default)",True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.441
+post-processing,"Gaussian blur k=3 sigma=4, fusion 0.5/0.5",False,Comp-LDCT-GPTQ4,64k,63.968,82.885,80.974,55.986,97.463
+post-processing,"true Gaussian blur k=25 sigma=4, fusion 0.4/0.6",False,Comp-LDCT-GPTQ4,64k,63.968,80.867,77.007,55.911,97.333
+post-processing,image score = mean of top 0.5 % pixels (default 1 %),False,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.267
+post-processing,image score = mean of top 2 % pixels (default 1 %),False,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.360
+input scales,392 + 518 px,False,PCA-FP16,full,1726.512,82.299,80.033,54.058,97.429
+input scales,392 + 784 px,True,PCA-FP16,full,1700.850,84.069,83.184,56.021,97.429
+input scales,392 + 518 px,False,Comp-INT8,full,294.918,82.293,80.030,54.045,97.431
+input scales,392 + 784 px,True,Comp-INT8,full,307.783,84.068,83.188,56.019,97.421
+input scales,392 + 518 px,False,Comp-INT8,256k,250.766,82.231,79.780,54.132,97.499
+input scales,392 + 784 px,True,Comp-INT8,256k,251.769,83.934,82.806,56.085,97.467
+input scales,392 + 518 px,False,Comp-LDCT-RTN4,64k,63.968,80.896,77.574,54.109,97.331
+input scales,392 + 784 px,True,Comp-LDCT-RTN4,64k,63.968,82.669,80.835,55.903,97.407
+input scales,392 + 518 px,False,Comp-LDCT-GPTQ4,64k,63.968,81.582,78.555,54.560,97.371
+input scales,392 + 784 px,True,Comp-LDCT-GPTQ4,64k,63.968,83.267,81.659,56.413,97.441
+input scales,392 + 518 px,False,Comp-LDCT-GPTQ4,full,149.674,82.253,80.002,54.027,97.407
+input scales,392 + 784 px,True,Comp-LDCT-GPTQ4,full,156.123,83.971,83.051,55.901,97.394

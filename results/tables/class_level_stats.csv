@@ -1,39 +1,57 @@
-metric,method_a,scales_a,budget_a,method_b,scales_b,budget_b,mean_delta_pp,bca_low_pp,bca_high_pp,signflip_p,wins,ties,losses,best_class,worst_class
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-RTN4,392+784,64k,0.5977,0.2792,0.9945,0.0024,11,14,2,mvtec_ad/cable,mvtec_ad/zipper
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-RTN4,392+784,64k,0.0340,-0.1102,0.3272,0.8099,3,22,2,mvtec_ad/screw,visa/pcb1
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-INT8,392+784,64k,1.7033,1.0521,2.6151,0.0001,19,5,3,visa/chewinggum,mvtec_ad/wood
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-INT8,392+784,64k,0.4368,0.2067,0.8011,0.0016,6,21,0,visa/macaroni2,mvtec_ad/cable
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-RTN4,392+784,64k,2.2026,0.5148,3.8253,0.0154,18,3,6,visa/pcb3,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-RTN4,392+784,64k,2.0158,1.1093,4.1631,0.0001,14,13,0,mvtec_ad/screw,mvtec_ad/bottle
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-Clip4,392+784,64k,2.1657,0.4292,3.7772,0.0138,17,4,6,visa/pcb3,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-Clip4,392+784,64k,2.0667,1.1348,4.2373,0.0001,15,12,0,mvtec_ad/screw,mvtec_ad/bottle
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-GPTQ4,392+784,64k,2.4185,0.6070,4.2002,0.0143,17,4,6,visa/pcb3,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-GPTQ4,392+784,64k,2.0427,1.1098,4.2431,0.0001,14,13,0,mvtec_ad/screw,mvtec_ad/bottle
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-FP32,392+784,64k,2.0264,0.3809,3.5226,0.0209,17,4,6,visa/pcb3,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-FP32,392+784,64k,2.0602,1.1610,4.0670,0.0001,15,12,0,mvtec_ad/screw,mvtec_ad/bottle
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4-EigW,392+784,64k,-0.0821,-0.2796,0.1058,0.4460,2,22,3,mvtec_ad/transistor,mvtec_ad/tile
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4-EigW,392+784,64k,0.1647,0.0622,0.3631,0.0160,2,25,0,mvtec_ad/screw,visa/pcb2
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,MeanOnly,392+784,floor_3k,46.4583,39.5418,52.9769,0.0001,27,0,0,visa/pcb1,mvtec_ad/leather
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,MeanOnly,392+784,floor_3k,39.3335,32.9199,45.7903,0.0001,27,0,0,visa/pcb4,mvtec_ad/leather
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,DiagGauss-LW,392+784,floor_6k,51.8153,43.6943,58.8058,0.0001,27,0,0,visa/pcb1,mvtec_ad/leather
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,DiagGauss-LW,392+784,floor_6k,40.9689,34.9387,46.8186,0.0001,25,2,0,visa/pcb4,mvtec_ad/leather
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Mahalanobis-LW,392+784,full_1156k,-0.2871,-1.3093,0.2344,0.5416,8,8,11,mvtec_ad/metal_nut,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Mahalanobis-LW,392+784,full_1156k,0.6979,0.3712,1.6101,0.0002,7,20,0,mvtec_ad/screw,visa/chewinggum
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-INT8-1NN,392+784,64k,22.6484,18.1786,27.2194,0.0001,26,0,1,visa/pcb4,mvtec_ad/grid
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-INT8-1NN,392+784,64k,9.1491,6.3736,12.5715,0.0001,18,9,0,visa/macaroni1,mvtec_ad/zipper
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-PQ16-1NN,392+784,64k,17.1016,12.4601,22.0520,0.0001,25,0,2,mvtec_ad/bottle,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-PQ16-1NN,392+784,64k,4.0986,2.8548,5.6932,0.0001,19,8,0,mvtec_ad/screw,mvtec_ad/cable
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,RP-PCA-FP16,392+784,64k,2.4752,1.4320,3.5078,0.0002,23,1,3,visa/pcb4,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,RP-PCA-FP16,392+784,64k,1.1885,0.5361,2.5821,0.0006,12,14,1,mvtec_ad/screw,mvtec_ad/cable
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4,784,64k,-0.4438,-1.3395,0.2200,0.2936,6,8,13,visa/pcb4,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4,784,64k,0.3270,0.0630,0.7289,0.0701,7,18,2,mvtec_ad/screw,visa/pcb2
-aupro_05_pct,Comp-INT8,392+784,256k,Coreset-INT8-1NN,392+784,256k,9.6965,7.4265,11.9669,0.0001,24,1,2,visa/pcb1,mvtec_ad/grid
-image_auroc_pct,Comp-INT8,392+784,256k,Coreset-INT8-1NN,392+784,256k,1.1408,0.3758,2.2639,0.0368,9,15,3,visa/macaroni1,mvtec_ad/cable
-aupro_05_pct,Comp-INT8,392+784,256k,Coreset-PQ64-1NN,392+784,256k,3.4196,2.0877,5.0838,0.0003,20,2,5,mvtec_ad/metal_nut,mvtec_ad/grid
-image_auroc_pct,Comp-INT8,392+784,256k,Coreset-PQ64-1NN,392+784,256k,-0.7192,-1.4955,-0.2407,0.0189,3,15,9,visa/cashew,mvtec_ad/screw
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,full,PCA-FP16,392+784,full,-0.0976,-0.1613,-0.0405,0.0042,0,27,0,visa/chewinggum,visa/pcb3
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,full,PCA-FP16,392+784,full,-0.0342,-0.0697,-0.0117,0.0206,0,27,0,visa/macaroni1,mvtec_ad/cable
-aupro_05_pct,Comp-LDCT-GPTQ4,392+784,full,Mahalanobis-LW,392+784,full_1156k,0.4167,-0.1353,1.0367,0.2062,12,8,7,visa/pcb3,visa/chewinggum
-image_auroc_pct,Comp-LDCT-GPTQ4,392+784,full,Mahalanobis-LW,392+784,full_1156k,0.6511,0.3568,1.3537,0.0001,9,18,0,mvtec_ad/screw,mvtec_ad/bottle
-aupro_05_pct,Comp-INT8,392+784,full,PCA-FP16,392+784,full,-0.0005,-0.0070,0.0082,0.9189,0,27,0,visa/pcb4,mvtec_ad/cable
-image_auroc_pct,Comp-INT8,392+784,full,PCA-FP16,392+784,full,-0.0073,-0.0212,-0.0004,0.1610,0,27,0,visa/macaroni1,visa/macaroni2
+source,metric,method_a,scales_a,budget_a,method_b,scales_b,budget_b,mean_delta_pp,bca_low_pp,bca_high_pp,signflip_p,wins,ties,losses,best_class,worst_class
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-RTN4,392+784,64k,0.5977,0.2792,0.9945,0.0024,11,14,2,mvtec_ad/cable,mvtec_ad/zipper
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-RTN4,392+784,64k,0.0340,-0.1102,0.3272,0.8099,3,22,2,mvtec_ad/screw,visa/pcb1
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-INT8,392+784,64k,1.7033,1.0521,2.6151,0.0001,19,5,3,visa/chewinggum,mvtec_ad/wood
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-INT8,392+784,64k,0.4368,0.2067,0.8011,0.0016,6,21,0,visa/macaroni2,mvtec_ad/cable
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-RTN4,392+784,64k,2.2026,0.5148,3.8253,0.0154,18,3,6,visa/pcb3,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-RTN4,392+784,64k,2.0158,1.1093,4.1631,0.0001,14,13,0,mvtec_ad/screw,mvtec_ad/bottle
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-Clip4,392+784,64k,2.1657,0.4292,3.7772,0.0138,17,4,6,visa/pcb3,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-Clip4,392+784,64k,2.0667,1.1348,4.2373,0.0001,15,12,0,mvtec_ad/screw,mvtec_ad/bottle
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-GPTQ4,392+784,64k,2.4185,0.6070,4.2002,0.0143,17,4,6,visa/pcb3,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-LDCT-GPTQ4,392+784,64k,2.0427,1.1098,4.2431,0.0001,14,13,0,mvtec_ad/screw,mvtec_ad/bottle
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-FP32,392+784,64k,2.0264,0.3809,3.5226,0.0209,17,4,6,visa/pcb3,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,PCA-FP32,392+784,64k,2.0602,1.1610,4.0670,0.0001,15,12,0,mvtec_ad/screw,mvtec_ad/bottle
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4-EigW,392+784,64k,-0.0821,-0.2796,0.1058,0.4460,2,22,3,mvtec_ad/transistor,mvtec_ad/tile
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4-EigW,392+784,64k,0.1647,0.0622,0.3631,0.0160,2,25,0,mvtec_ad/screw,visa/pcb2
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,MeanOnly,392+784,floor_3k,46.4583,39.5418,52.9769,0.0001,27,0,0,visa/pcb1,mvtec_ad/leather
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,MeanOnly,392+784,floor_3k,39.3335,32.9199,45.7903,0.0001,27,0,0,visa/pcb4,mvtec_ad/leather
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,DiagGauss-LW,392+784,floor_6k,51.8153,43.6943,58.8058,0.0001,27,0,0,visa/pcb1,mvtec_ad/leather
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,DiagGauss-LW,392+784,floor_6k,40.9689,34.9387,46.8186,0.0001,25,2,0,visa/pcb4,mvtec_ad/leather
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Mahalanobis-LW,392+784,full_1156k,-0.2871,-1.3093,0.2344,0.5416,8,8,11,mvtec_ad/metal_nut,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Mahalanobis-LW,392+784,full_1156k,0.6979,0.3712,1.6101,0.0002,7,20,0,mvtec_ad/screw,visa/chewinggum
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-INT8-1NN,392+784,64k,22.6484,18.1786,27.2194,0.0001,26,0,1,visa/pcb4,mvtec_ad/grid
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-INT8-1NN,392+784,64k,9.1491,6.3736,12.5715,0.0001,18,9,0,visa/macaroni1,mvtec_ad/zipper
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-PQ16-1NN,392+784,64k,17.1016,12.4601,22.0520,0.0001,25,0,2,mvtec_ad/bottle,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Coreset-PQ16-1NN,392+784,64k,4.0986,2.8548,5.6932,0.0001,19,8,0,mvtec_ad/screw,mvtec_ad/cable
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,RP-PCA-FP16,392+784,64k,2.4752,1.4320,3.5078,0.0002,23,1,3,visa/pcb4,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,RP-PCA-FP16,392+784,64k,1.1885,0.5361,2.5821,0.0006,12,14,1,mvtec_ad/screw,mvtec_ad/cable
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4,784,64k,-0.4438,-1.3395,0.2200,0.2936,6,8,13,visa/pcb4,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,64k,Comp-LDCT-GPTQ4,784,64k,0.3270,0.0630,0.7289,0.0701,7,18,2,mvtec_ad/screw,visa/pcb2
+Stage 8,aupro_05_pct,Comp-INT8,392+784,256k,Coreset-INT8-1NN,392+784,256k,9.6965,7.4265,11.9669,0.0001,24,1,2,visa/pcb1,mvtec_ad/grid
+Stage 8,image_auroc_pct,Comp-INT8,392+784,256k,Coreset-INT8-1NN,392+784,256k,1.1408,0.3758,2.2639,0.0368,9,15,3,visa/macaroni1,mvtec_ad/cable
+Stage 8,aupro_05_pct,Comp-INT8,392+784,256k,Coreset-PQ64-1NN,392+784,256k,3.4196,2.0877,5.0838,0.0003,20,2,5,mvtec_ad/metal_nut,mvtec_ad/grid
+Stage 8,image_auroc_pct,Comp-INT8,392+784,256k,Coreset-PQ64-1NN,392+784,256k,-0.7192,-1.4955,-0.2407,0.0189,3,15,9,visa/cashew,mvtec_ad/screw
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,full,PCA-FP16,392+784,full,-0.0976,-0.1613,-0.0405,0.0042,0,27,0,visa/chewinggum,visa/pcb3
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,full,PCA-FP16,392+784,full,-0.0342,-0.0697,-0.0117,0.0206,0,27,0,visa/macaroni1,mvtec_ad/cable
+Stage 8,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,full,Mahalanobis-LW,392+784,full_1156k,0.4167,-0.1353,1.0367,0.2062,12,8,7,visa/pcb3,visa/chewinggum
+Stage 8,image_auroc_pct,Comp-LDCT-GPTQ4,392+784,full,Mahalanobis-LW,392+784,full_1156k,0.6511,0.3568,1.3537,0.0001,9,18,0,mvtec_ad/screw,mvtec_ad/bottle
+Stage 8,aupro_05_pct,Comp-INT8,392+784,full,PCA-FP16,392+784,full,-0.0005,-0.0070,0.0082,0.9189,0,27,0,visa/pcb4,mvtec_ad/cable
+Stage 8,image_auroc_pct,Comp-INT8,392+784,full,PCA-FP16,392+784,full,-0.0073,-0.0212,-0.0004,0.1610,0,27,0,visa/macaroni1,visa/macaroni2
+Stage 8C,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,RP-PCA-Tight-FP16,392+784,64k,0.7513,-0.3151,1.3475,0.0743,17,6,4,mvtec_ad/metal_nut,visa/chewinggum
+Stage 8C,small_aupro_05_pct,Comp-LDCT-GPTQ4,392+784,64k,RP-PCA-Tight-FP16,392+784,64k,0.2472,-1.1709,1.3372,0.7219,12,5,10,mvtec_ad/hazelnut,visa/chewinggum
+Stage 8C,pixel_ap_pct,Comp-LDCT-GPTQ4,392+784,64k,RP-PCA-Tight-FP16,392+784,64k,3.5475,2.1250,5.7633,0.0005,22,2,3,visa/chewinggum,visa/candle
+Stage 8C,aupro_05_pct,Comp-LDCT-GPTQ4,392+784,128k,RP-PCA-Tight-FP16,392+784,128k,0.3035,-0.1008,0.5635,0.0865,12,12,3,mvtec_ad/hazelnut,visa/chewinggum
+Stage 8C,small_aupro_05_pct,Comp-LDCT-GPTQ4,392+784,128k,RP-PCA-Tight-FP16,392+784,128k,-0.0302,-0.5339,0.3823,0.8899,7,13,7,mvtec_ad/screw,mvtec_ad/tile
+Stage 8C,pixel_ap_pct,Comp-LDCT-GPTQ4,392+784,128k,RP-PCA-Tight-FP16,392+784,128k,1.5422,0.7328,2.2776,0.0009,18,6,3,mvtec_ad/leather,visa/candle
+Stage 8C,aupro_05_pct,Comp-INT8,392+784,256k,RP-PCA-Tight-FP16,392+784,256k,0.1695,-0.0311,0.3734,0.1264,6,19,2,visa/pcb4,visa/chewinggum
+Stage 8C,small_aupro_05_pct,Comp-INT8,392+784,256k,RP-PCA-Tight-FP16,392+784,256k,-0.0671,-0.4022,0.4380,0.7667,5,14,8,visa/pcb2,mvtec_ad/bottle
+Stage 8C,pixel_ap_pct,Comp-INT8,392+784,256k,RP-PCA-Tight-FP16,392+784,256k,0.8342,0.3618,1.4378,0.0041,14,8,5,visa/pcb1,mvtec_ad/toothbrush
+Stage 8C,aupro_05_pct,RP-PCA-Tight-FP16,392+784,64k,RP-PCA-FP16,392+784,64k,1.7238,1.0496,2.5006,0.0001,19,6,2,visa/pcb2,mvtec_ad/wood
+Stage 8C,small_aupro_05_pct,RP-PCA-Tight-FP16,392+784,64k,RP-PCA-FP16,392+784,64k,1.8688,0.7230,3.4056,0.0092,17,4,6,visa/pcb2,mvtec_ad/wood
+Stage 8C,pixel_ap_pct,RP-PCA-Tight-FP16,392+784,64k,RP-PCA-FP16,392+784,64k,2.5121,1.1262,4.4747,0.0037,18,3,6,visa/pcb1,mvtec_ad/grid
+Stage 8C,aupro_05_pct,RP-PCA-Tight-FP16,392+784,128k,RP-PCA-FP16,392+784,128k,1.5237,0.9911,2.1693,0.0001,17,9,1,visa/pcb4,mvtec_ad/carpet
+Stage 8C,small_aupro_05_pct,RP-PCA-Tight-FP16,392+784,128k,RP-PCA-FP16,392+784,128k,2.4737,1.4120,4.0668,0.0001,17,8,2,mvtec_ad/hazelnut,visa/capsules
+Stage 8C,pixel_ap_pct,RP-PCA-Tight-FP16,392+784,128k,RP-PCA-FP16,392+784,128k,1.3397,0.4304,2.0997,0.0063,17,4,6,mvtec_ad/leather,visa/pipe_fryum
+Stage 8C,aupro_05_pct,RP-PCA-Tight-FP16,392+784,256k,RP-PCA-FP16,392+784,256k,0.6420,0.1517,0.9437,0.0025,15,10,2,visa/pcb3,visa/chewinggum
+Stage 8C,small_aupro_05_pct,RP-PCA-Tight-FP16,392+784,256k,RP-PCA-FP16,392+784,256k,0.6571,0.0678,1.2297,0.0376,14,8,5,visa/pcb3,visa/chewinggum
+Stage 8C,pixel_ap_pct,RP-PCA-Tight-FP16,392+784,256k,RP-PCA-FP16,392+784,256k,1.5060,0.7345,2.5067,0.0011,19,4,4,visa/chewinggum,visa/pipe_fryum

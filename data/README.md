@@ -1,6 +1,6 @@
 # Raw result files
 
-Byte-identical copies of the original experiment outputs: 82 files from the original repository and 7 Stage 9 files from the team Drive (SHA-256 in [`MANIFEST.csv`](MANIFEST.csv), origin in [docs/PROVENANCE.md](../docs/PROVENANCE.md)). They keep their **original file names and original method labels**; translate labels with `sc203.naming.parse_legacy` or read the renamed versions in [`results/`](../results/tables/README.md).
+Byte-identical copies of the original experiment outputs: 83 files from the original repository and 7 Stage 9 files from the team Drive (SHA-256 in [`MANIFEST.csv`](MANIFEST.csv), origin in [docs/PROVENANCE.md](../docs/PROVENANCE.md)). They keep their **original file names and original method labels**; translate labels with `sc203.naming.parse_legacy` or read the renamed versions in [`results/`](../results/tables/README.md).
 
 | Folder | Contents | Main files |
 | :--- | :--- | :--- |

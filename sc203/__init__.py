@@ -14,9 +14,11 @@ Method names are defined in :mod:`sc203.naming` (see NAMING.md).
 """
 
 from .bank import RECIPES, encode_bank, load_bank
+from .metrics import evaluate_predictions, exact_aupro_reference, paired_image_bootstrap
 from .naming import METHOD_BY_NAME, METHODS, parse_legacy
 from .pca import PCASpectrum, compute_build_cov_f64, fit_pca_spectrum
 from .scoring import score_images
+from .stats import holm_bonferroni_adjust, stratified_class_level_inference
 
 __all__ = [
     "METHODS",
@@ -25,9 +27,14 @@ __all__ = [
     "RECIPES",
     "compute_build_cov_f64",
     "encode_bank",
+    "evaluate_predictions",
+    "exact_aupro_reference",
     "fit_pca_spectrum",
+    "holm_bonferroni_adjust",
     "load_bank",
+    "paired_image_bootstrap",
     "parse_legacy",
     "score_images",
+    "stratified_class_level_inference",
 ]
 __version__ = "1.0.0"

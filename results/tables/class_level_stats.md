@@ -21,5 +21,11 @@
 | Comp-LDCT-GPTQ4 ★ @ full rank | PCA-FP16 @ full rank | -0.10 | [-0.16, -0.04] | 0.0042 | 0/27/0 |
 | Comp-LDCT-GPTQ4 ★ @ full rank | Mahalanobis-LW @ full rank | +0.42 | [-0.14, 1.04] | 0.2062 | 12/8/7 |
 | Comp-INT8 ★ @ full rank | PCA-FP16 @ full rank | -0.00 | [-0.01, 0.01] | 0.9189 | 0/27/0 |
+| Comp-LDCT-GPTQ4 ★ @ 64 KiB | RP-PCA-Tight-FP16 @ 64 KiB | +0.75 | [-0.32, 1.35] | 0.0743 | 17/6/4 |
+| Comp-LDCT-GPTQ4 ★ @ 128 KiB | RP-PCA-Tight-FP16 @ 128 KiB | +0.30 | [-0.10, 0.56] | 0.0865 | 12/12/3 |
+| Comp-INT8 ★ @ 256 KiB | RP-PCA-Tight-FP16 @ 256 KiB | +0.17 | [-0.03, 0.37] | 0.1264 | 6/19/2 |
+| RP-PCA-Tight-FP16 @ 64 KiB | RP-PCA-FP16 @ 64 KiB | +1.72 | [1.05, 2.50] | 0.0001 | 19/6/2 |
+| RP-PCA-Tight-FP16 @ 128 KiB | RP-PCA-FP16 @ 128 KiB | +1.52 | [0.99, 2.17] | 0.0001 | 17/9/1 |
+| RP-PCA-Tight-FP16 @ 256 KiB | RP-PCA-FP16 @ 256 KiB | +0.64 | [0.15, 0.94] | 0.0025 | 15/10/2 |
 
-- Treats each class as one observation (complements the image-level bootstrap). W/T/L = classes where A wins / ties / loses by more than 0.50 pp. Pixel AP versions of every row are in class_level_stats.csv.
+- Treats each class as one observation (complements the image-level bootstrap). W/T/L = classes where A wins / ties / loses by more than 0.50 pp. Additional metrics (Image AUROC for Stage 8; Small-AUPRO@5 and Pixel AP for Stage 8C) are in class_level_stats.csv.
