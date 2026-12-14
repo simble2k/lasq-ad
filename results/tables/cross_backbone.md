@@ -1,0 +1,15 @@
+# Other backbones and DINOv2 depths (Dev-27): AUPRO@5 (%)
+
+| Backbone | PCA-FP16 full | Comp-LDCT-GPTQ4 ★ @64 KiB | Comp-LDCT-RTN4 @64 KiB | PCA-LDCT-Clip4 @64 KiB | Comp-LDCT-GPTQ4 ★ @32 KiB |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| DINOv2-B/14-reg4, blocks 1-4 | 68.17 | 67.95 | 59.95 | 57.59 |  |
+| DINOv2-B/14-reg4, blocks 5-8 | 84.07 | 83.28 | 82.59 | 81.10 |  |
+| DINOv2-B/14-reg4, blocks 8-11 | 82.48 | 82.63 | 81.87 | 80.43 |  |
+| DINOv2-S/14-reg4 | 81.77 |  |  |  | 81.60 |
+| WideResNet-50 | 58.19 | 51.90 | 47.05 | 57.12 |  |
+| CLIP ViT-B/16 | 63.92 | 63.93 | 64.29 | 65.00 |  |
+
+- The paper's setting is DINOv2-B/14-reg4, blocks 5-8, two scales.
+- On WRN50 and CLIP the PCA side wins at 64 KiB: the complement trick is specific to backbones whose normal patches fill most of the feature space (DINOv2).
+- DINOv2-S/14 rows come from the Stage 8 S/14 run (64 KiB not run there; 32 KiB shown).
+- Empty cell = not run.

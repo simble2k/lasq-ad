@@ -1,0 +1,21 @@
+role,method,variant,budget,kib,aupro5,small_aupro5,pixel_ap,sin_theta_max,source
+ablation,Comp-DCT2D-GPTQ4,,64k,63.968,83.369,81.789,56.488,0.230,Stage 8 mechanism
+ours,Comp-LDCT-GPTQ4,MSE-clip scales + GPTQ,64k,63.968,83.310,81.767,56.521,0.178,Stage 8 mechanism
+ours,Comp-LDCT-GPTQ4,,64k,63.968,83.267,81.659,56.413,0.225,Stage 8 mechanism
+ours,Comp-LDCT-GPTQ4,Hessian off-diagonal x0.5,64k,63.968,83.204,81.652,56.318,0.194,Stage 8 mechanism
+ablation,Comp-LDCT-Clip4,diag(H)-weighted clip,64k,63.968,83.076,81.518,56.251,0.145,Stage 8 mechanism
+ablation,Comp-LDCT-Clip4,,64k,63.968,82.971,81.376,56.211,0.145,Stage 8 mechanism
+ablation,Comp-LDCT-RTN4,,64k,63.968,82.669,80.835,55.903,0.187,Stage 8 mechanism
+ablation,Comp-DCT2D-RTN4,,64k,63.968,82.602,80.681,55.910,0.191,Stage 8 mechanism
+ablation,Comp-GPTQ4,,64k,63.968,82.215,80.689,54.715,0.916,Stage 8 mechanism
+ablation,Comp-RTN4,,64k,63.968,77.410,74.425,50.476,0.510,Stage 8 mechanism
+ours,Comp-LDCT-GPTQ4,MSE-clip scales + GPTQ,full,156.123,84.038,83.192,55.972,0.178,Stage 8 mechanism
+ablation,Comp-DCT2D-GPTQ4,,full,156.123,84.013,83.110,55.871,0.222,Stage 8 mechanism
+ours,Comp-LDCT-GPTQ4,,full,156.123,83.971,83.051,55.901,0.220,Stage 8 mechanism
+ours,Comp-LDCT-GPTQ4,Hessian off-diagonal x0.5,full,156.123,83.938,83.026,55.801,0.203,Stage 8 mechanism
+ablation,Comp-LDCT-Clip4,diag(H)-weighted clip,full,156.123,83.924,83.124,55.775,0.156,Stage 8 mechanism
+ablation,Comp-LDCT-Clip4,,full,156.123,83.870,83.047,55.775,0.156,Stage 8 mechanism
+ablation,Comp-GPTQ4,,full,156.123,83.746,82.984,55.505,0.890,Stage 8 mechanism
+ablation,Comp-LDCT-RTN4,,full,156.123,83.657,82.590,55.554,0.197,Stage 8 mechanism
+ablation,Comp-DCT2D-RTN4,,full,156.123,83.519,82.433,55.681,0.199,Stage 8 mechanism
+ablation,Comp-RTN4,,full,156.123,82.765,81.353,54.577,0.473,Stage 8 mechanism

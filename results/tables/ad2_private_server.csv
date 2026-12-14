@@ -1,0 +1,5 @@
+method,budget,bank_kib,split,aupro5,seg_f1,class_f1_not_used,submission_date,source
+Comp-INT8,256k,248.90,test_private,56.08,25.17,77.91,2026-12-06,MVTec benchmark server (official)
+Comp-INT8,256k,248.90,test_private_mixed,47.35,15.51,78.02,2026-12-06,MVTec benchmark server (official)
+Comp-LDCT-GPTQ4,64k,63.97,test_private,54.55,25.07,78.02,2026-12-09,MVTec benchmark server (official)
+Comp-LDCT-GPTQ4,64k,63.97,test_private_mixed,45.83,15.22,77.92,2026-12-09,MVTec benchmark server (official)
