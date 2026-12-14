@@ -1,0 +1,33 @@
+# Python & tooling caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Large arrays, checkpoints, archives (never commit)
+*.npy
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.zip
+*.tar
+*.tar.gz
+
+# .npz is ignored except for the small parity fixtures used by the tests
+*.npz
+!tests/fixtures/*.npz
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

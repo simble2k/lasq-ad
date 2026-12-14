@@ -1,0 +1,359 @@
+"""Single source of truth for method names.
+
+Every method is named by the chain of techniques it applies:
+
+    <what is stored> - <rotation> - <quantizer><bits>
+
+* What is stored
+    ``Comp``  orthogonal complement of the tau = 0.99 PCA subspace of normal patches
+              (the "minor" directions). Scoring uses ||Q^T (x - mu)||^2.
+    ``PCA``   the principal ("top") PCA subspace. Scoring uses the residual
+              ||(x - mu) - Q Q^T (x - mu)||^2. ``PCA-FP16`` is the uncompressed
+              SubspaceAD-style reference.
+    ``Adapt`` per scale, store whichever of PCA / Comp has fewer columns. On
+              DINOv2 this always selects Comp (checked on every class), so the
+              DINOv2 results are reported as ``Comp-*``; ``Adapt-*`` only appears
+              for other backbones (WRN50, CLIP) where it sometimes selects PCA.
+* Rotation applied to the basis before quantization
+    ``LDCT``  orthonormal DCT-II along the feature axis D (left multiplication)
+    ``DCT2D`` LDCT plus a DCT along the column axis (right multiplication)
+    ``RDCT``  right DCT only;  ``Haar``: random orthogonal left rotation
+    (no token) no rotation
+* Quantizer
+    ``INT8``  symmetric per-column INT8 with one FP16 scale per column
+    ``RTN4``  symmetric per-column INT4 (codes -7..7), round-to-nearest
+    ``Clip4`` INT4 RTN with a per-column MSE-optimal clipping scale
+    ``GPTQ4`` INT4 with GPTQ error feedback, Hessian = build covariance
+              (rotated into the same basis), act-order, damping gamma = 0.01
+    ``FP16`` / ``FP32``  unquantized storage
+
+All quantized banks are re-orthonormalised by a reduced QR at load time; the
+suffix ``-noQR`` marks the control where that step is disabled.
+
+Experiment attributes that are *not* part of the technique (byte budget, input
+scales, backbone, DINOv2 blocks, hyper-parameter variants) are kept in separate
+columns by :func:`parse_legacy`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import re
+from typing import Iterable
+
+DEFAULT_BACKBONE = "DINOv2-B/14-reg4"
+DEFAULT_SCALES = "392+784"
+DEFAULT_BLOCKS = "5-8"
+
+ROLE_ORDER = ("ours", "ablation", "control", "baseline")
+ROLE_LABEL = {
+    "ours": "Proposed (ours)",
+    "ablation": "Ablation of the proposed pipeline",
+    "control": "Internal control / oracle",
+    "baseline": "Baseline on the same DINOv2 features",
+}
+
+
+@dataclass(frozen=True)
+class Method:
+    name: str
+    role: str
+    stores: str
+    rotation: str
+    quantizer: str
+    bits: int | None
+    summary: str
+    aliases: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def is_ours(self) -> bool:
+        return self.role == "ours"
+
+    @property
+    def display(self) -> str:
+        """Name with a star for the proposed methods (used in tables)."""
+        return f"{self.name} ★" if self.is_ours else self.name
+
+
+def _m(name, role, stores, rotation, quantizer, bits, summary, *aliases) -> Method:
+    return Method(name, role, stores, rotation, quantizer, bits, summary, tuple(aliases))
+
+
+METHODS: tuple[Method, ...] = (
+    # ---------------------------------------------------------------- proposed
+    _m("Comp-INT8", "ours", "Comp", "none", "INT8", 8,
+       "PCA complement basis, per-column INT8 + FP16 scale, QR at load. High-fidelity model for <= 256 KiB.",
+       "SC203 B+", "B+", "B0", "SC203-INT8", "SC203-BPlus-256KiB", "adaptive-INT8", "SC203 B+ (INT8)"),
+    _m("Comp-LDCT-GPTQ4", "ours", "Comp", "LDCT", "GPTQ", 4,
+       "PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Model for 16-156 KiB.",
+       "S2", "SC203-INT4", "SC203 S2 (GPTQ INT4)", "SC203_S2_64", "lock_v2: S2",
+       "\"v3\" / \"v3 (ours)\" in the 10 Dec 2026 mentor slides"),
+    # ---------------------------------------------------------------- ablations
+    _m("Comp-LDCT-RTN4", "ablation", "Comp", "LDCT", "RTN", 4,
+       "Same rotation as the proposed INT4 model but plain round-to-nearest (isolates the GPTQ gain).",
+       "C1", "SC203-INT4-LeftRTN", "C1 left-DCT INT4", "\"v3-RTN\" in the mentor slides"),
+    _m("Comp-DCT2D-RTN4", "ablation", "Comp", "DCT2D", "RTN", 4,
+       "First INT4 codec of the project: 2D DCT + round-to-nearest.",
+       "C0", "SC203 v3", "SC203-INT4-RTN", "v3 DCT-INT4", "adaptive-2D-DCT-INT4", "SC203 v3 C0 (2D-DCT INT4)"),
+    _m("Comp-LDCT-Clip4", "ablation", "Comp", "LDCT", "Clip", 4,
+       "Left DCT + per-column MSE-optimal clipping, round-to-nearest (isolates scale search from GPTQ).",
+       "S1", "SC203-INT4-MSEClip", "S1 clip INT4"),
+    _m("Comp-RTN4", "ablation", "Comp", "none", "RTN", 4,
+       "No rotation, round-to-nearest INT4 (shows why the rotation is needed).",
+       "Raw4", "Raw INT4 (minor)", "SC203-INT4-Raw"),
+    _m("Comp-GPTQ4", "ablation", "Comp", "none", "GPTQ", 4,
+       "GPTQ INT4 without any rotation."),
+    _m("Comp-DCT2D-GPTQ4", "ablation", "Comp", "DCT2D", "GPTQ", 4,
+       "GPTQ INT4 after a 2D DCT."),
+    _m("Comp-RDCT-RTN4", "ablation", "Comp", "RDCT", "RTN", 4,
+       "Right-only DCT (mixes columns, not features) + round-to-nearest; tests which axis matters."),
+    _m("Comp-Haar-RTN4", "ablation", "Comp", "Haar", "RTN", 4,
+       "Random Haar-orthogonal left rotation + round-to-nearest; shows any left rotation spreads outliers."),
+    _m("Comp-LDCT-GPTQ4-EigW", "ablation", "Comp", "LDCT", "GPTQ", 4,
+       "Proposed INT4 model with eigenvalue (Ledoit-Wolf) weighted complement scoring.",
+       "Eigen-weighted minor", "SC203-INT4-WeightedLW", "A4"),
+    # ---------------------------------------------------------------- controls
+    _m("Comp-FP16", "control", "Comp", "none", "FP16", 16,
+       "PCA complement basis stored in FP16 (no quantization)."),
+    _m("Comp-FP32", "control", "Comp", "none", "FP32", 32,
+       "Oracle: the same complement columns as the compressed bank, unquantized FP32.",
+       "FP32 minor, same cols"),
+    _m("Adapt-INT8", "control", "Adapt", "none", "INT8", 8,
+       "Comp-INT8 recipe with the adaptive side rule, on non-DINOv2 backbones (may store the PCA side)."),
+    _m("Adapt-LDCT-RTN4", "control", "Adapt", "LDCT", "RTN", 4,
+       "Comp-LDCT-RTN4 recipe with the adaptive side rule, on non-DINOv2 backbones."),
+    _m("Adapt-LDCT-GPTQ4", "control", "Adapt", "LDCT", "GPTQ", 4,
+       "Comp-LDCT-GPTQ4 recipe with the adaptive side rule, on non-DINOv2 backbones."),
+    # ---------------------------------------------------------------- baselines (same features)
+    _m("PCA-FP16", "baseline", "PCA", "none", "FP16", 16,
+       "Principal PCA subspace in FP16: uncompressed SubspaceAD-style reference (adapted to 2 scales 392+784).",
+       "Top FP16 (reference)", "SubspaceAD-FP16", "top FP16"),
+    _m("PCA-FP32", "baseline", "PCA", "none", "FP32", 32,
+       "Principal PCA subspace in FP32 (same-rank oracle for the PCA side)."),
+    _m("PCA-INT8", "baseline", "PCA", "none", "INT8", 8,
+       "Principal PCA subspace, per-column INT8: the obvious way to shrink the reference.",
+       "Top INT8", "Top-PCA-INT8", "top-INT8"),
+    _m("PCA-RTN4", "baseline", "PCA", "none", "RTN", 4,
+       "Principal PCA subspace, INT4 round-to-nearest without rotation."),
+    _m("PCA-DCT2D-RTN4", "baseline", "PCA", "DCT2D", "RTN", 4,
+       "Principal PCA subspace with the 2D-DCT INT4 codec."),
+    _m("PCA-LDCT-RTN4", "baseline", "PCA", "LDCT", "RTN", 4,
+       "Principal PCA subspace with left DCT + RTN INT4 (fair-top control)."),
+    _m("PCA-LDCT-Clip4", "baseline", "PCA", "LDCT", "Clip", 4,
+       "Principal PCA subspace with left DCT + MSE-clip INT4 (fair-top control).",
+       "top INT4 clip"),
+    _m("PCA-LDCT-GPTQ4", "baseline", "PCA", "LDCT", "GPTQ", 4,
+       "Principal PCA subspace with the full proposed INT4 recipe (fair-top control).",
+       "Top + S2 (fair top)"),
+    _m("RP-PCA-FP16", "baseline", "RP-PCA", "random projection", "FP16", 16,
+       "Random projection to d dims, then PCA, stored in FP16 (original sizing rule).",
+       "RP-PCA orig"),
+    _m("RP-PCA-Tight-FP16", "baseline", "RP-PCA", "random projection", "FP16", 16,
+       "RP-PCA with a binary search over the projection size so the bank uses the whole byte budget.",
+       "RP-PCA Tight", "RP-PCA tight (8C)"),
+    _m("Mahalanobis-LW", "baseline", "Gaussian", "none", "FP32", 32,
+       "Global patch Mahalanobis distance with Ledoit-Wolf covariance (not spatial PaDiM).",
+       "Mahalanobis (LW, full)"),
+    _m("DiagGauss-LW", "baseline", "Gaussian", "none", "FP32", 32,
+       "Diagonal Gaussian floor (ignores feature correlations).", "Diagonal Gaussian", "A2"),
+    _m("MeanOnly", "baseline", "Gaussian", "none", "FP32", 32,
+       "Distance to the mean feature only (lowest floor).", "Mean-only ||x-mu||^2", "A1"),
+    _m("Coreset-FP16-1NN", "baseline", "Memory bank", "none", "FP16", 16,
+       "Greedy coreset of patch features in FP16, plain 1-NN scoring (no PatchCore re-weighting)."),
+    _m("Coreset-INT8-1NN", "baseline", "Memory bank", "none", "INT8", 8,
+       "Greedy coreset sized to the byte budget, INT8 patches, plain 1-NN scoring."),
+    _m("Coreset-PQ16-1NN", "baseline", "Memory bank", "none", "PQ", None,
+       "Coreset compressed with product quantization (M=32, K=16, FP16 codebooks), 1-NN scoring."),
+    _m("Coreset-PQ32-1NN", "baseline", "Memory bank", "none", "PQ", None,
+       "Coreset compressed with product quantization (M=32, K=32, FP16 codebooks), 1-NN scoring."),
+    _m("Coreset-PQ64-1NN", "baseline", "Memory bank", "none", "PQ", None,
+       "Coreset compressed with product quantization (M=32, K=64, FP16 codebooks), 1-NN scoring."),
+)
+
+METHOD_BY_NAME: dict[str, Method] = {m.name: m for m in METHODS}
+
+# Legacy names that refer to work kept OUT of this repository, with the name we
+# would give them, so questions in the presentation can still be answered.
+OUT_OF_SCOPE: tuple[tuple[str, str, str], ...] = (
+    ("S3, S3_DPLO, minor_S3_DPLO", "Comp-LDCT-DPLO4", "Stage 9 post-QR leakage optimisation; mechanism study only, does not replace Comp-LDCT-GPTQ4."),
+    ("Projected_S2", "Comp-ProjGPTQ4", "Stage 9 projected-Hessian GPTQ; Pilot-8 only."),
+    ("CD_Surrogate", "Comp-LDCT-CD4", "Stage 9 equal-compute coordinate-descent control."),
+    ("V4 ... V14, V14_final_w55_autohflip_256k", "TriHybrid (3 backbones)", "Teammate track (DINOv2 + DINOv3 + WRN50, ~309 MiB encoder); Dev-27 only, no holdout."),
+    ("baseline_package_v1 (RTX 5050)", "Companion replication", "Independent re-run on an RTX 5050; adds KMeans-INT8-1NN, Coreset1%-kNN, Random10%-kNN."),
+    ("PatchCore (10 variants), AnomalyDINO", "PatchCore / AnomalyDINO", "Upstream code, different backbone and resolution; reference only."),
+    ("Dinomaly, INP-Former, RD4AD, SuperSimpleNet, RAD-DINOv3", "(do not cite)", "Old budget-cut trainable runs in legacy_handoff/; not comparable."),
+    ("M0-M5, v2_*", "Head ablations", "Stage 2 ablations that justified the head-free pipeline."),
+    ("Pilot v2, HAC, Hybrid*, Multiscale v1/v2, PA1-PA4, v1_btad", "Legacy Gen 0-2", "Earlier team prototypes (pre center-crop fix 5e811ba)."),
+)
+
+# Exact legacy arm stems -> method. Budget suffixes and scale/backbone/block
+# prefixes are stripped before this lookup (see parse_legacy).
+ARM_TO_METHOD: dict[str, str] = {
+    # proposed
+    "Bplus_int8": "Comp-INT8", "Bplus": "Comp-INT8", "B0": "Comp-INT8", "int8": "Comp-INT8",
+    "S2": "Comp-LDCT-GPTQ4", "S2_gptq_int4": "Comp-LDCT-GPTQ4", "S2_gptq4": "Comp-LDCT-GPTQ4",
+    "H_lambda_1.0_S2": "Comp-LDCT-GPTQ4", "minor_S2": "Comp-LDCT-GPTQ4",
+    # ablations
+    "C1": "Comp-LDCT-RTN4", "C1_left_dct_rtn": "Comp-LDCT-RTN4", "C1_dctL4": "Comp-LDCT-RTN4",
+    "H_lambda_0.0_C1": "Comp-LDCT-RTN4", "int4_dct_left": "Comp-LDCT-RTN4", "minor_C1": "Comp-LDCT-RTN4",
+    "C0": "Comp-DCT2D-RTN4", "C0_2ddct_int4": "Comp-DCT2D-RTN4", "C0_dct4": "Comp-DCT2D-RTN4",
+    "dct2d_rtn_C0": "Comp-DCT2D-RTN4", "int4_dct_2d": "Comp-DCT2D-RTN4",
+    "S1": "Comp-LDCT-Clip4", "S1_mse_clip": "Comp-LDCT-Clip4", "S1_clip4": "Comp-LDCT-Clip4",
+    "int4_raw": "Comp-RTN4", "raw_rtn": "Comp-RTN4", "minor_raw_rtn": "Comp-RTN4",
+    "raw_gptq": "Comp-GPTQ4", "dct2d_gptq": "Comp-DCT2D-GPTQ4",
+    "int4_dct_right": "Comp-RDCT-RTN4", "int4_haar_left": "Comp-Haar-RTN4", "haar_left4": "Comp-Haar-RTN4",
+    "S2_weighted_minor_lw": "Comp-LDCT-GPTQ4-EigW", "lw_minor": "Comp-LDCT-GPTQ4-EigW",
+    # controls
+    "twoscale_fp16_adaptive": "Comp-FP16", "minor_fp16": "Comp-FP16",
+    "fp32_matched": "Comp-FP32", "minor_fp32_same_rank": "Comp-FP32", "fp32_same_rank": "Comp-FP32",
+    "fp32_sM_minor256": "Comp-FP32",
+    "adaptive_C1": "Adapt-LDCT-RTN4", "adaptive_S2": "Adapt-LDCT-GPTQ4",
+    # baselines
+    "top_fp16": "PCA-FP16", "twoscale_fp16_top": "PCA-FP16",
+    "top_fp32_same_rank": "PCA-FP32", "top_fp32_matched": "PCA-FP32",
+    "fp32_s0_full": "PCA-FP32", "fp32_sT_top256": "PCA-FP32",
+    "top_int8": "PCA-INT8",
+    "top_int4_raw": "PCA-RTN4", "top_int4_dct": "PCA-DCT2D-RTN4",
+    "top_left_dct_rtn": "PCA-LDCT-RTN4",
+    "top_left_dct_s1": "PCA-LDCT-Clip4", "top_s1": "PCA-LDCT-Clip4",
+    "top_left_dct_s2": "PCA-LDCT-GPTQ4", "top_S2": "PCA-LDCT-GPTQ4",
+    "rp_pca_fp16": "RP-PCA-FP16", "rp_pca_tight_fp16": "RP-PCA-Tight-FP16",
+    "full_mahalanobis_lw": "Mahalanobis-LW", "maha_lw": "Mahalanobis-LW",
+    "diag_lw": "DiagGauss-LW", "diag_gauss": "DiagGauss-LW", "mean_only": "MeanOnly",
+    "coreset_fp16": "Coreset-FP16-1NN", "coreset_int8": "Coreset-INT8-1NN",
+    "coreset_pq_K16": "Coreset-PQ16-1NN", "coreset_pq_K32": "Coreset-PQ32-1NN",
+    "coreset_pq_K64": "Coreset-PQ64-1NN",
+}
+
+# Arm stems that are hyper-parameter variants of a method.
+ARM_VARIANTS: dict[str, tuple[str, str]] = {
+    "B1": ("Comp-INT8", "no load-time QR"),
+    "S1_diagH_clip": ("Comp-LDCT-Clip4", "diag(H)-weighted clip"),
+    "H_lambda_0.5": ("Comp-LDCT-GPTQ4", "Hessian off-diagonal x0.5"),
+    "S1_plus_S2": ("Comp-LDCT-GPTQ4", "MSE-clip scales + GPTQ"),
+}
+
+# Labels found in the data that belong to out-of-scope work.
+EXCLUDED_ARMS: dict[str, str] = {
+    "v1_btad": "Legacy Gen-2 multiscale v1 model (out of scope)",
+}
+
+# Stage 0-5 CSVs encode the method as "<side>[_strided]_<codec>[_rankprop]_<budget>[_qr0|_qr1]".
+_TAG_RE = re.compile(
+    r"^(?:real_)?(adaptive|minor|top)(_strided)?_(fp16|int8|int4_dct|int4_raw)(_rankprop)?_(\d+k|full)(?:_qr([01]))?$"
+)
+_TAG_CODEC = {
+    ("Comp", "fp16"): "Comp-FP16", ("Comp", "int8"): "Comp-INT8",
+    ("Comp", "int4_dct"): "Comp-DCT2D-RTN4", ("Comp", "int4_raw"): "Comp-RTN4",
+    ("PCA", "fp16"): "PCA-FP16", ("PCA", "int8"): "PCA-INT8",
+    ("PCA", "int4_dct"): "PCA-DCT2D-RTN4", ("PCA", "int4_raw"): "PCA-RTN4",
+}
+_BUDGET_RE = re.compile(r"^(.*?)_(\d+k|full)$")
+_BLOCK_PREFIX = {"early_1_4__": "1-4", "mid_5_8__": "5-8", "late_8_11__": "8-11"}
+_BACKBONE_LABEL = {"wrn50": "WideResNet-50", "clip_b16": "CLIP ViT-B/16"}
+
+
+class UnknownLegacyName(KeyError):
+    """Raised when a legacy label cannot be mapped (keeps the naming gate honest)."""
+
+
+@dataclass(frozen=True)
+class Parsed:
+    method: str
+    budget: str = ""
+    scales: str = DEFAULT_SCALES
+    backbone: str = DEFAULT_BACKBONE
+    blocks: str = DEFAULT_BLOCKS
+    variant: str = ""
+    qr: bool = True
+
+    @property
+    def label(self) -> str:
+        """Method name as printed in tables (adds -noQR for the QR-off control)."""
+        return self.method if self.qr else f"{self.method}-noQR"
+
+
+def parse_legacy(arm: str, *, backbone: str | None = None) -> Parsed:
+    """Translate one legacy experiment label into a method name + attributes.
+
+    ``backbone`` is the value of a ``backbone`` column if the source CSV has one.
+    Raises :class:`UnknownLegacyName` for labels that are neither mapped nor
+    explicitly excluded, and ``ValueError`` for excluded labels.
+    """
+    if arm in EXCLUDED_ARMS:
+        raise ValueError(f"{arm!r} is excluded: {EXCLUDED_ARMS[arm]}")
+    attrs: dict[str, object] = {}
+    stem = arm
+
+    for prefix, blocks in _BLOCK_PREFIX.items():
+        if stem.startswith(prefix):
+            stem, attrs["blocks"] = stem[len(prefix):], blocks
+    if stem.startswith("s14_"):
+        stem, attrs["backbone"] = stem[4:], "DINOv2-S/14-reg4"
+    for side in ("392", "784"):
+        if stem.startswith(f"single_{side}_"):
+            stem, attrs["scales"] = stem[len(f"single_{side}_"):], side
+    is_dino_b14 = backbone is None or backbone.startswith("dinov2_b14") or backbone == DEFAULT_BACKBONE
+    if backbone and not is_dino_b14:
+        attrs["backbone"] = _BACKBONE_LABEL.get(backbone, backbone)
+
+    tag = _TAG_RE.match(stem)
+    if tag:
+        side, strided, codec, rankprop, budget, qr = tag.groups()
+        store = "PCA" if side == "top" else "Comp"
+        variants = []
+        if strided:
+            variants.append("strided complement columns")
+        if rankprop:
+            variants.append("rank-proportional budget split")
+        return Parsed(
+            method=_TAG_CODEC[(store, codec)], budget=budget, variant="; ".join(variants),
+            qr=(qr != "0"), **attrs,
+        )
+
+    budget = ""
+    if stem not in ARM_TO_METHOD and stem not in ARM_VARIANTS:
+        m = _BUDGET_RE.match(stem)
+        if m and (m.group(1) in ARM_TO_METHOD or m.group(1) in ARM_VARIANTS):
+            stem, budget = m.group(1), m.group(2)
+    if stem == "fp32_sT_top256" or stem == "fp32_sM_minor256":
+        budget = "256k (same columns)"
+    elif stem == "fp32_s0_full":
+        budget = "full"
+
+    variant = ""
+    qr = True
+    if stem in ARM_TO_METHOD:
+        method = ARM_TO_METHOD[stem]
+    elif stem in ARM_VARIANTS:
+        method, variant = ARM_VARIANTS[stem]
+        if stem == "B1":
+            qr, variant = False, ""
+    elif stem.startswith("S2_gamma_"):
+        method, variant = "Comp-LDCT-GPTQ4", f"damping gamma={stem[len('S2_gamma_'):]}"
+    elif stem.startswith("S2_order_"):
+        method, variant = "Comp-LDCT-GPTQ4", f"act-order={stem[len('S2_order_'):]}"
+    elif stem.startswith("S2_64k_"):
+        method, budget, variant = "Comp-LDCT-GPTQ4", "64k", f"post-processing={stem[len('S2_64k_'):]}"
+    else:
+        raise UnknownLegacyName(arm)
+
+    # Adaptive-side banks on other backbones may store the PCA side: name them honestly.
+    if not is_dino_b14 and stem in ("Bplus", "Bplus_int8"):
+        method = "Adapt-INT8"
+    return Parsed(method=method, budget=budget, variant=variant, qr=qr, **attrs)
+
+
+def methods_by_role(role: str) -> list[Method]:
+    return [m for m in METHODS if m.role == role]
+
+
+def all_aliases() -> Iterable[tuple[str, str]]:
+    """Yield (legacy label, method) for every human-facing and arm-level alias."""
+    for m in METHODS:
+        for a in m.aliases:
+            yield a, m.name
+    for arm, name in ARM_TO_METHOD.items():
+        yield arm, name
+    for arm, (name, variant) in ARM_VARIANTS.items():
+        yield arm, f"{name} ({variant or 'no load-time QR'})"

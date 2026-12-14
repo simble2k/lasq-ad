@@ -1,0 +1,17 @@
+# Default: normalise text to LF in the repository.
+# (Later lines override earlier ones, so the exceptions below must come after this.)
+* text=auto eol=lf
+
+# Source data must stay byte-identical to the original experiment artifacts
+# (their SHA-256 hashes are recorded in data/MANIFEST.csv), so Git must never
+# rewrite their line endings.
+data/** -text
+
+# Generated presentation outputs are compared byte-for-byte by
+# `python scripts/build_results.py --check`.
+results/** -text
+NAMING.md -text
+
+# Binary files
+tests/fixtures/*.npz binary
+*.png binary

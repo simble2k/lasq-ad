@@ -1,0 +1,33 @@
+"""SC203: kilobyte-scale quantized PCA-complement subspaces for anomaly localization.
+
+Typical use (CPU is fine once features exist)::
+
+    from sc203 import fit_pca_spectrum, compute_build_cov_f64, encode_bank, load_bank, score_images
+
+    spectra = [fit_pca_spectrum(t) for t in build_tokens]           # one per scale (392, 784)
+    covs = [compute_build_cov_f64(t)[1] for t in build_tokens]      # GPTQ Hessians
+    bank = encode_bank(spectra, "Comp-LDCT-GPTQ4", budget_kib=64, covs=covs)
+    loaded = load_bank(bank["payload"])                              # dequantize + QR
+    scores, maps = score_images(test_tokens, loaded)
+
+Method names are defined in :mod:`sc203.naming` (see NAMING.md).
+"""
+
+from .bank import RECIPES, encode_bank, load_bank
+from .naming import METHOD_BY_NAME, METHODS, parse_legacy
+from .pca import PCASpectrum, compute_build_cov_f64, fit_pca_spectrum
+from .scoring import score_images
+
+__all__ = [
+    "METHODS",
+    "METHOD_BY_NAME",
+    "PCASpectrum",
+    "RECIPES",
+    "compute_build_cov_f64",
+    "encode_bank",
+    "fit_pca_spectrum",
+    "load_bank",
+    "parse_legacy",
+    "score_images",
+]
+__version__ = "1.0.0"
