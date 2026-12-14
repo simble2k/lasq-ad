@@ -1,0 +1,211 @@
+[
+  {
+    "pair": "H1_adaptive_int8_vs_top_int8_full",
+    "key_a": "h1__adaptive_int8",
+    "key_b": "h1__top_int8",
+    "dev_delta_pp": -0.0009225263172147471,
+    "dev_ci95_low_pp": -0.009291453574035605,
+    "dev_ci95_high_pp": 0.007258067149650001,
+    "verdict_050pp": "EQUIVALENT (within +-0.50 pp)",
+    "mvtec_delta_pp": -0.004296183978902256,
+    "mvtec_ci95": [
+      -0.011799389528115378,
+      0.0024711226930878567
+    ],
+    "visa_delta_pp": 0.0024511313444727616,
+    "visa_ci95": [
+      -0.012430946526565586,
+      0.017349579066473518
+    ]
+  },
+  {
+    "pair": "H1_adaptive_int8_vs_top_fp16_full",
+    "key_a": "h1__adaptive_int8",
+    "key_b": "h1__top_fp16",
+    "dev_delta_pp": -0.003962379245609339,
+    "dev_ci95_low_pp": -0.008996214266259734,
+    "dev_ci95_high_pp": 0.0009216893472956598,
+    "verdict_050pp": "EQUIVALENT (within +-0.50 pp)",
+    "mvtec_delta_pp": -0.00704543140323402,
+    "mvtec_ci95": [
+      -0.012094046463509589,
+      -0.002021633440860335
+    ],
+    "visa_delta_pp": -0.0008793270879846546,
+    "visa_ci95": [
+      -0.009689638410362047,
+      0.007691687544579525
+    ]
+  },
+  {
+    "pair": "H4_dct_int4_vs_top_fp16_full",
+    "key_a": "h4__adaptive_int4_dct_full",
+    "key_b": "h1__top_fp16",
+    "dev_delta_pp": -0.41299860483052714,
+    "dev_ci95_low_pp": -0.5005868377710256,
+    "dev_ci95_high_pp": -0.32807438569709374,
+    "verdict_050pp": "INCONCLUSIVE",
+    "mvtec_delta_pp": -0.2358789607061538,
+    "mvtec_ci95": [
+      -0.3144942322826908,
+      -0.16032151377114268
+    ],
+    "visa_delta_pp": -0.5901182489549006,
+    "visa_ci95": [
+      -0.7456534114688834,
+      -0.4381407855932797
+    ]
+  },
+  {
+    "pair": "H4_dct_int4_vs_raw_int4_full",
+    "key_a": "h4__adaptive_int4_dct_full",
+    "key_b": "h4__adaptive_int4_raw_full",
+    "dev_delta_pp": 0.9308438694286321,
+    "dev_ci95_low_pp": 0.7137374924403171,
+    "dev_ci95_high_pp": 1.151153926109917,
+    "verdict_050pp": "WIN (> +0.50 pp)",
+    "mvtec_delta_pp": 0.6435677705000987,
+    "mvtec_ci95": [
+      0.4829320351369208,
+      0.803470735610951
+    ],
+    "visa_delta_pp": 1.2181199683571653,
+    "visa_ci95": [
+      0.8186404980273826,
+      1.6311812985947478
+    ]
+  },
+  {
+    "pair": "H4_dct_int4_vs_adaptive_int8_full",
+    "key_a": "h4__adaptive_int4_dct_full",
+    "key_b": "h1__adaptive_int8",
+    "dev_delta_pp": -0.4090362255849178,
+    "dev_ci95_low_pp": -0.4958533279645375,
+    "dev_ci95_high_pp": -0.32448205466370367,
+    "verdict_050pp": "EQUIVALENT (within +-0.50 pp)",
+    "mvtec_delta_pp": -0.22883352930291975,
+    "mvtec_ci95": [
+      -0.30704945383623317,
+      -0.15460868053339688
+    ],
+    "visa_delta_pp": -0.589238921866916,
+    "visa_ci95": [
+      -0.7447112523165395,
+      -0.43681453650609575
+    ]
+  },
+  {
+    "pair": "H2_256k_adaptive_int8_vs_top_int8",
+    "key_a": "h2_256__adaptive_int8",
+    "key_b": "h2_256__top_int8",
+    "dev_delta_pp": 0.8357581586354689,
+    "dev_ci95_low_pp": 0.6113300783037809,
+    "dev_ci95_high_pp": 1.061883305093887,
+    "verdict_050pp": "WIN (> +0.50 pp)",
+    "mvtec_delta_pp": 0.7283399953324362,
+    "mvtec_ci95": [
+      0.4586664021548117,
+      1.0020340542200414
+    ],
+    "visa_delta_pp": 0.9431763219385015,
+    "visa_ci95": [
+      0.5800808656339058,
+      1.3077452828634804
+    ]
+  },
+  {
+    "pair": "H4_128k_dct_int4_vs_top_int8",
+    "key_a": "h4_128__adaptive_int4_dct",
+    "key_b": "h2_128__top_int8",
+    "dev_delta_pp": 2.212156558470874,
+    "dev_ci95_low_pp": 1.8914040979728375,
+    "dev_ci95_high_pp": 2.5311357760480098,
+    "verdict_050pp": "WIN (> +0.50 pp)",
+    "mvtec_delta_pp": 1.4873190452134102,
+    "mvtec_ci95": [
+      1.145528671765225,
+      1.8390161173742556
+    ],
+    "visa_delta_pp": 2.9369940717283374,
+    "visa_ci95": [
+      2.398612680850859,
+      3.4788378531524717
+    ]
+  },
+  {
+    "pair": "H4_128k_dct_int4_vs_raw_int4",
+    "key_a": "h4_128__adaptive_int4_dct",
+    "key_b": "h4_128__adaptive_int4_raw",
+    "dev_delta_pp": 1.391061353907857,
+    "dev_ci95_low_pp": 1.1246399441478008,
+    "dev_ci95_high_pp": 1.6638622424069989,
+    "verdict_050pp": "WIN (> +0.50 pp)",
+    "mvtec_delta_pp": 0.8705857621048999,
+    "mvtec_ci95": [
+      0.6818697938683514,
+      1.0574597010230664
+    ],
+    "visa_delta_pp": 1.9115369457108142,
+    "visa_ci95": [
+      1.4199737724866515,
+      2.429731572936847
+    ]
+  },
+  {
+    "pair": "H4_256k_dct_int4_vs_top_int8",
+    "key_a": "h4_256__adaptive_int4_dct",
+    "key_b": "h2_256__top_int8",
+    "dev_delta_pp": 0.5580120379125106,
+    "dev_ci95_low_pp": 0.36053498692970076,
+    "dev_ci95_high_pp": 0.7506641913071911,
+    "verdict_050pp": "INCONCLUSIVE",
+    "mvtec_delta_pp": 0.5339191672313253,
+    "mvtec_ci95": [
+      0.2931983661078075,
+      0.7797058361172801
+    ],
+    "visa_delta_pp": 0.582104908593696,
+    "visa_ci95": [
+      0.2737467915226051,
+      0.8934974070235169
+    ]
+  },
+  {
+    "pair": "H2_64k_adaptive_int8_vs_top_int8",
+    "key_a": "h2_64__adaptive_int8",
+    "key_b": "h2_64__top_int8",
+    "dev_delta_pp": 3.889332896954793,
+    "dev_ci95_low_pp": 3.2112417944610963,
+    "dev_ci95_high_pp": 4.564022692976104,
+    "verdict_050pp": "WIN (> +0.50 pp)",
+    "mvtec_delta_pp": 2.870681096487645,
+    "mvtec_ci95": [
+      2.054008798989561,
+      3.669086001369615
+    ],
+    "visa_delta_pp": 4.907984697421943,
+    "visa_ci95": [
+      3.8236542373222657,
+      6.009816233644444
+    ]
+  },
+  {
+    "pair": "H2_512k_adaptive_int8_vs_top_int8",
+    "key_a": "h2_512__adaptive_int8",
+    "key_b": "h2_512__top_int8",
+    "dev_delta_pp": 0.24808567370560278,
+    "dev_ci95_low_pp": 0.11679617363049659,
+    "dev_ci95_high_pp": 0.3815179846143318,
+    "verdict_050pp": "EQUIVALENT (within +-0.50 pp)",
+    "mvtec_delta_pp": 0.44610324854608324,
+    "mvtec_ci95": [
+      0.28139887352822623,
+      0.609653183138169
+    ],
+    "visa_delta_pp": 0.050068098865122264,
+    "visa_ci95": [
+      -0.1582603254334522,
+      0.2595519262835201
+    ]
+  }
+]

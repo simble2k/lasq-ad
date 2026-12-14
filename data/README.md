@@ -1,0 +1,28 @@
+# Raw result files
+
+Byte-identical copies of the original experiment outputs (SHA-256 in [`MANIFEST.csv`](MANIFEST.csv), origin in [docs/PROVENANCE.md](../docs/PROVENANCE.md)). They keep their **original file names and original method labels**; translate labels with `sc203.naming.parse_legacy` or read the renamed versions in [`results/`](../results/tables/README.md).
+
+| Folder | Contents | Main files |
+| :--- | :--- | :--- |
+| `dev27/` | Development set (15 MVTec AD + 12 VisA classes): main comparison, hypotheses, encoder selection | `stage8_table8_dev27.csv` (Table 8, 29 methods x budgets), `stage8c_dev27_rp_pca_tight.csv`, `stage1_h1_h2.csv`, `stage1_h4_codecs.csv`, `stage7_dev27_per_cat.csv`, bootstrap JSONs |
+| `mechanism/` | Why it works: rotation geometry, quantizer factorial, QR ablation, MVTec AD 2 detector shift | `stage6_*`, `stage8_s2_mechanism_dev27.csv`, `stage8_postqr_leakage_dev27.csv`, `posthoc_*` |
+| `holdouts/` | Stage 4 blind sets (MPDD, MVTec LOCO, MVTec AD 2 public, BTAD) and Stage 7 post-lock checks | `stage4_*.csv`, `stage4_blind_bootstrap_verdicts.json`, `stage7_postlock_*` |
+| `external/` | Frozen Table 8 recipes on MPDD / LOCO / AD 2, pre-registered KolektorSDD2, MVTec AD full-frame | `stage8_external_frozen_table8.csv`, `stage8c_external_patch.csv`, `kolektorsdd2_*` |
+| `ad2_private/` | Official MVTec AD 2 server results (hidden splits) and the ClassF1 audit | `*_leaderboard_*.json`, `mvtec_ad2_private_leaderboard_comparison.csv` |
+| `efficiency/` | Load / scoring latency (L4 GPU, CPU), multi-SKU memory, lossless coding | `stage3_l4_profile.csv`, `stage8_multiclass_gpu_cpu_profile.csv`, `stage8_multi_sku_footprint.csv` |
+| `robustness/` | Other backbones (WRN50, CLIP, DINOv2-S/14), DINOv2 depth, number of build images | `stage8b_*`, `stage3_s14.csv`, `stage3_nbuild.csv` |
+| `protocol/` | Frozen protocol and pre-evaluation lock manifests | `protocol_v3.json`, `stage4_lock_manifest.json`, `stage7_lock_v2_manifest.json` |
+
+## Common columns
+
+| Column | Meaning |
+| :--- | :--- |
+| `dataset`, `category`, `subset` | dataset (`mvtec_ad`, `visa`, `mpdd`, `mvtec_loco`, `mvtec_ad2`, `btad`, `kolektorsdd2`), class, LOCO subset (`structural` / `logical` / `all`) |
+| `arm` / `model` / `tag` / `variant` | original method label (see [NAMING.md](../NAMING.md)) |
+| `budget` / `budget_kib` | per-class byte cap (`64k` = 64 KiB; `full` = full rank; `floor_*` = fixed-size floor) |
+| `raw_bytes`, `raw_kib` | exact size of the serialized bank |
+| `aupro_05_pct`, `aupro_30_pct` | AUPRO at 5 % / 30 % false-positive rate, in % |
+| `small_aupro_05_pct` | AUPRO@5 on the smallest quarter of defect regions |
+| `pixel_ap_pct`, `pixel_auroc_pct`, `image_auroc_pct` | pixel average precision, pixel AUROC, image AUROC (%) |
+| `cols_392`, `cols_784` | stored columns at the 392-px and 784-px input scales |
+| `ci95_low_pp`, `ci95_high_pp`, `verdict_050*` | bootstrap interval of a paired difference (percentage points) and the ±0.50 pp verdict |
