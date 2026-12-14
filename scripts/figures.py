@@ -10,11 +10,13 @@ here is also in results/tables/.
 from __future__ import annotations
 
 import csv
+import logging
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)  # Segoe UI falls back to DejaVu Sans off Windows
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.ticker import FixedLocator, NullLocator  # noqa: E402
 

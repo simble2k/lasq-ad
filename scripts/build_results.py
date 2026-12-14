@@ -822,13 +822,14 @@ def build(out: Path, *, figures: bool = True) -> None:
 
 
 def compare_dirs(a: Path, b: Path) -> list[str]:
+    """Tables must match byte for byte; figures (PNG/SVG) depend on fonts and OS, so only their presence is checked."""
     diffs = []
     for p in sorted(a.rglob("*")):
         if p.is_file():
             q = b / p.relative_to(a)
             if not q.exists():
                 diffs.append(f"missing in results/: {p.relative_to(a)}")
-            elif p.suffix != ".png" and not filecmp.cmp(p, q, shallow=False):
+            elif p.suffix not in (".png", ".svg") and not filecmp.cmp(p, q, shallow=False):
                 diffs.append(f"differs: {p.relative_to(a)}")
     for q in sorted(b.rglob("*")):
         if q.is_file() and not (a / q.relative_to(b)).exists():
