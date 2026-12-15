@@ -1,0 +1,25 @@
+{
+ "harness_code_id": "dbe3cac3c36a",
+ "protocol_sha256": "65d6a0cc5c2f527c27772c264b1382f2720cb9c5b679bcb551f860297d4f295f",
+ "stfpm_addon_sha256": "9cb849e0d5ddba1f5f8649cbe295efdba775f404b8574475fff78d40b764a808",
+ "result_zips_sha256": {
+  "ketqua_phan1.zip": "d44229ea69fef4d8c9929fe638f10b3f71cc4952ad5a33eb5b80b2ab2dc92bde",
+  "ketqua_phan2.zip": "20d2e36ee09bacdc8a9ba81e9aa7dfc2f4bd94d116d38ffc09eab4043656ed59",
+  "ketqua_phan3_FINAL.zip": "25a8a85cbd83831f2be2201219f6e11efa6f0b4ec166c61150a80424b456eb8f",
+  "ketqua_stfpm.zip": "fb89d2e819cd9e1d285b949316c70239f0f2e2f5aea8b11a104e8f43c4ce5e4d"
+ },
+ "runs": 802,
+ "ablation_rows": 378,
+ "gpu_runs": {
+  "Tesla T4": 764,
+  "NVIDIA L4": 38
+ },
+ "runs_by_part": {
+  "3": 235,
+  "1": 235,
+  "2": 275,
+  "stfpm add-on": 57
+ },
+ "protocol": "one model per class, Real-IAD all 5 views, full frame, 256x256 scoring, seed 0; methods list frozen 2026-12-12 before any Real-IAD result",
+ "stfpm_note": "stfpm_mbv2_official replaces stfpm_mbv2 (wrong weight decay, last epoch); corrected after part-1 Real-IAD results were seen, settings taken from the official code"
+}

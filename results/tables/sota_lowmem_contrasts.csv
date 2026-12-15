@@ -1,0 +1,75 @@
+dataset,metric,method,ours_minus_method_pp,ci95_low_pp,ci95_high_pp,classes_won,classes,p_holm,verdict
+realiad,aupro_05,SubspaceAD-G,-2.2214,-2.9697,-1.4317,2,30,0.0000,LOSS
+realiad,aupro_05,LocalSubspaceAD-B (re-implemented),2.0703,-0.0785,4.3077,19,30,0.0767,INCONC
+realiad,aupro_05,AnomalyDINO-S,7.3496,5.2148,9.5298,28,30,0.0000,WIN
+realiad,aupro_05,PatchCore WRN50 1%,18.9388,15.3150,22.5943,30,30,0.0000,WIN
+realiad,aupro_05,STFPM-MobileNetV2,25.0034,21.0785,28.9023,30,30,0.0000,WIN
+realiad,aupro_05,PatchCore-Edge,33.6453,28.8354,38.3575,30,30,0.0000,WIN
+realiad,aupro_05,PaDiM-Edge,46.0137,40.6774,51.2820,30,30,0.0000,WIN
+realiad,aupro_05,PatchCore-Lite (paper formula),54.1074,48.7957,59.0159,30,30,0.0000,WIN
+realiad,aupro_05,PaDiM-Lite,69.8134,65.1643,74.2110,30,30,0.0000,WIN
+realiad,image_auroc,SubspaceAD-G,-2.6145,-3.4148,-1.8618,2,30,0.0000,LOSS
+realiad,image_auroc,AnomalyDINO-S,-2.2091,-3.7489,-0.7147,6,30,0.0140,LOSS
+realiad,image_auroc,LocalSubspaceAD-B (re-implemented),-1.9741,-3.7151,-0.2561,8,30,0.0291,LOSS
+realiad,image_auroc,PatchCore WRN50 1%,-1.4507,-3.1309,0.2086,12,30,0.0803,INCONC
+realiad,image_auroc,PatchCore-Edge,3.4626,1.3713,5.8275,22,30,0.0081,WIN
+realiad,image_auroc,STFPM-MobileNetV2,6.1952,4.1864,8.0322,26,30,0.0000,WIN
+realiad,image_auroc,PaDiM-Edge,7.4428,5.3798,9.4902,27,30,0.0000,WIN
+realiad,image_auroc,PatchCore-Lite (paper formula),21.3910,18.4658,24.3725,30,30,0.0000,WIN
+realiad,image_auroc,PaDiM-Lite,23.7377,21.4266,25.9673,30,30,0.0000,WIN
+mvtec_ad,aupro_05,RAD,-1.8813,-5.1598,0.6172,8,15,1.0000,INCONC
+mvtec_ad,aupro_05,ProCon,-1.4977,-4.0074,0.6642,8,15,1.0000,INCONC
+mvtec_ad,aupro_05,ADiT-B †,-0.9460,-5.0300,2.3042,8,15,1.0000,INCONC
+mvtec_ad,aupro_05,ADiT-S †,-0.5264,-4.6689,2.9663,9,15,1.0000,INCONC
+mvtec_ad,aupro_05,SubspaceAD-G,-0.4292,-1.8539,0.8891,7,15,1.0000,INCONC
+mvtec_ad,aupro_05,LocalSubspaceAD-B (re-implemented),-0.3309,-2.9276,2.2461,8,15,1.0000,INCONC
+mvtec_ad,aupro_05,AnomalyDINO-S,7.3141,4.5584,10.3482,14,15,0.0022,WIN
+mvtec_ad,aupro_05,STFPM-MobileNetV2,12.0807,7.5121,16.7647,12,15,0.0077,WIN
+mvtec_ad,aupro_05,PatchCore WRN50 1%,15.2789,8.9417,21.2971,14,15,0.0081,WIN
+mvtec_ad,aupro_05,PaDiM-Edge,25.2322,17.8526,32.6349,14,15,0.0016,WIN
+mvtec_ad,aupro_05,PatchCore-Edge,25.2353,15.5515,34.4515,14,15,0.0077,WIN
+mvtec_ad,aupro_05,PatchCore-Lite (released code),30.6669,20.5126,40.0555,14,15,0.0022,WIN
+mvtec_ad,aupro_05,PatchCore-Lite (paper formula),30.7614,20.7067,40.0710,14,15,0.0022,WIN
+mvtec_ad,aupro_05,PaDiM-Lite,35.8523,26.9661,44.6724,15,15,0.0009,WIN
+mvtec_ad,image_auroc,ProCon,-1.2824,-2.7620,-0.1966,2,15,0.4049,INCONC
+mvtec_ad,image_auroc,RAD,-1.1967,-2.6881,-0.0904,2,15,0.4122,INCONC
+mvtec_ad,image_auroc,LocalSubspaceAD-B (re-implemented),-1.0457,-2.4838,0.0768,2,15,0.6932,INCONC
+mvtec_ad,image_auroc,SubspaceAD-G,-0.8389,-2.1036,-0.0992,2,15,0.3434,INCONC
+mvtec_ad,image_auroc,ADiT-B †,-0.7981,-1.7735,-0.0134,4,15,0.6932,INCONC
+mvtec_ad,image_auroc,AnomalyDINO-S,-0.7731,-1.7983,0.0343,4,15,0.7234,INCONC
+mvtec_ad,image_auroc,ADiT-S †,-0.5482,-1.4798,0.2409,4,15,0.7234,INCONC
+mvtec_ad,image_auroc,PatchCore WRN50 1%,0.0669,-1.7816,1.8761,6,15,0.9292,INCONC
+mvtec_ad,image_auroc,PatchCore-Edge,2.2649,-0.0335,4.9883,11,15,0.4049,INCONC
+mvtec_ad,image_auroc,PaDiM-Edge,4.6019,1.5421,8.7560,12,15,0.0429,WIN
+mvtec_ad,image_auroc,STFPM-MobileNetV2,5.9656,2.5127,10.5085,12,15,0.0244,WIN
+mvtec_ad,image_auroc,PatchCore-Lite (paper formula),8.1679,4.0644,12.4166,13,15,0.0242,WIN
+mvtec_ad,image_auroc,PatchCore-Lite (released code),10.3884,5.7083,15.4301,14,15,0.0026,WIN
+mvtec_ad,image_auroc,PaDiM-Lite,14.1670,7.3145,22.2018,13,15,0.0159,WIN
+visa,aupro_05,SubspaceAD-G,-1.7516,-3.4294,-0.2038,2,12,0.0684,INCONC
+visa,aupro_05,LocalSubspaceAD-B (re-implemented),-1.5643,-3.1483,-0.0322,3,12,0.1294,INCONC
+visa,aupro_05,ADiT-B †,4.4407,2.0390,6.8087,11,12,0.0366,WIN
+visa,aupro_05,ADiT-S †,4.6063,2.1545,7.0558,11,12,0.0273,WIN
+visa,aupro_05,ProCon,4.9179,2.5616,7.2505,11,12,0.0122,WIN
+visa,aupro_05,RAD,6.0522,3.5484,9.4851,11,12,0.0068,WIN
+visa,aupro_05,AnomalyDINO-S,10.8911,8.0776,13.9994,12,12,0.0068,WIN
+visa,aupro_05,STFPM-MobileNetV2,23.4778,17.3914,30.8486,12,12,0.0068,WIN
+visa,aupro_05,PatchCore WRN50 1%,28.4055,22.2340,34.6811,12,12,0.0068,WIN
+visa,aupro_05,PatchCore-Edge,36.1701,29.2874,42.8748,12,12,0.0068,WIN
+visa,aupro_05,PatchCore-Lite (paper formula),44.6423,36.1639,53.0771,12,12,0.0068,WIN
+visa,aupro_05,PatchCore-Lite (released code),46.2606,37.2668,55.3542,12,12,0.0068,WIN
+visa,aupro_05,PaDiM-Edge,47.7283,37.7845,57.8977,12,12,0.0068,WIN
+visa,aupro_05,PaDiM-Lite,62.0357,51.6212,71.8670,12,12,0.0068,WIN
+visa,image_auroc,ProCon,-2.4151,-3.8142,-1.1677,1,12,0.0078,LOSS
+visa,image_auroc,SubspaceAD-G,-1.9322,-3.1461,-0.8999,0,12,0.0068,LOSS
+visa,image_auroc,LocalSubspaceAD-B (re-implemented),-1.7121,-2.9375,-0.6359,1,12,0.0293,LOSS
+visa,image_auroc,RAD,0.1192,-1.4799,1.9353,4,12,1.0000,INCONC
+visa,image_auroc,ADiT-S †,0.4974,-0.9164,2.0630,7,12,1.0000,INCONC
+visa,image_auroc,ADiT-B †,0.6315,-0.7305,1.9815,6,12,1.0000,INCONC
+visa,image_auroc,AnomalyDINO-S,1.4556,-0.4615,3.7121,9,12,0.9336,INCONC
+visa,image_auroc,PatchCore WRN50 1%,4.9203,1.2902,9.1591,9,12,0.1709,INCONC
+visa,image_auroc,STFPM-MobileNetV2,5.9847,3.3003,9.5653,12,12,0.0068,WIN
+visa,image_auroc,PatchCore-Edge,7.1906,2.7285,12.6396,10,12,0.0239,WIN
+visa,image_auroc,PatchCore-Lite (paper formula),12.2068,7.1984,17.6809,12,12,0.0068,WIN
+visa,image_auroc,PaDiM-Edge,12.2731,7.6922,17.4215,12,12,0.0068,WIN
+visa,image_auroc,PatchCore-Lite (released code),18.5531,14.2636,23.3007,12,12,0.0068,WIN
+visa,image_auroc,PaDiM-Lite,21.8365,15.9975,27.7260,12,12,0.0068,WIN

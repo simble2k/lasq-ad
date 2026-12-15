@@ -1,0 +1,379 @@
+dataset,category,config,question,bytes,aupro_05_pct,aupro_30_pct,pixel_ap_pct,pixel_auroc_pct,image_auroc_pct
+mvtec_ad,bottle,main_s2_64k,reference,65503,82.2905,96.7107,81.8209,98.8551,100.0000
+mvtec_ad,bottle,no_gptq,A: plain rounding instead of GPTQ,65503,81.8042,96.5808,81.3437,98.8020,100.0000
+mvtec_ad,bottle,no_rotation,"B: no DCT rotation, GPTQ kept",65503,82.8914,96.7505,82.4700,98.8501,100.0000
+mvtec_ad,bottle,no_rotation_no_gptq,A+B: raw INT4,65503,82.1654,95.8428,81.6555,98.2990,100.0000
+mvtec_ad,bottle,side_top,C: always store the top subspace,65494,83.8572,96.8242,80.5999,98.6988,100.0000
+mvtec_ad,bottle,side_minor,C: always store the minor subspace,65500,82.2905,96.7107,81.8209,98.8551,100.0000
+mvtec_ad,bottle,scale_392_only,"D: one scale, same total budget",65255,79.7205,96.2784,78.3928,98.7433,100.0000
+mvtec_ad,bottle,scale_784_only,"D: one scale, same total budget",65255,83.1255,96.8045,82.2102,98.8711,100.0000
+mvtec_ad,bottle,budget_16k,E: budget,16091,77.9302,95.5950,79.2697,98.6053,100.0000
+mvtec_ad,bottle,budget_32k,E: budget,32305,80.6025,96.3012,82.6557,98.8083,100.0000
+mvtec_ad,bottle,budget_128k,E: budget,130357,82.7184,96.8130,81.4689,98.8885,100.0000
+mvtec_ad,bottle,budget_full,E: no budget limit,216823,82.9316,96.8424,81.2152,98.8681,100.0000
+mvtec_ad,bottle,upper_fp16_top_full,F: uncompressed detector,1515046,82.9028,96.8439,81.2192,98.8733,100.0000
+mvtec_ad,bottle,int8_adaptive_256k,F: B+ codec,260917,82.6291,96.8011,81.5856,98.8959,100.0000
+mvtec_ad,cable,main_s2_64k,reference,65503,74.8309,92.1448,65.4393,96.8742,94.8276
+mvtec_ad,cable,no_gptq,A: plain rounding instead of GPTQ,65503,72.2447,90.8101,63.7537,96.3209,93.2909
+mvtec_ad,cable,no_rotation,"B: no DCT rotation, GPTQ kept",65503,71.6558,90.5221,63.4219,96.0620,92.5975
+mvtec_ad,cable,no_rotation_no_gptq,A+B: raw INT4,65503,57.6595,84.0845,57.4141,94.4048,91.4355
+mvtec_ad,cable,side_top,C: always store the top subspace,65494,72.2377,90.0181,58.2205,95.6004,91.1357
+mvtec_ad,cable,side_minor,C: always store the minor subspace,65500,74.8309,92.1448,65.4393,96.8742,94.8276
+mvtec_ad,cable,scale_392_only,"D: one scale, same total budget",53675,71.9577,91.2224,63.7041,96.6756,95.1649
+mvtec_ad,cable,scale_784_only,"D: one scale, same total budget",62167,75.8918,91.8208,65.6257,96.4866,93.3658
+mvtec_ad,cable,budget_16k,E: budget,16091,63.9006,87.5522,58.2573,95.1125,94.3403
+mvtec_ad,cable,budget_32k,E: budget,32305,71.5464,90.8334,63.1673,96.4457,94.0030
+mvtec_ad,cable,budget_128k,E: budget,115689,76.3789,92.2647,66.4645,96.8109,94.2279
+mvtec_ad,cable,budget_full,E: no budget limit,115689,76.3789,92.2647,66.4645,96.8109,94.2279
+mvtec_ad,cable,upper_fp16_top_full,F: uncompressed detector,1917478,76.3343,92.3303,66.6455,96.8332,94.2841
+mvtec_ad,cable,int8_adaptive_256k,F: B+ codec,227037,76.3307,92.3168,66.5946,96.8239,94.3216
+mvtec_ad,capsule,main_s2_64k,reference,65503,86.0926,96.5245,57.6822,98.7223,98.2449
+mvtec_ad,capsule,no_gptq,A: plain rounding instead of GPTQ,65503,85.9460,96.1595,56.5018,98.4780,98.4045
+mvtec_ad,capsule,no_rotation,"B: no DCT rotation, GPTQ kept",65503,85.4877,96.2788,55.6047,98.5650,97.6466
+mvtec_ad,capsule,no_rotation_no_gptq,A+B: raw INT4,65503,80.9383,93.5481,49.7096,97.5007,96.6095
+mvtec_ad,capsule,side_top,C: always store the top subspace,65494,83.9918,95.4340,52.4476,98.1315,94.7746
+mvtec_ad,capsule,side_minor,C: always store the minor subspace,65500,86.0926,96.5245,57.6822,98.7223,98.2449
+mvtec_ad,capsule,scale_392_only,"D: one scale, same total budget",65255,83.9185,95.7279,55.8179,98.7216,98.4444
+mvtec_ad,capsule,scale_784_only,"D: one scale, same total budget",65255,86.3115,96.9716,57.8549,98.5499,98.3247
+mvtec_ad,capsule,budget_16k,E: budget,16091,82.5790,95.9212,50.1637,98.3418,95.4527
+mvtec_ad,capsule,budget_32k,E: budget,32305,85.2289,96.4895,53.8313,98.5831,98.5241
+mvtec_ad,capsule,budget_128k,E: budget,130357,86.3037,96.7692,59.4026,98.7265,98.5241
+mvtec_ad,capsule,budget_full,E: no budget limit,200996,86.4636,96.8769,60.5581,98.7345,98.4444
+mvtec_ad,capsule,upper_fp16_top_full,F: uncompressed detector,1578022,86.5552,96.8956,60.6232,98.7409,98.4444
+mvtec_ad,capsule,int8_adaptive_256k,F: B+ codec,260917,86.4211,96.8048,59.5085,98.7402,98.4444
+mvtec_ad,carpet,main_s2_64k,reference,65503,93.1867,98.8393,71.7827,99.4928,100.0000
+mvtec_ad,carpet,no_gptq,A: plain rounding instead of GPTQ,65503,93.2952,98.8217,72.3844,99.4659,100.0000
+mvtec_ad,carpet,no_rotation,"B: no DCT rotation, GPTQ kept",65503,93.2457,98.8489,71.7591,99.4902,100.0000
+mvtec_ad,carpet,no_rotation_no_gptq,A+B: raw INT4,65503,93.1176,98.7408,71.9030,99.3910,100.0000
+mvtec_ad,carpet,side_top,C: always store the top subspace,65494,93.3611,98.8674,71.5955,99.4880,100.0000
+mvtec_ad,carpet,side_minor,C: always store the minor subspace,65500,93.1867,98.8393,71.7827,99.4928,100.0000
+mvtec_ad,carpet,scale_392_only,"D: one scale, same total budget",65255,91.4208,98.5658,67.0218,99.4252,100.0000
+mvtec_ad,carpet,scale_784_only,"D: one scale, same total budget",65255,91.3340,98.2213,67.5415,99.2112,99.1974
+mvtec_ad,carpet,budget_16k,E: budget,16091,90.5842,98.2967,62.7775,99.2654,100.0000
+mvtec_ad,carpet,budget_32k,E: budget,32305,92.9281,98.7754,72.2194,99.4730,100.0000
+mvtec_ad,carpet,budget_128k,E: budget,130357,92.6976,98.7698,69.0902,99.4647,100.0000
+mvtec_ad,carpet,budget_full,E: no budget limit,176677,92.6688,98.7637,69.0595,99.4611,100.0000
+mvtec_ad,carpet,upper_fp16_top_full,F: uncompressed detector,1674790,92.6843,98.7651,69.1331,99.4623,100.0000
+mvtec_ad,carpet,int8_adaptive_256k,F: B+ codec,260917,92.7518,98.7785,69.2724,99.4684,100.0000
+mvtec_ad,grid,main_s2_64k,reference,65503,88.8926,98.1462,52.3954,99.4867,100.0000
+mvtec_ad,grid,no_gptq,A: plain rounding instead of GPTQ,65503,89.4209,98.2277,53.5089,99.5014,100.0000
+mvtec_ad,grid,no_rotation,"B: no DCT rotation, GPTQ kept",65503,89.2217,98.2012,52.9018,99.4966,100.0000
+mvtec_ad,grid,no_rotation_no_gptq,A+B: raw INT4,65503,89.0746,98.1524,55.0060,99.4970,100.0000
+mvtec_ad,grid,side_top,C: always store the top subspace,65494,90.9512,98.4899,55.7167,99.5844,100.0000
+mvtec_ad,grid,side_minor,C: always store the minor subspace,65500,88.8926,98.1462,52.3954,99.4867,100.0000
+mvtec_ad,grid,scale_392_only,"D: one scale, same total budget",65255,85.4571,97.4342,43.7868,99.3351,100.0000
+mvtec_ad,grid,scale_784_only,"D: one scale, same total budget",65255,90.8325,98.4698,56.1731,99.5606,100.0000
+mvtec_ad,grid,budget_16k,E: budget,16091,86.6415,97.7276,52.8677,99.4489,100.0000
+mvtec_ad,grid,budget_32k,E: budget,32305,86.9551,97.8128,50.4715,99.4297,100.0000
+mvtec_ad,grid,budget_128k,E: budget,130357,89.4314,98.2369,52.2404,99.5054,100.0000
+mvtec_ad,grid,budget_full,E: no budget limit,167799,89.4968,98.2481,51.8357,99.5087,100.0000
+mvtec_ad,grid,upper_fp16_top_full,F: uncompressed detector,1710118,89.4809,98.2455,51.8565,99.5074,100.0000
+mvtec_ad,grid,int8_adaptive_256k,F: B+ codec,260917,89.4303,98.2369,52.3526,99.5050,100.0000
+mvtec_ad,hazelnut,main_s2_64k,reference,65503,90.2481,98.2494,79.0239,99.5284,100.0000
+mvtec_ad,hazelnut,no_gptq,A: plain rounding instead of GPTQ,65503,90.1515,98.0379,78.5356,99.4933,100.0000
+mvtec_ad,hazelnut,no_rotation,"B: no DCT rotation, GPTQ kept",65503,88.3456,97.7477,78.3338,99.4487,100.0000
+mvtec_ad,hazelnut,no_rotation_no_gptq,A+B: raw INT4,65503,86.8757,97.4045,76.3013,99.2400,100.0000
+mvtec_ad,hazelnut,side_top,C: always store the top subspace,65494,86.4810,97.5066,73.6028,99.2690,100.0000
+mvtec_ad,hazelnut,side_minor,C: always store the minor subspace,65500,90.2481,98.2494,79.0239,99.5284,100.0000
+mvtec_ad,hazelnut,scale_392_only,"D: one scale, same total budget",64483,85.1417,97.4633,73.0369,99.4106,100.0000
+mvtec_ad,hazelnut,scale_784_only,"D: one scale, same total budget",65255,91.0461,98.3642,81.5939,99.5414,100.0000
+mvtec_ad,hazelnut,budget_16k,E: budget,16091,85.7100,96.4986,83.3470,99.5572,100.0000
+mvtec_ad,hazelnut,budget_32k,E: budget,32305,91.6560,98.4846,79.4798,99.5589,100.0000
+mvtec_ad,hazelnut,budget_128k,E: budget,129585,89.7568,98.2113,79.5019,99.5358,100.0000
+mvtec_ad,hazelnut,budget_full,E: no budget limit,137691,89.8075,98.2230,79.1266,99.5262,100.0000
+mvtec_ad,hazelnut,upper_fp16_top_full,F: uncompressed detector,1829926,89.8731,98.2449,79.1167,99.5285,100.0000
+mvtec_ad,hazelnut,int8_adaptive_256k,F: B+ codec,257067,89.8904,98.2485,79.2422,99.5321,100.0000
+mvtec_ad,leather,main_s2_64k,reference,65503,94.6993,99.1165,52.5266,99.4723,100.0000
+mvtec_ad,leather,no_gptq,A: plain rounding instead of GPTQ,65503,94.6481,99.1080,52.0403,99.4551,100.0000
+mvtec_ad,leather,no_rotation,"B: no DCT rotation, GPTQ kept",65503,95.0284,99.1714,53.2247,99.4805,100.0000
+mvtec_ad,leather,no_rotation_no_gptq,A+B: raw INT4,65503,95.1582,99.1927,53.7556,99.4742,100.0000
+mvtec_ad,leather,side_top,C: always store the top subspace,65494,93.9315,98.9886,46.1879,99.3620,100.0000
+mvtec_ad,leather,side_minor,C: always store the minor subspace,65500,94.6993,99.1165,52.5266,99.4723,100.0000
+mvtec_ad,leather,scale_392_only,"D: one scale, same total budget",65255,91.8905,98.6484,41.1265,99.2596,100.0000
+mvtec_ad,leather,scale_784_only,"D: one scale, same total budget",65255,94.6937,99.1156,52.8598,99.4670,100.0000
+mvtec_ad,leather,budget_16k,E: budget,16091,95.2003,99.2000,58.7533,99.5424,100.0000
+mvtec_ad,leather,budget_32k,E: budget,32305,95.1131,99.1855,55.6342,99.5002,100.0000
+mvtec_ad,leather,budget_128k,E: budget,130357,93.9648,98.9941,48.7686,99.4080,100.0000
+mvtec_ad,leather,budget_full,E: no budget limit,184011,93.7512,98.9585,48.4804,99.3945,100.0000
+mvtec_ad,leather,upper_fp16_top_full,F: uncompressed detector,1645606,93.7460,98.9577,48.3459,99.3908,100.0000
+mvtec_ad,leather,int8_adaptive_256k,F: B+ codec,260917,93.9673,98.9945,48.6224,99.4076,100.0000
+mvtec_ad,metal_nut,main_s2_64k,reference,65503,85.6305,97.4452,80.9387,98.3057,100.0000
+mvtec_ad,metal_nut,no_gptq,A: plain rounding instead of GPTQ,65503,85.0874,97.3166,81.1386,98.3058,100.0000
+mvtec_ad,metal_nut,no_rotation,"B: no DCT rotation, GPTQ kept",65503,84.5004,97.1736,79.5058,98.0562,100.0000
+mvtec_ad,metal_nut,no_rotation_no_gptq,A+B: raw INT4,65503,79.2956,94.5401,68.3472,94.9063,100.0000
+mvtec_ad,metal_nut,side_top,C: always store the top subspace,65494,80.0069,95.6300,70.6156,96.2686,100.0000
+mvtec_ad,metal_nut,side_minor,C: always store the minor subspace,65500,85.6305,97.4452,80.9387,98.3057,100.0000
+mvtec_ad,metal_nut,scale_392_only,"D: one scale, same total budget",65255,80.6947,96.4750,76.0613,97.6913,100.0000
+mvtec_ad,metal_nut,scale_784_only,"D: one scale, same total budget",65255,86.5934,97.5827,81.6365,98.3423,100.0000
+mvtec_ad,metal_nut,budget_16k,E: budget,16091,78.4599,95.4337,74.3268,96.9251,100.0000
+mvtec_ad,metal_nut,budget_32k,E: budget,32305,83.4826,96.9783,80.3850,98.1599,100.0000
+mvtec_ad,metal_nut,budget_128k,E: budget,130357,85.4961,97.4280,80.1655,98.2110,100.0000
+mvtec_ad,metal_nut,budget_full,E: no budget limit,138463,85.4418,97.4222,79.8839,98.1784,100.0000
+mvtec_ad,metal_nut,upper_fp16_top_full,F: uncompressed detector,1826854,85.5955,97.4559,80.1347,98.2148,100.0000
+mvtec_ad,metal_nut,int8_adaptive_256k,F: B+ codec,258607,85.5348,97.4402,80.2286,98.2279,100.0000
+mvtec_ad,pill,main_s2_64k,reference,65503,91.9281,98.4020,65.0221,97.8920,98.9634
+mvtec_ad,pill,no_gptq,A: plain rounding instead of GPTQ,65503,91.6246,98.1829,62.7000,97.3039,99.1817
+mvtec_ad,pill,no_rotation,"B: no DCT rotation, GPTQ kept",65503,92.1454,98.3338,62.5100,97.3094,98.9089
+mvtec_ad,pill,no_rotation_no_gptq,A+B: raw INT4,65503,90.6760,97.4083,57.9461,95.5490,98.9634
+mvtec_ad,pill,side_top,C: always store the top subspace,65494,91.4276,97.8627,50.6486,95.0833,98.7725
+mvtec_ad,pill,side_minor,C: always store the minor subspace,65500,91.9281,98.4020,65.0221,97.8920,98.9634
+mvtec_ad,pill,scale_392_only,"D: one scale, same total budget",65255,89.1410,97.8245,60.6906,97.2133,99.2089
+mvtec_ad,pill,scale_784_only,"D: one scale, same total budget",65255,92.1203,98.2610,59.4179,96.7937,99.1271
+mvtec_ad,pill,budget_16k,E: budget,16091,89.4913,97.6019,63.0429,96.4735,98.9907
+mvtec_ad,pill,budget_32k,E: budget,32305,90.8161,98.1534,65.4260,97.9215,98.6634
+mvtec_ad,pill,budget_128k,E: budget,130357,92.0075,98.3659,61.8164,97.3822,99.2635
+mvtec_ad,pill,budget_full,E: no budget limit,161237,91.9697,98.3384,61.0020,97.2430,99.2362
+mvtec_ad,pill,upper_fp16_top_full,F: uncompressed detector,1736230,91.9798,98.3599,61.3993,97.3567,99.2089
+mvtec_ad,pill,int8_adaptive_256k,F: B+ codec,260917,92.0627,98.3951,62.5229,97.5116,99.2908
+mvtec_ad,screw,main_s2_64k,reference,65503,83.8268,96.1686,50.6781,99.1092,88.5427
+mvtec_ad,screw,no_gptq,A: plain rounding instead of GPTQ,65503,80.6426,95.3436,47.8285,98.9528,88.4812
+mvtec_ad,screw,no_rotation,"B: no DCT rotation, GPTQ kept",65503,82.7262,95.7734,48.6783,98.9805,87.6204
+mvtec_ad,screw,no_rotation_no_gptq,A+B: raw INT4,65503,69.9391,92.3850,37.8547,98.1281,77.5569
+mvtec_ad,screw,side_top,C: always store the top subspace,65494,74.6427,93.9881,36.0818,98.4836,67.6368
+mvtec_ad,screw,side_minor,C: always store the minor subspace,65500,83.8268,96.1686,50.6781,99.1092,88.5427
+mvtec_ad,screw,scale_392_only,"D: one scale, same total budget",65255,81.1046,95.9444,42.3202,99.1049,88.4812
+mvtec_ad,screw,scale_784_only,"D: one scale, same total budget",65255,81.9065,95.4837,46.8929,98.9007,85.4888
+mvtec_ad,screw,budget_16k,E: budget,16091,76.7612,94.4266,32.7461,98.5646,80.8362
+mvtec_ad,screw,budget_32k,E: budget,32305,81.2579,95.4845,46.1231,98.9605,87.0670
+mvtec_ad,screw,budget_128k,E: budget,130357,83.6253,96.1476,50.0188,99.1006,87.4359
+mvtec_ad,screw,budget_full,E: no budget limit,158149,83.3332,96.0349,50.3878,99.0667,87.2720
+mvtec_ad,screw,upper_fp16_top_full,F: uncompressed detector,1748518,83.3321,96.0210,50.2456,99.0720,87.7229
+mvtec_ad,screw,int8_adaptive_256k,F: B+ codec,260917,83.4571,96.0982,50.1407,99.1010,88.1123
+mvtec_ad,tile,main_s2_64k,reference,65503,68.9471,93.8625,63.7832,97.2839,100.0000
+mvtec_ad,tile,no_gptq,A: plain rounding instead of GPTQ,65503,69.1675,93.7678,63.7470,97.1731,100.0000
+mvtec_ad,tile,no_rotation,"B: no DCT rotation, GPTQ kept",65503,70.1965,94.2433,64.3439,97.4226,100.0000
+mvtec_ad,tile,no_rotation_no_gptq,A+B: raw INT4,65503,68.3039,92.8044,61.1534,96.3813,100.0000
+mvtec_ad,tile,side_top,C: always store the top subspace,65494,68.6636,94.2801,63.1101,97.4517,100.0000
+mvtec_ad,tile,side_minor,C: always store the minor subspace,65500,68.9471,93.8625,63.7832,97.2839,100.0000
+mvtec_ad,tile,scale_392_only,"D: one scale, same total budget",59851,60.6736,92.7125,58.8484,97.1240,100.0000
+mvtec_ad,tile,scale_784_only,"D: one scale, same total budget",65255,72.9375,94.8065,66.5589,97.6150,100.0000
+mvtec_ad,tile,budget_16k,E: budget,16091,67.2185,90.6544,62.3733,95.3267,100.0000
+mvtec_ad,tile,budget_32k,E: budget,32305,69.9723,92.9885,64.4698,96.6558,100.0000
+mvtec_ad,tile,budget_128k,E: budget,124953,68.4624,94.1599,63.6367,97.5059,100.0000
+mvtec_ad,tile,budget_full,E: no budget limit,135761,68.3953,94.1682,63.5940,97.5054,100.0000
+mvtec_ad,tile,upper_fp16_top_full,F: uncompressed detector,1837606,68.2813,94.1393,63.4884,97.4925,100.0000
+mvtec_ad,tile,int8_adaptive_256k,F: B+ codec,247827,68.3037,94.1209,63.4957,97.4854,100.0000
+mvtec_ad,toothbrush,main_s2_64k,reference,65503,83.9629,97.3224,55.7871,99.3003,99.4444
+mvtec_ad,toothbrush,no_gptq,A: plain rounding instead of GPTQ,65503,84.2062,97.3415,55.8780,99.2919,100.0000
+mvtec_ad,toothbrush,no_rotation,"B: no DCT rotation, GPTQ kept",65503,83.7143,97.2430,57.0792,99.3029,100.0000
+mvtec_ad,toothbrush,no_rotation_no_gptq,A+B: raw INT4,65503,79.6716,96.2401,52.1223,98.9836,98.8889
+mvtec_ad,toothbrush,side_top,C: always store the top subspace,65494,83.9615,97.2192,58.1140,99.3866,100.0000
+mvtec_ad,toothbrush,side_minor,C: always store the minor subspace,65500,83.9629,97.3224,55.7871,99.3003,99.4444
+mvtec_ad,toothbrush,scale_392_only,"D: one scale, same total budget",65255,78.6607,96.4126,49.8769,99.1838,99.1667
+mvtec_ad,toothbrush,scale_784_only,"D: one scale, same total budget",65255,84.9505,97.4246,56.4683,99.2926,99.4444
+mvtec_ad,toothbrush,budget_16k,E: budget,16091,76.1557,95.3019,54.1377,99.1458,100.0000
+mvtec_ad,toothbrush,budget_32k,E: budget,32305,82.9899,97.1311,53.1105,99.2304,100.0000
+mvtec_ad,toothbrush,budget_128k,E: budget,130357,84.0169,97.3290,55.3080,99.3044,99.7222
+mvtec_ad,toothbrush,budget_full,E: no budget limit,163553,84.2590,97.3658,55.7663,99.3133,100.0000
+mvtec_ad,toothbrush,upper_fp16_top_full,F: uncompressed detector,1727014,84.3422,97.3815,55.6485,99.3088,100.0000
+mvtec_ad,toothbrush,int8_adaptive_256k,F: B+ codec,260917,84.1201,97.3473,55.3885,99.3051,99.4444
+mvtec_ad,transistor,main_s2_64k,reference,65503,56.3342,72.8263,57.4587,92.4798,96.8333
+mvtec_ad,transistor,no_gptq,A: plain rounding instead of GPTQ,65503,55.2826,71.6238,56.2685,91.6843,97.0417
+mvtec_ad,transistor,no_rotation,"B: no DCT rotation, GPTQ kept",65503,55.0537,73.2845,53.9649,90.8320,95.6667
+mvtec_ad,transistor,no_rotation_no_gptq,A+B: raw INT4,65503,48.1668,65.3208,48.1191,87.2106,94.2917
+mvtec_ad,transistor,side_top,C: always store the top subspace,65494,51.3025,67.2360,40.6550,86.6829,97.5417
+mvtec_ad,transistor,side_minor,C: always store the minor subspace,65500,56.3342,72.8263,57.4587,92.4798,96.8333
+mvtec_ad,transistor,scale_392_only,"D: one scale, same total budget",64097,57.1206,72.9528,56.3770,92.2415,95.8750
+mvtec_ad,transistor,scale_784_only,"D: one scale, same total budget",65255,55.0387,70.6344,51.7815,90.6350,97.0417
+mvtec_ad,transistor,budget_16k,E: budget,16091,44.7153,74.2995,53.3042,92.9871,93.4167
+mvtec_ad,transistor,budget_32k,E: budget,32305,51.1266,72.7718,56.6773,92.8655,94.8333
+mvtec_ad,transistor,budget_128k,E: budget,129199,57.2474,72.0815,55.6113,91.8721,97.3750
+mvtec_ad,transistor,budget_full,E: no budget limit,136147,57.0849,71.9155,55.0296,91.7432,97.2917
+mvtec_ad,transistor,upper_fp16_top_full,F: uncompressed detector,1836070,57.1764,72.1639,55.4949,91.9570,97.4167
+mvtec_ad,transistor,int8_adaptive_256k,F: B+ codec,256297,57.3373,72.2265,55.9580,92.0556,97.2917
+mvtec_ad,wood,main_s2_64k,reference,65503,84.8135,96.7277,67.2527,96.7824,98.6842
+mvtec_ad,wood,no_gptq,A: plain rounding instead of GPTQ,65503,84.7655,96.6413,66.8068,96.5896,98.4211
+mvtec_ad,wood,no_rotation,"B: no DCT rotation, GPTQ kept",65503,85.4100,96.8507,66.9973,96.9175,99.1228
+mvtec_ad,wood,no_rotation_no_gptq,A+B: raw INT4,65503,85.2246,96.6044,65.5884,96.1989,98.7719
+mvtec_ad,wood,side_top,C: always store the top subspace,65494,86.4969,96.9516,65.4541,96.8095,99.2982
+mvtec_ad,wood,side_minor,C: always store the minor subspace,65500,84.8135,96.7277,67.2527,96.7824,98.6842
+mvtec_ad,wood,scale_392_only,"D: one scale, same total budget",59079,81.0003,95.9499,62.7809,96.5118,98.8596
+mvtec_ad,wood,scale_784_only,"D: one scale, same total budget",65255,86.0089,96.8491,67.3743,96.7195,99.2105
+mvtec_ad,wood,budget_16k,E: budget,16091,84.2757,96.3084,67.5872,96.1863,99.3860
+mvtec_ad,wood,budget_32k,E: budget,32305,85.3435,96.7517,69.0579,96.6138,97.6316
+mvtec_ad,wood,budget_128k,E: budget,124181,84.9983,96.7557,66.6524,96.8544,99.2105
+mvtec_ad,wood,budget_full,E: no budget limit,128041,85.0371,96.7644,66.7115,96.8826,99.2105
+mvtec_ad,wood,upper_fp16_top_full,F: uncompressed detector,1868326,84.7642,96.7036,66.3069,96.8370,99.2105
+mvtec_ad,wood,int8_adaptive_256k,F: B+ codec,246287,84.6791,96.6919,66.2834,96.8365,99.2105
+mvtec_ad,zipper,main_s2_64k,reference,65503,84.7769,97.3074,65.4567,99.0592,99.7111
+mvtec_ad,zipper,no_gptq,A: plain rounding instead of GPTQ,65503,85.7443,97.4676,66.6639,99.1117,99.7111
+mvtec_ad,zipper,no_rotation,"B: no DCT rotation, GPTQ kept",65503,85.6131,97.4660,66.5453,99.1047,99.5536
+mvtec_ad,zipper,no_rotation_no_gptq,A+B: raw INT4,65503,80.9810,95.2952,63.9731,98.3739,99.8162
+mvtec_ad,zipper,side_top,C: always store the top subspace,65494,85.1120,97.3259,65.9438,99.0236,99.2122
+mvtec_ad,zipper,side_minor,C: always store the minor subspace,65500,84.7769,97.3074,65.4567,99.0592,99.7111
+mvtec_ad,zipper,scale_392_only,"D: one scale, same total budget",65255,80.0032,96.1878,57.3780,98.6078,99.7637
+mvtec_ad,zipper,scale_784_only,"D: one scale, same total budget",65255,85.7889,97.4966,68.1594,99.1340,99.6586
+mvtec_ad,zipper,budget_16k,E: budget,16091,78.0705,95.5620,55.0367,98.3523,99.9475
+mvtec_ad,zipper,budget_32k,E: budget,32305,83.0691,96.8428,63.8136,98.8807,99.7111
+mvtec_ad,zipper,budget_128k,E: budget,130357,85.0975,97.4142,65.1577,99.0828,99.7111
+mvtec_ad,zipper,budget_full,E: no budget limit,213349,85.4178,97.4828,65.4153,99.1037,99.7637
+mvtec_ad,zipper,upper_fp16_top_full,F: uncompressed detector,1528870,85.5024,97.4978,65.5698,99.1101,99.8162
+mvtec_ad,zipper,int8_adaptive_256k,F: B+ codec,260917,85.2845,97.4539,65.3937,99.0953,99.7637
+visa,candle,main_s2_64k,reference,65503,92.8730,98.4105,28.5399,99.6280,96.2400
+visa,candle,no_gptq,A: plain rounding instead of GPTQ,65503,92.9776,98.5392,28.4593,99.5689,96.2700
+visa,candle,no_rotation,"B: no DCT rotation, GPTQ kept",65503,92.4811,98.0663,26.9824,99.5293,95.5600
+visa,candle,no_rotation_no_gptq,A+B: raw INT4,65503,88.6688,97.1704,26.6902,98.8560,96.3600
+visa,candle,side_top,C: always store the top subspace,65494,92.4945,98.2799,30.5509,99.5612,95.2200
+visa,candle,side_minor,C: always store the minor subspace,65500,92.8730,98.4105,28.5399,99.6280,96.2400
+visa,candle,scale_392_only,"D: one scale, same total budget",65255,89.8988,97.2065,25.2735,99.5024,96.2300
+visa,candle,scale_784_only,"D: one scale, same total budget",65255,93.9085,98.7090,29.2339,99.6020,95.7800
+visa,candle,budget_16k,E: budget,16091,86.6974,96.8633,23.6021,99.4564,91.6000
+visa,candle,budget_32k,E: budget,32305,91.8068,98.0112,26.7123,99.5459,96.2400
+visa,candle,budget_128k,E: budget,130357,93.3776,98.5390,29.4962,99.6346,96.1700
+visa,candle,budget_full,E: no budget limit,191346,93.3696,98.5617,30.5257,99.6294,95.8900
+visa,candle,upper_fp16_top_full,F: uncompressed detector,1616422,93.3551,98.5691,30.4279,99.6281,95.9200
+visa,candle,int8_adaptive_256k,F: B+ codec,260917,93.4524,98.5796,29.0722,99.6294,96.1100
+visa,capsules,main_s2_64k,reference,65503,93.4444,98.7514,48.1327,99.3089,97.4833
+visa,capsules,no_gptq,A: plain rounding instead of GPTQ,65503,93.3378,98.7138,46.9310,99.2660,97.4167
+visa,capsules,no_rotation,"B: no DCT rotation, GPTQ kept",65503,92.9363,98.5383,47.4403,99.2752,97.2667
+visa,capsules,no_rotation_no_gptq,A+B: raw INT4,65503,89.3132,96.3290,40.9184,97.7946,95.9833
+visa,capsules,side_top,C: always store the top subspace,65494,93.7345,98.7032,43.6717,99.1573,96.9833
+visa,capsules,side_minor,C: always store the minor subspace,65500,93.4444,98.7514,48.1327,99.3089,97.4833
+visa,capsules,scale_392_only,"D: one scale, same total budget",65255,89.5841,97.4040,41.2882,99.2156,95.6333
+visa,capsules,scale_784_only,"D: one scale, same total budget",65255,93.3210,98.7155,43.8885,99.2308,97.9833
+visa,capsules,budget_16k,E: budget,16091,89.7950,97.6228,39.1969,98.8157,96.0000
+visa,capsules,budget_32k,E: budget,32305,94.0785,98.9537,53.1676,99.4670,97.7667
+visa,capsules,budget_128k,E: budget,130357,93.8615,98.8747,46.6975,99.3509,97.6333
+visa,capsules,budget_full,E: no budget limit,153517,93.8258,98.8573,45.6522,99.3348,97.5500
+visa,capsules,upper_fp16_top_full,F: uncompressed detector,1766950,93.8119,98.8572,45.6651,99.3332,97.6500
+visa,capsules,int8_adaptive_256k,F: B+ codec,260917,93.8836,98.8781,46.8208,99.3528,97.6500
+visa,cashew,main_s2_64k,reference,65503,94.6960,99.0945,63.4227,99.5108,98.8200
+visa,cashew,no_gptq,A: plain rounding instead of GPTQ,65503,94.5125,99.0661,61.2008,99.3462,98.7600
+visa,cashew,no_rotation,"B: no DCT rotation, GPTQ kept",65503,95.0437,99.1559,60.8930,99.3037,98.7000
+visa,cashew,no_rotation_no_gptq,A+B: raw INT4,65503,89.5878,97.7881,50.5649,98.0485,98.8800
+visa,cashew,side_top,C: always store the top subspace,65494,95.3901,99.1775,50.0292,98.6245,98.4800
+visa,cashew,side_minor,C: always store the minor subspace,65500,94.6960,99.0945,63.4227,99.5108,98.8200
+visa,cashew,scale_392_only,"D: one scale, same total budget",65255,91.9098,98.5803,56.8418,99.2657,98.4800
+visa,cashew,scale_784_only,"D: one scale, same total budget",65255,94.9244,99.1190,63.1605,99.3947,98.9000
+visa,cashew,budget_16k,E: budget,16091,89.2089,98.0699,64.2298,99.1669,97.0200
+visa,cashew,budget_32k,E: budget,32305,92.9993,98.7680,61.4232,99.4666,98.8200
+visa,cashew,budget_128k,E: budget,130357,94.9766,99.1578,62.5470,99.4339,99.0200
+visa,cashew,budget_full,E: no budget limit,160851,95.1396,99.1838,62.0740,99.4158,99.0600
+visa,cashew,upper_fp16_top_full,F: uncompressed detector,1737766,95.1174,99.1796,62.5311,99.4381,99.0800
+visa,cashew,int8_adaptive_256k,F: B+ codec,260917,94.9231,99.1504,62.6811,99.4451,99.0400
+visa,chewinggum,main_s2_64k,reference,65503,78.8134,96.0732,74.5086,99.5945,99.4000
+visa,chewinggum,no_gptq,A: plain rounding instead of GPTQ,65503,79.9067,96.1462,73.5012,99.5321,99.4400
+visa,chewinggum,no_rotation,"B: no DCT rotation, GPTQ kept",65503,81.6856,96.6078,75.7755,99.6229,99.3200
+visa,chewinggum,no_rotation_no_gptq,A+B: raw INT4,65503,83.4697,96.7932,75.1652,99.6093,99.6800
+visa,chewinggum,side_top,C: always store the top subspace,65494,87.4778,97.6641,67.9587,99.6630,99.3000
+visa,chewinggum,side_minor,C: always store the minor subspace,65500,78.8134,96.0732,74.5086,99.5945,99.4000
+visa,chewinggum,scale_392_only,"D: one scale, same total budget",65255,76.6275,95.2004,67.2718,99.5524,99.2200
+visa,chewinggum,scale_784_only,"D: one scale, same total budget",65255,84.9621,97.1510,67.7681,99.5752,99.3800
+visa,chewinggum,budget_16k,E: budget,16091,76.0585,94.9744,71.0500,99.5157,99.4400
+visa,chewinggum,budget_32k,E: budget,32305,72.3912,94.6688,79.5399,99.5758,99.2200
+visa,chewinggum,budget_128k,E: budget,130357,82.5163,96.7796,70.1945,99.6114,99.4000
+visa,chewinggum,budget_full,E: no budget limit,150429,83.4923,96.9823,69.4295,99.6202,99.4800
+visa,chewinggum,upper_fp16_top_full,F: uncompressed detector,1779238,83.2422,96.9347,69.2690,99.6152,99.4600
+visa,chewinggum,int8_adaptive_256k,F: B+ codec,260917,82.2930,96.7280,69.2028,99.6023,99.4000
+visa,fryum,main_s2_64k,reference,65503,83.5777,96.2346,39.9922,97.1809,98.6600
+visa,fryum,no_gptq,A: plain rounding instead of GPTQ,65503,83.8416,96.3062,40.0562,97.0416,98.6200
+visa,fryum,no_rotation,"B: no DCT rotation, GPTQ kept",65503,83.8875,96.1990,37.4692,96.6922,98.0600
+visa,fryum,no_rotation_no_gptq,A+B: raw INT4,65503,79.0222,95.0484,32.3045,95.2809,98.0000
+visa,fryum,side_top,C: always store the top subspace,65494,82.9507,96.0972,35.0324,96.1603,97.9800
+visa,fryum,side_minor,C: always store the minor subspace,65500,83.5777,96.2346,39.9922,97.1809,98.6600
+visa,fryum,scale_392_only,"D: one scale, same total budget",65255,77.5309,94.8186,39.5219,97.1087,98.1800
+visa,fryum,scale_784_only,"D: one scale, same total budget",65255,84.0834,96.0070,39.4502,96.8795,98.7600
+visa,fryum,budget_16k,E: budget,16091,78.2884,94.8876,39.6597,96.4938,96.8000
+visa,fryum,budget_32k,E: budget,32305,82.4769,95.9817,38.9420,96.9220,98.5800
+visa,fryum,budget_128k,E: budget,130357,83.9774,96.1862,41.5261,97.2972,98.7600
+visa,fryum,budget_full,E: no budget limit,179379,84.2221,96.3687,41.2439,97.2963,98.7200
+visa,fryum,upper_fp16_top_full,F: uncompressed detector,1664038,84.1383,96.4075,41.4147,97.3432,98.7600
+visa,fryum,int8_adaptive_256k,F: B+ codec,260917,83.9485,96.2756,41.6018,97.3410,98.7800
+visa,macaroni1,main_s2_64k,reference,65503,93.2309,98.8038,24.8031,99.8165,95.8100
+visa,macaroni1,no_gptq,A: plain rounding instead of GPTQ,65503,93.0962,98.8176,24.8293,99.8247,96.4300
+visa,macaroni1,no_rotation,"B: no DCT rotation, GPTQ kept",65503,91.9835,98.5911,25.6217,99.7935,94.5900
+visa,macaroni1,no_rotation_no_gptq,A+B: raw INT4,65503,90.3437,97.9495,25.3784,99.7785,95.7700
+visa,macaroni1,side_top,C: always store the top subspace,65494,90.3384,98.0653,30.5745,99.7451,93.0400
+visa,macaroni1,side_minor,C: always store the minor subspace,65500,93.2309,98.8038,24.8031,99.8165,95.8100
+visa,macaroni1,scale_392_only,"D: one scale, same total budget",65255,88.2625,97.5794,18.0515,99.7386,96.6400
+visa,macaroni1,scale_784_only,"D: one scale, same total budget",65255,92.7778,98.7568,29.9414,99.7746,93.7200
+visa,macaroni1,budget_16k,E: budget,16091,88.1622,97.3408,22.6336,99.7254,93.8700
+visa,macaroni1,budget_32k,E: budget,32305,92.2230,98.6345,23.3592,99.7816,94.9800
+visa,macaroni1,budget_128k,E: budget,130357,93.2023,98.7954,28.7155,99.8251,95.5100
+visa,macaroni1,budget_full,E: no budget limit,182853,93.2502,98.7938,29.3370,99.8228,95.3700
+visa,macaroni1,upper_fp16_top_full,F: uncompressed detector,1650214,93.3272,98.8048,29.3129,99.8242,95.4000
+visa,macaroni1,int8_adaptive_256k,F: B+ codec,260917,93.2361,98.8033,28.7165,99.8250,95.5400
+visa,macaroni2,main_s2_64k,reference,65503,91.8331,98.0076,26.2962,99.7976,89.2300
+visa,macaroni2,no_gptq,A: plain rounding instead of GPTQ,65503,90.6578,97.8493,27.0322,99.7782,89.9700
+visa,macaroni2,no_rotation,"B: no DCT rotation, GPTQ kept",65503,89.4926,97.3565,26.1569,99.7219,84.9100
+visa,macaroni2,no_rotation_no_gptq,A+B: raw INT4,65503,81.2515,95.9954,27.3205,99.4995,82.9100
+visa,macaroni2,side_top,C: always store the top subspace,65494,85.2726,96.8303,29.7082,99.6899,83.1100
+visa,macaroni2,side_minor,C: always store the minor subspace,65500,91.8331,98.0076,26.2962,99.7976,89.2300
+visa,macaroni2,scale_392_only,"D: one scale, same total budget",65255,90.1338,97.5670,16.4079,99.7108,89.6900
+visa,macaroni2,scale_784_only,"D: one scale, same total budget",65255,88.9658,97.7088,27.5091,99.7730,86.9500
+visa,macaroni2,budget_16k,E: budget,16091,81.1178,96.1681,16.0191,99.5346,77.7800
+visa,macaroni2,budget_32k,E: budget,32305,89.7002,97.5919,23.6100,99.7170,85.7800
+visa,macaroni2,budget_128k,E: budget,130357,92.1621,98.2514,27.9975,99.8288,89.1900
+visa,macaroni2,budget_full,E: no budget limit,167799,92.1331,98.2492,28.8225,99.8316,88.9300
+visa,macaroni2,upper_fp16_top_full,F: uncompressed detector,1710118,92.2767,98.2558,28.9127,99.8313,89.0700
+visa,macaroni2,int8_adaptive_256k,F: B+ codec,260917,92.3370,98.2584,28.5335,99.8283,89.6100
+visa,pcb1,main_s2_64k,reference,65503,87.0259,95.8041,77.7787,99.4452,96.2100
+visa,pcb1,no_gptq,A: plain rounding instead of GPTQ,65503,86.4804,95.1499,77.7553,99.3522,96.4800
+visa,pcb1,no_rotation,"B: no DCT rotation, GPTQ kept",65503,85.8269,95.1753,70.2798,99.2506,96.2800
+visa,pcb1,no_rotation_no_gptq,A+B: raw INT4,65503,81.2039,93.8132,65.1928,98.8873,97.4200
+visa,pcb1,side_top,C: always store the top subspace,65494,79.2974,94.0673,46.9694,98.8352,95.5800
+visa,pcb1,side_minor,C: always store the minor subspace,65500,87.0259,95.8041,77.7787,99.4452,96.2100
+visa,pcb1,scale_392_only,"D: one scale, same total budget",65255,83.5136,95.3937,70.1185,99.4262,94.9400
+visa,pcb1,scale_784_only,"D: one scale, same total budget",65255,86.2233,95.1064,74.8430,99.3482,97.0300
+visa,pcb1,budget_16k,E: budget,16091,79.2227,93.4127,57.0209,98.9874,94.4900
+visa,pcb1,budget_32k,E: budget,32305,85.0448,95.3640,72.9862,99.3659,95.6700
+visa,pcb1,budget_128k,E: budget,130357,87.7756,95.8381,76.5653,99.4356,96.3900
+visa,pcb1,budget_full,E: no budget limit,145797,87.6883,95.8132,76.0371,99.4356,96.5000
+visa,pcb1,upper_fp16_top_full,F: uncompressed detector,1797670,87.9121,95.8351,76.8434,99.4448,96.4900
+visa,pcb1,int8_adaptive_256k,F: B+ codec,260917,87.8563,95.8243,77.2557,99.4429,96.4000
+visa,pcb2,main_s2_64k,reference,65503,75.8960,91.8311,33.3777,97.4685,92.6700
+visa,pcb2,no_gptq,A: plain rounding instead of GPTQ,65503,73.9256,91.2819,33.6852,97.4092,92.9600
+visa,pcb2,no_rotation,"B: no DCT rotation, GPTQ kept",65503,74.1053,91.2420,32.5059,97.1449,92.0800
+visa,pcb2,no_rotation_no_gptq,A+B: raw INT4,65503,61.1689,85.2302,31.1219,95.6900,89.8300
+visa,pcb2,side_top,C: always store the top subspace,65494,70.7244,89.4993,26.5092,96.4517,88.9000
+visa,pcb2,side_minor,C: always store the minor subspace,65500,75.8960,91.8311,33.3777,97.4685,92.6700
+visa,pcb2,scale_392_only,"D: one scale, same total budget",65255,69.5802,90.1740,27.3823,97.3469,90.8200
+visa,pcb2,scale_784_only,"D: one scale, same total budget",65255,76.8065,91.6509,34.7924,97.1110,93.2500
+visa,pcb2,budget_16k,E: budget,16091,67.3252,88.0160,26.4300,97.1699,91.0700
+visa,pcb2,budget_32k,E: budget,32305,72.8400,90.6618,32.0271,97.5816,92.9000
+visa,pcb2,budget_128k,E: budget,130357,77.7104,92.4554,34.4615,97.3970,92.5600
+visa,pcb2,budget_full,E: no budget limit,143867,77.7604,92.4590,34.6236,97.3771,92.5100
+visa,pcb2,upper_fp16_top_full,F: uncompressed detector,1805350,77.8685,92.5173,34.3898,97.4051,92.5200
+visa,pcb2,int8_adaptive_256k,F: B+ codec,260917,77.7920,92.4610,34.3069,97.4347,92.4200
+visa,pcb3,main_s2_64k,reference,65503,72.4983,93.3995,45.4648,98.1466,93.2970
+visa,pcb3,no_gptq,A: plain rounding instead of GPTQ,65503,68.4443,92.0751,44.8386,97.6640,92.0495
+visa,pcb3,no_rotation,"B: no DCT rotation, GPTQ kept",65503,64.2401,90.4366,42.7421,97.1346,90.7723
+visa,pcb3,no_rotation_no_gptq,A+B: raw INT4,65503,47.9488,85.0897,32.3680,94.2716,80.9307
+visa,pcb3,side_top,C: always store the top subspace,65494,58.9741,89.0033,34.8698,96.4041,85.2178
+visa,pcb3,side_minor,C: always store the minor subspace,65500,72.4983,93.3995,45.4648,98.1466,93.2970
+visa,pcb3,scale_392_only,"D: one scale, same total budget",65255,63.9230,91.3671,38.9402,98.3545,93.5545
+visa,pcb3,scale_784_only,"D: one scale, same total budget",65255,75.2431,93.7949,43.8395,97.6273,92.7921
+visa,pcb3,budget_16k,E: budget,16091,56.9227,87.1220,30.8799,97.7634,87.2376
+visa,pcb3,budget_32k,E: budget,32305,66.9675,92.1858,41.9451,98.2028,91.2277
+visa,pcb3,budget_128k,E: budget,130357,75.4519,94.3783,45.4595,98.1850,94.0000
+visa,pcb3,budget_full,E: no budget limit,157763,76.1003,94.4438,46.1919,98.0741,94.1386
+visa,pcb3,upper_fp16_top_full,F: uncompressed detector,1750054,76.3367,94.5776,46.2088,98.1333,94.4158
+visa,pcb3,int8_adaptive_256k,F: B+ codec,260917,75.5986,94.4530,45.9074,98.2583,94.2574
+visa,pcb4,main_s2_64k,reference,65503,69.6564,93.8128,36.4861,98.2792,98.1683
+visa,pcb4,no_gptq,A: plain rounding instead of GPTQ,65503,65.4949,92.2320,33.9044,97.6307,98.2376
+visa,pcb4,no_rotation,"B: no DCT rotation, GPTQ kept",65503,62.5411,91.1513,29.5919,97.2904,98.1386
+visa,pcb4,no_rotation_no_gptq,A+B: raw INT4,65503,42.7962,80.8482,18.7026,94.5604,97.8812
+visa,pcb4,side_top,C: always store the top subspace,65494,57.4689,89.1848,23.5665,96.1817,97.8119
+visa,pcb4,side_minor,C: always store the minor subspace,65500,69.6564,93.8128,36.4861,98.2792,98.1683
+visa,pcb4,scale_392_only,"D: one scale, same total budget",65255,65.6048,92.3847,33.8211,98.3699,98.0891
+visa,pcb4,scale_784_only,"D: one scale, same total budget",65255,65.3906,92.2505,29.9834,97.4190,97.9208
+visa,pcb4,budget_16k,E: budget,16091,57.1087,88.3449,21.9465,96.7745,95.6040
+visa,pcb4,budget_32k,E: budget,32305,65.4535,92.2048,32.1942,97.6992,97.7921
+visa,pcb4,budget_128k,E: budget,130357,70.6125,94.2663,35.8787,98.3243,98.1980
+visa,pcb4,budget_full,E: no budget limit,150815,71.0669,94.3485,35.4996,98.2353,98.2871
+visa,pcb4,upper_fp16_top_full,F: uncompressed detector,1777702,71.0032,94.4021,35.7910,98.3166,98.2574
+visa,pcb4,int8_adaptive_256k,F: B+ codec,260917,70.5237,94.3015,36.1565,98.3887,98.2079
+visa,pipe_fryum,main_s2_64k,reference,65503,91.6428,98.5707,52.1862,99.2514,99.3800
+visa,pipe_fryum,no_gptq,A: plain rounding instead of GPTQ,65503,91.1573,98.4557,50.5472,99.1595,99.4600
+visa,pipe_fryum,no_rotation,"B: no DCT rotation, GPTQ kept",65503,91.0457,98.4677,51.3334,99.2143,99.4000
+visa,pipe_fryum,no_rotation_no_gptq,A+B: raw INT4,65503,91.5674,98.5198,47.3820,98.7216,99.3000
+visa,pipe_fryum,side_top,C: always store the top subspace,65494,90.8080,98.3971,48.8020,98.9552,96.3600
+visa,pipe_fryum,side_minor,C: always store the minor subspace,65500,91.6428,98.5707,52.1862,99.2514,99.3800
+visa,pipe_fryum,scale_392_only,"D: one scale, same total budget",65255,86.5589,97.6808,47.4025,99.0979,99.2000
+visa,pipe_fryum,scale_784_only,"D: one scale, same total budget",65255,92.9114,98.7910,51.6199,99.1874,98.7800
+visa,pipe_fryum,budget_16k,E: budget,16091,89.1391,98.1368,57.6090,99.3468,98.8000
+visa,pipe_fryum,budget_32k,E: budget,32305,90.1290,98.3290,51.5024,99.2400,99.5200
+visa,pipe_fryum,budget_128k,E: budget,130357,91.8691,98.6090,51.1836,99.2149,99.1400
+visa,pipe_fryum,budget_full,E: no budget limit,173203,92.0959,98.6621,51.3717,99.2138,99.1000
+visa,pipe_fryum,upper_fp16_top_full,F: uncompressed detector,1688614,92.0895,98.6610,51.0752,99.2103,99.0600
+visa,pipe_fryum,int8_adaptive_256k,F: B+ codec,260917,91.8696,98.6084,50.9123,99.2112,99.1400
