@@ -216,9 +216,14 @@ def test_subspacead_g_and_realiad_followup_headlines():
 
     sg_c = {(r["benchmark"], r["contrast"]): r for r in _rows("subspacead_g_contrasts")}
     assert sg_c[("realiad", "Comp-LDCT-GPTQ4_full_vs_FP32_ref")]["verdict"] == "EQUIV"
+    assert sg_c[("realiad", "Comp-LDCT-GPTQ4_256k_vs_FP32_ref")]["verdict"] == "EQUIV"
     assert sg_c[("realiad", "Comp-LDCT-GPTQ4_256k_vs_Oracle_256k")]["verdict"] == "EQUIV"
     assert sg_c[("dev27", "Comp-LDCT-GPTQ4_full_vs_FP32_ref")]["verdict"] == "EQUIV"
+    assert sg_c[("dev27", "Comp-LDCT-GPTQ4_256k_vs_FP32_ref")]["verdict"] == "EQUIV"
     assert sg_c[("dev27", "Comp-LDCT-GPTQ4_64k_vs_RTN4_64k")]["verdict"] == "WIN"
+    # Unified rule requires Holm p < 0.05 for WIN/LOSS on both Dev-27 and Real-IAD
+    assert sg_c[("dev27", "Comp-LDCT-GPTQ4_64k_vs_PCA-LDCT-GPTQ4_64k")]["verdict"] == "INCONC"
+    assert sg_c[("dev27", "Comp-LDCT-GPTQ4_256k_vs_RTN4_256k")]["verdict"] == "INCONC"
 
     sf = {r["method"]: r for r in _rows("sota_lowmem_realiad_same_feature")}
     assert round(float(sf["Comp-LDCT-GPTQ4"]["aupro_05"]), 2) == 89.53

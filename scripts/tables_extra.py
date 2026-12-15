@@ -1535,12 +1535,19 @@ def subspacead_g_compression(w, h) -> dict:
             "pixel_ap": pap, "pixel_auroc": paur, "image_auroc": ia, "load_ms": lms,
         })
 
-    # Dev-27 contrasts (paired image-cluster bootstrap + class-level Holm)
+    # Dev-27 contrasts (paired image-cluster bootstrap + class-level Holm; SAME decision rule as Real-IAD)
     d27_con_rows = h.read_csv("subspacead_g/subspacead_g_dev27_contrasts.csv")
     d27_con_body = []
     for r in d27_con_rows:
         d, lo, hi, ph = h.fnum(r["diff_pp"]), h.fnum(r["boot_ci95_lo"]), h.fnum(r["boot_ci95_hi"]), h.fnum(r["p_holm"])
-        ver = "EQUIV" if -0.5 < lo and hi < 0.5 else ("WIN" if lo > 0 else "LOSS" if hi < 0 else "INCONC")
+        if -0.5 < lo and hi < 0.5:
+            ver = "EQUIV"
+        elif lo > 0 and ph < 0.05:
+            ver = "WIN"
+        elif hi < 0 and ph < 0.05:
+            ver = "LOSS"
+        else:
+            ver = "INCONC"
         wtl = f"{r['wins']}/{r['ties']}/{r['losses']}"
         d27_con_body.append([
             f"{_subspacead_g_label(r['arm_a'])} vs {_subspacead_g_label(r['arm_b'])}",
@@ -1591,9 +1598,11 @@ def subspacead_g_compression(w, h) -> dict:
             ["Contrast", "Δ (pp)", "95% Boot CI", "W/T/L", "p (sign-flip, Holm)", "verdict (±0.50 pp)"],
             d27_con_body,
             ["Paired image-cluster bootstrap (10,000 resamples) + class-level W/T/L and Holm-adjusted sign-flip p-values from "
-             "`data/subspacead_g/subspacead_g_dev27_contrasts.csv`. EQUIV = entire 95% Boot CI inside [-0.50, +0.50] pp; "
-             "otherwise WIN / LOSS = 95% Boot CI strictly above / below 0.",
-             "At 64 KiB on D = 1,536, Comp-LDCT-GPTQ4 ★ beats Comp-LDCT-RTN4 by +2.04 pp (WIN, 20/4/3) and PCA-LDCT-GPTQ4 by +2.39 pp (WIN, 16/5/6)."],
+             "`data/subspacead_g/subspacead_g_dev27_contrasts.csv`. Uses the exact same unified verdict rule as Section 2: "
+             "EQUIV = entire 95% Boot CI inside [-0.50, +0.50] pp; otherwise WIN / LOSS require 95% Boot CI excluding 0 AND Holm p < 0.05 "
+             "(contrasts whose Boot CI excludes 0 but have class-level Holm p >= 0.05 are reported conservatively as INCONC).",
+             "At 64 KiB on D = 1,536, Comp-LDCT-GPTQ4 ★ beats Comp-LDCT-RTN4 by +2.04 pp (WIN, Holm p = 0.0075, 20/4/3) and is +2.39 pp "
+             "above PCA-LDCT-GPTQ4 (95% image-cluster Boot CI [+1.56, +3.33], class-level Holm p = 1.0000 -> INCONC, 16/5/6)."],
         ),
     ]
     notes = [
@@ -1617,9 +1626,13 @@ def latency_vram_same_gpu(w, h) -> list[dict]:
     out = []
     body = []
     for r in rows:
-        label = r["method"].replace("Comp-LDCT-GPTQ4", h.display("Comp-LDCT-GPTQ4"))
+        raw_method = r["method"]
+        if raw_method == "Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-S, 392+784)":
+            label = f"{h.display('Comp-LDCT-GPTQ4')} full rank, <= 64 KiB cap (DINOv2-S, 392+784)"
+        else:
+            label = raw_method.replace("Comp-LDCT-GPTQ4", h.display("Comp-LDCT-GPTQ4"))
         rec = {
-            "method": r["method"],
+            "method": raw_method,
             "shared_mib": h.fnum(r["shared_mib"]),
             "per_class_kib": h.fnum(r["per_class_kib"]),
             "switch_p50_ms": h.fnum(r["switch_p50_ms"]),
@@ -1651,15 +1664,20 @@ def latency_vram_same_gpu(w, h) -> list[dict]:
     w.md(
         "latency_vram_same_gpu",
         "Single-device end-to-end latency and peak VRAM comparison (Tesla T4)",
-        ["Method", "Shared MiB", "Per-class KiB", "Switch p50 (ms)", "Backbone p50 (ms)",
+        ["Method", "Shared MiB", "Benchmarked bank KiB", "Switch p50 (ms)", "Backbone p50 (ms)",
          "Scoring p50 (ms)", "Total p50 (ms)", "FPS", "Peak VRAM (MiB)"],
         body,
-        ["Measured on one fixed Tesla T4 GPU (batch = 1, 100 timed images after 10 warmup images on synthetic RGB inputs, "
-         "25 cold reloads for class-switch latency; metadata in `data/efficiency/latency_vram_metadata.json`).",
-         "DINOv2-B Comp-LDCT-GPTQ4 ★ @ 64 KiB runs at 61.79 ms/image (16.2 FPS, 225.2 MiB peak VRAM), faster in both "
-         "switching (4.34 vs 8.28 ms) and scoring (1.31 vs 2.89 ms) than uncompressed PCA-FP16 (67.57 ms, 14.8 FPS).",
-         "DINOv2-S Comp-LDCT-GPTQ4 ★ @ 64 KiB reaches 29.96 ms/image (33.4 FPS) at 85.0 MiB peak VRAM; compressing "
-         "SubspaceAD-G to 256 KiB trims per-class storage 20.8× (5,298.0 → 255.3 KiB) and scoring time 3.2× (5.17 → 1.61 ms)."],
+        ["Measured on one fixed Tesla T4 GPU (batch = 1, 100 timed images after 10 warmup images on a single synthetic RGB class "
+         "`synthetic_rgb`, 25 cold reloads for class-switch latency; metadata in `data/efficiency/latency_vram_metadata.json`).",
+         "Bank sizes in the `Benchmarked bank KiB` column reflect the single synthetic class fitted for timing (e.g., 5,298.0 KiB "
+         "FP32 and 495.2 KiB full-rank complement for SubspaceAD-G), not dataset-averaged class sizes (Real-IAD 30-class means: "
+         "5,857.2 KiB / 425.1 KiB; Dev-27 means: 5,842.2 KiB / 427.0 KiB in `subspacead_g_compression.md`).",
+         "For DINOv2-S/14 (D = 384), the full complement fits in 37.0 KiB — well below the 64 KiB cap (consistent with the 36.76 KiB "
+         "Dev-27 mean in `benchmark_100pct_results.md`), so the bank is full-rank rather than truncated to 64 KiB.",
+         "Backbone timing exhibits run-to-run clock/thermal drift on the shared T4 (60.42–64.70 ms for identical DINOv2-B/14 passes; "
+         "310.08–352.80 ms for identical DINOv2-G/14 passes), so differences in total p50 latency across rows sharing the same backbone "
+         "should not be attributed to compression. Only the scoring and class-switch times isolate codec overhead: DINOv2-B scoring drops "
+         "from 2.89 to 1.31 ms (switch 8.28 -> 4.34 ms), and SubspaceAD-G scoring drops from 5.17 to 1.61 ms at 256 KiB (2.69 ms at full rank)."],
     )
     return out
 

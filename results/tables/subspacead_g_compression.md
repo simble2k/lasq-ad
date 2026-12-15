@@ -78,18 +78,18 @@ Every arm shares the exact same DINOv2-G/14 forward pass and 256×256 full-frame
 | Comp-LDCT-GPTQ4 ★ @ 128 KiB vs SubspaceAD-G (FP32 ref) | -0.93 | [-1.25, -0.58] | 3/12/12 | 0.0075 | LOSS |
 | Comp-LDCT-GPTQ4 ★ @ 64 KiB vs SubspaceAD-G (FP32 ref) | -1.87 | [-2.40, -1.26] | 2/4/21 | 0.0075 | LOSS |
 | Comp-LDCT-GPTQ4 ★ @ full rank vs PCA-FP16 @ full rank | -0.02 | [-0.04, +0.01] | 1/26/0 | 1.0000 | EQUIV |
-| Comp-LDCT-GPTQ4 ★ @ 256 KiB vs PCA-LDCT-GPTQ4 @ 256 KiB | +0.68 | [+0.37, +1.02] | 13/8/6 | 1.0000 | WIN |
-| Comp-LDCT-GPTQ4 ★ @ 128 KiB vs PCA-LDCT-GPTQ4 @ 128 KiB | +0.99 | [+0.41, +1.61] | 15/6/6 | 1.0000 | WIN |
-| Comp-LDCT-GPTQ4 ★ @ 64 KiB vs PCA-LDCT-GPTQ4 @ 64 KiB | +2.39 | [+1.56, +3.33] | 16/5/6 | 1.0000 | WIN |
-| Comp-LDCT-GPTQ4 ★ @ 256 KiB vs Comp-LDCT-RTN4 @ 256 KiB | +0.42 | [+0.31, +0.53] | 10/16/1 | 0.1374 | WIN |
-| Comp-LDCT-GPTQ4 ★ @ 128 KiB vs Comp-LDCT-RTN4 @ 128 KiB | +0.77 | [+0.59, +0.97] | 13/9/5 | 0.1020 | WIN |
+| Comp-LDCT-GPTQ4 ★ @ 256 KiB vs PCA-LDCT-GPTQ4 @ 256 KiB | +0.68 | [+0.37, +1.02] | 13/8/6 | 1.0000 | INCONC |
+| Comp-LDCT-GPTQ4 ★ @ 128 KiB vs PCA-LDCT-GPTQ4 @ 128 KiB | +0.99 | [+0.41, +1.61] | 15/6/6 | 1.0000 | INCONC |
+| Comp-LDCT-GPTQ4 ★ @ 64 KiB vs PCA-LDCT-GPTQ4 @ 64 KiB | +2.39 | [+1.56, +3.33] | 16/5/6 | 1.0000 | INCONC |
+| Comp-LDCT-GPTQ4 ★ @ 256 KiB vs Comp-LDCT-RTN4 @ 256 KiB | +0.42 | [+0.31, +0.53] | 10/16/1 | 0.1374 | INCONC |
+| Comp-LDCT-GPTQ4 ★ @ 128 KiB vs Comp-LDCT-RTN4 @ 128 KiB | +0.77 | [+0.59, +0.97] | 13/9/5 | 0.1020 | INCONC |
 | Comp-LDCT-GPTQ4 ★ @ 64 KiB vs Comp-LDCT-RTN4 @ 64 KiB | +2.04 | [+1.72, +2.36] | 20/4/3 | 0.0075 | WIN |
 | Comp-LDCT-GPTQ4 ★ @ 256 KiB vs Comp-Oracle-FP32 @ 256 KiB | -0.02 | [-0.07, +0.03] | 1/24/2 | 1.0000 | EQUIV |
 | Comp-LDCT-GPTQ4 ★ @ 128 KiB vs Comp-Oracle-FP32 @ 128 KiB | +0.00 | [-0.07, +0.07] | 1/24/2 | 1.0000 | EQUIV |
 | Comp-LDCT-GPTQ4 ★ @ 64 KiB vs Comp-Oracle-FP32 @ 64 KiB | +0.03 | [-0.10, +0.14] | 2/23/2 | 1.0000 | EQUIV |
 
-- Paired image-cluster bootstrap (10,000 resamples) + class-level W/T/L and Holm-adjusted sign-flip p-values from `data/subspacead_g/subspacead_g_dev27_contrasts.csv`. EQUIV = entire 95% Boot CI inside [-0.50, +0.50] pp; otherwise WIN / LOSS = 95% Boot CI strictly above / below 0.
-- At 64 KiB on D = 1,536, Comp-LDCT-GPTQ4 ★ beats Comp-LDCT-RTN4 by +2.04 pp (WIN, 20/4/3) and PCA-LDCT-GPTQ4 by +2.39 pp (WIN, 16/5/6).
+- Paired image-cluster bootstrap (10,000 resamples) + class-level W/T/L and Holm-adjusted sign-flip p-values from `data/subspacead_g/subspacead_g_dev27_contrasts.csv`. Uses the exact same unified verdict rule as Section 2: EQUIV = entire 95% Boot CI inside [-0.50, +0.50] pp; otherwise WIN / LOSS require 95% Boot CI excluding 0 AND Holm p < 0.05 (contrasts whose Boot CI excludes 0 but have class-level Holm p >= 0.05 are reported conservatively as INCONC).
+- At 64 KiB on D = 1,536, Comp-LDCT-GPTQ4 ★ beats Comp-LDCT-RTN4 by +2.04 pp (WIN, Holm p = 0.0075, 20/4/3) and is +2.39 pp above PCA-LDCT-GPTQ4 (95% image-cluster Boot CI [+1.56, +3.33], class-level Holm p = 1.0000 -> INCONC, 16/5/6).
 
 ## Notes
 

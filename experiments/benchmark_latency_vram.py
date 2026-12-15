@@ -628,11 +628,11 @@ def main(argv: list[str] | None = None) -> int:
         train_imgs, test_imgs, device, warmup=args.warmup, n_switch_reps=args.switch_reps,
     ))
 
-    print("[2/5] DINOv2-S/14 (392+784): Comp-LDCT-GPTQ4 @ 64k ...", flush=True)
+    print("[2/5] DINOv2-S/14 (392+784): Comp-LDCT-GPTQ4 full rank (<= 64 KiB cap) ...", flush=True)
     rows.extend(benchmark_dinov2_two_scale_family(
         "s14",
         [
-            ("Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-S, 392+784)", "Comp-LDCT-GPTQ4", 64.0),
+            ("Comp-LDCT-GPTQ4 full rank, <= 64 KiB cap (DINOv2-S, 392+784)", "Comp-LDCT-GPTQ4", 64.0),
         ],
         train_imgs, test_imgs, device, warmup=args.warmup, n_switch_reps=args.switch_reps,
     ))
