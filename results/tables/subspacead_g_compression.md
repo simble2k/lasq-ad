@@ -10,9 +10,9 @@ Every arm shares the exact same DINOv2-G/14 forward pass and 256×256 full-frame
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SubspaceAD-G (FP32 ref) | 5,857.2 | 1.0× | 975 | 91.41 | +0.00 | 97.73 | 46.70 | 99.26 | 90.22 | 0.00 |
 | PCA-FP16 @ full rank | 2,928.9 | 2.0× | 975 | 91.41 | +0.00 | 97.73 | 46.70 | 99.26 | 90.22 | 25.51 |
-| Comp-FP16 @ full rank | 1,685.7 | 3.6× | 561 | 91.41 | +0.00 | 97.73 | 46.70 | 99.26 | 90.22 | 7.41 |
-| Comp-LDCT-GPTQ4 ★ @ full rank | 425.1 | 14.1× | 561 | 91.38 | -0.03 | 97.71 | 46.74 | 99.24 | 90.14 | 11.30 |
-| Comp-LDCT-GPTQ4 ★ @ 512 KiB | 425.1 | 14.1× | 561 | 91.38 | -0.03 | 97.71 | 46.74 | 99.24 | 90.14 | 10.90 |
+| Comp-FP16 @ full rank | 1,685.7 | 3.5× | 561 | 91.41 | +0.00 | 97.73 | 46.70 | 99.26 | 90.22 | 7.41 |
+| Comp-LDCT-GPTQ4 ★ @ full rank | 425.1 | 13.8× | 561 | 91.38 | -0.03 | 97.71 | 46.74 | 99.24 | 90.14 | 11.30 |
+| Comp-LDCT-GPTQ4 ★ @ 512 KiB | 425.1 | 13.8× | 561 | 91.38 | -0.03 | 97.71 | 46.74 | 99.24 | 90.14 | 10.90 |
 | Comp-LDCT-GPTQ4 ★ @ 256 KiB | 255.3 | 22.9× | 335 | 91.27 | -0.14 | 97.69 | 45.03 | 99.24 | 90.13 | 5.75 |
 | Comp-LDCT-GPTQ4 ★ @ 128 KiB | 127.5 | 45.9× | 165 | 90.91 | -0.50 | 97.58 | 43.03 | 99.22 | 89.87 | 5.39 |
 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | 63.6 | 92.2× | 80 | 90.15 | -1.26 | 97.34 | 40.82 | 99.15 | 89.20 | 15.80 |
@@ -21,8 +21,9 @@ Every arm shares the exact same DINOv2-G/14 forward pass and 256×256 full-frame
 | PCA-LDCT-GPTQ4 @ 256 KiB | 255.3 | 22.9× | 335 | 90.57 | -0.84 | 97.36 | 46.70 | 99.05 | 88.59 | 5.39 |
 | Comp-Oracle-FP32 @ 256 KiB | 2,016.0 | 2.9× | 335 | 91.30 | -0.11 | 97.71 | 44.92 | 99.26 | 90.22 | 0.00 |
 
-- Uncompressed parity check on all 30 Real-IAD classes: `SubspaceAD-G (FP32 ref)` = 91.41 AUPRO@5 vs 91.38 in `sota_lowmem_comparison.md` (Δ = +0.03 pp).
-- At full complement rank (425.1 KiB, 14.1× smaller than FP32), Comp-LDCT-GPTQ4 ★ reaches 91.38 AUPRO@5 (-0.03 pp, EQUIV). At 256 KiB (22.9× smaller), it reaches 91.27 (-0.14 pp, EQUIV within ±0.50 pp and EQUIV to the same-column FP32 Oracle at 91.30). Even at 64 KiB (92.2× smaller), it scores 90.15 AUPRO@5 — outperforming every non-giant baseline on Real-IAD.
+- Uncompressed parity check on all 30 Real-IAD classes: `SubspaceAD-G (FP32 ref)` = 91.41 AUPRO@5 vs 91.38 in `sota_lowmem_comparison.md` (Δ = +0.03 pp; max per-class |Δ| = 0.28 pp). `Comp. vs FP32` is the total-storage ratio mean(FP32 KiB) / mean(Raw KiB).
+- At full complement rank (425.1 KiB, 13.8× smaller total bank storage than FP32), Comp-LDCT-GPTQ4 ★ reaches 91.38 AUPRO@5 (-0.03 pp, EQUIV). At 256 KiB (22.9× smaller), it reaches 91.27 (-0.14 pp, EQUIV within ±0.50 pp and EQUIV to the same-column FP32 Oracle at 91.30). Even at 64 KiB (92.2× smaller), its mean AUPRO@5 (90.15) exceeds every non-giant method on Real-IAD.
+- Note: `Load ms` for the first quantized arm (64 KiB, 15.80 ms) includes one-time CUDA/QR kernel warmup; controlled cold-reload switching latencies are reported in `latency_vram_same_gpu.md`.
 
 ## 2. Real-IAD (30/30 classes): Statistical contrasts (AUPRO@5, class-level bootstrap + Wilcoxon + Holm)
 
@@ -46,15 +47,15 @@ Every arm shares the exact same DINOv2-G/14 forward pass and 256×256 full-frame
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SubspaceAD-G (FP32 ref) | 5,842.2 | 1.0× | 973 | 83.85 | 87.28 | 85.57 | +0.00 | 57.12 | 98.69 | 0.00 |
 | PCA-FP16 @ full rank | 2,921.4 | 2.0× | 973 | 83.85 | 87.28 | 85.57 | +0.00 | 57.12 | 98.69 | 14.22 |
-| Comp-FP16 @ full rank | 1,693.2 | 3.6× | 563 | 83.85 | 87.28 | 85.57 | +0.00 | 57.12 | 98.69 | 7.87 |
-| Comp-LDCT-GPTQ4 ★ @ full rank | 427.0 | 14.1× | 563 | 83.84 | 87.26 | 85.55 | -0.02 | 57.05 | 98.68 | 12.52 |
-| Comp-LDCT-GPTQ4 ★ @ 512 KiB | 425.4 | 14.1× | 561 | 83.84 | 87.26 | 85.55 | -0.02 | 57.05 | 98.68 | 11.43 |
+| Comp-FP16 @ full rank | 1,693.2 | 3.5× | 563 | 83.85 | 87.28 | 85.57 | +0.00 | 57.12 | 98.69 | 7.87 |
+| Comp-LDCT-GPTQ4 ★ @ full rank | 427.0 | 13.7× | 563 | 83.84 | 87.26 | 85.55 | -0.02 | 57.05 | 98.68 | 12.52 |
+| Comp-LDCT-GPTQ4 ★ @ 512 KiB | 425.4 | 13.7× | 561 | 83.84 | 87.26 | 85.55 | -0.02 | 57.05 | 98.68 | 11.43 |
 | Comp-LDCT-GPTQ4 ★ @ 256 KiB | 255.3 | 22.9× | 335 | 83.83 | 87.02 | 85.43 | -0.14 | 56.90 | 98.71 | 5.59 |
 | Comp-LDCT-GPTQ4 ★ @ 128 KiB | 127.5 | 45.8× | 165 | 83.27 | 86.00 | 84.63 | -0.93 | 55.79 | 98.54 | 5.66 |
 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | 63.6 | 91.9× | 80 | 82.55 | 84.84 | 83.70 | -1.87 | 54.38 | 98.46 | 5.57 |
-| Comp-INT8 @ full rank | 849.4 | 7.1× | 563 | 83.85 | 87.28 | 85.57 | +0.00 | 57.12 | 98.69 | 6.46 |
+| Comp-INT8 @ full rank | 849.4 | 6.9× | 563 | 83.85 | 87.28 | 85.57 | +0.00 | 57.12 | 98.69 | 6.46 |
 | Comp-INT8 @ 256 KiB | 255.7 | 22.8× | 168 | 83.24 | 86.06 | 84.65 | -0.92 | 55.81 | 98.60 | 2.29 |
-| Comp-LDCT-RTN4 @ full rank | 427.0 | 14.1× | 563 | 83.72 | 86.98 | 85.35 | -0.22 | 56.84 | 98.75 | 7.09 |
+| Comp-LDCT-RTN4 @ full rank | 427.0 | 13.7× | 563 | 83.72 | 86.98 | 85.35 | -0.22 | 56.84 | 98.75 | 7.09 |
 | Comp-LDCT-RTN4 @ 256 KiB | 255.3 | 22.9× | 335 | 83.64 | 86.37 | 85.01 | -0.56 | 56.59 | 98.78 | 4.89 |
 | Comp-LDCT-RTN4 @ 128 KiB | 127.5 | 45.8× | 165 | 82.93 | 84.80 | 83.87 | -1.70 | 55.37 | 98.62 | 3.41 |
 | Comp-LDCT-RTN4 @ 64 KiB | 63.6 | 91.9× | 80 | 81.51 | 81.80 | 81.66 | -3.91 | 53.17 | 98.19 | 2.72 |
@@ -65,8 +66,8 @@ Every arm shares the exact same DINOv2-G/14 forward pass and 256×256 full-frame
 | Comp-Oracle-FP32 @ 128 KiB | 996.0 | 5.9× | 165 | 83.19 | 86.07 | 84.63 | -0.93 | 55.86 | 98.59 | 0.00 |
 | Comp-Oracle-FP32 @ 64 KiB | 486.0 | 12.0× | 80 | 82.39 | 84.95 | 83.67 | -1.89 | 54.50 | 98.52 | 0.00 |
 
-- Equal-dataset Dev-27 macro = 0.5 × MVTec AD + 0.5 × VisA (27/27 classes on Tesla T4).
-- Comp-LDCT-GPTQ4 ★ matches uncompressed SubspaceAD-G at full rank (85.55 vs 85.57, 14.1× smaller) and 256 KiB (85.43, 22.9× smaller), and remains EQUIV to the unquantized FP32 same-column Oracle at every budget down to 64 KiB (83.70 vs 83.67, 91.9× smaller).
+- Equal-dataset Dev-27 macro = 0.5 × MVTec AD + 0.5 × VisA (27/27 classes on Tesla T4). Uncompressed parity vs `sota_lowmem_comparison.md`: MVTec AD 83.85 vs 83.79 (Δ = +0.06 pp), VisA 87.28 vs 87.18 (Δ = +0.10 pp). `Comp. vs FP32` is the total-storage ratio mean(FP32 KiB) / mean(Raw KiB).
+- Comp-LDCT-GPTQ4 ★ matches uncompressed SubspaceAD-G at full rank (85.55 vs 85.57, 13.7× smaller) and 256 KiB (85.43, 22.9× smaller), and remains EQUIV to the unquantized FP32 same-column Oracle at every budget down to 64 KiB (83.70 vs 83.67, 91.9× smaller).
 
 ## 4. Dev-27 (27 classes): Paired image-cluster bootstrap contrasts (AUPRO@5)
 

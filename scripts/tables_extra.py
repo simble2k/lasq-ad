@@ -1458,13 +1458,14 @@ def subspacead_g_compression(w, h) -> dict:
     ri_cls = sorted(ri_by["SubspaceAD-G-FP32"])
     assert len(ri_cls) == 30, len(ri_cls)
     ri_fp32 = h.mean(h.fnum(ri_by["SubspaceAD-G-FP32"][c]["aupro5"]) for c in ri_cls)
+    ri_fp32_kib = h.mean(h.fnum(ri_by["SubspaceAD-G-FP32"][c]["raw_kib"]) for c in ri_cls)
     ri_arms = [a for a in SUBSPACEAD_G_ARM_ORDER if a in ri_by]
     ri_body = []
     for a in ri_arms:
         rs = [ri_by[a][c] for c in ri_cls]
         au5 = h.mean(h.fnum(x["aupro5"]) for x in rs)
         kib = h.mean(h.fnum(x["raw_kib"]) for x in rs)
-        comp = h.mean(h.fnum(x["compression_vs_fp32"]) for x in rs)
+        comp = ri_fp32_kib / kib
         cols_m = h.mean(h.fnum(x["m_cols"]) for x in rs)
         au30 = h.mean(h.fnum(x["aupro30"]) for x in rs)
         pap = h.mean(h.fnum(x["pixel_ap"]) for x in rs)
@@ -1509,6 +1510,7 @@ def subspacead_g_compression(w, h) -> dict:
         d27_by[r["method_id"]].append(r)
     assert all(len(rs) == 27 for rs in d27_by.values())
     d27_fp32 = h.eq_macro(d27_by["SubspaceAD-G-FP32"], "aupro5")
+    d27_fp32_kib = h.eq_macro(d27_by["SubspaceAD-G-FP32"], "raw_kib")
     d27_arms = [a for a in SUBSPACEAD_G_ARM_ORDER if a in d27_by]
     d27_body = []
     for a in d27_arms:
@@ -1517,7 +1519,7 @@ def subspacead_g_compression(w, h) -> dict:
         vi = h.mean(h.fnum(x["aupro5"]) for x in rs if x["dataset"] == "visa")
         au5 = 0.5 * (mv + vi)
         kib = h.eq_macro(rs, "raw_kib")
-        comp = h.eq_macro(rs, "compression_vs_fp32")
+        comp = d27_fp32_kib / kib
         cols_m = h.eq_macro(rs, "m_cols")
         au30 = h.eq_macro(rs, "aupro30")
         pap = h.eq_macro(rs, "pixel_ap")
@@ -1571,10 +1573,13 @@ def subspacead_g_compression(w, h) -> dict:
              "Pixel AP", "Pixel AUROC", "I-AUROC", "Load ms"],
             ri_body,
             [f"Uncompressed parity check on all 30 Real-IAD classes: `SubspaceAD-G (FP32 ref)` = {ri_fp32:.2f} AUPRO@5 vs 91.38 in "
-             "`sota_lowmem_comparison.md` (Δ = +0.03 pp).",
-             "At full complement rank (425.1 KiB, 14.1× smaller than FP32), Comp-LDCT-GPTQ4 ★ reaches 91.38 AUPRO@5 (-0.03 pp, EQUIV). "
-             "At 256 KiB (22.9× smaller), it reaches 91.27 (-0.14 pp, EQUIV within ±0.50 pp and EQUIV to the same-column FP32 Oracle at 91.30). "
-             "Even at 64 KiB (92.2× smaller), it scores 90.15 AUPRO@5 — outperforming every non-giant baseline on Real-IAD."],
+             "`sota_lowmem_comparison.md` (Δ = +0.03 pp; max per-class |Δ| = 0.28 pp). `Comp. vs FP32` is the total-storage ratio "
+             "mean(FP32 KiB) / mean(Raw KiB).",
+             "At full complement rank (425.1 KiB, 13.8× smaller total bank storage than FP32), Comp-LDCT-GPTQ4 ★ reaches 91.38 AUPRO@5 "
+             "(-0.03 pp, EQUIV). At 256 KiB (22.9× smaller), it reaches 91.27 (-0.14 pp, EQUIV within ±0.50 pp and EQUIV to the "
+             "same-column FP32 Oracle at 91.30). Even at 64 KiB (92.2× smaller), its mean AUPRO@5 (90.15) exceeds every non-giant method on Real-IAD.",
+             "Note: `Load ms` for the first quantized arm (64 KiB, 15.80 ms) includes one-time CUDA/QR kernel warmup; controlled "
+             "cold-reload switching latencies are reported in `latency_vram_same_gpu.md`."],
         ),
         (
             "2. Real-IAD (30/30 classes): Statistical contrasts (AUPRO@5, class-level bootstrap + Wilcoxon + Holm)",
@@ -1589,8 +1594,10 @@ def subspacead_g_compression(w, h) -> dict:
             ["Method", "Raw KiB", "Comp. vs FP32", "Cols", "MVTec AUPRO@5", "VisA AUPRO@5", "Dev-27 Macro",
              "Δ vs FP32 (pp)", "Pixel AP", "I-AUROC", "Load ms"],
             d27_body,
-            ["Equal-dataset Dev-27 macro = 0.5 × MVTec AD + 0.5 × VisA (27/27 classes on Tesla T4).",
-             "Comp-LDCT-GPTQ4 ★ matches uncompressed SubspaceAD-G at full rank (85.55 vs 85.57, 14.1× smaller) and 256 KiB (85.43, 22.9× smaller), "
+            ["Equal-dataset Dev-27 macro = 0.5 × MVTec AD + 0.5 × VisA (27/27 classes on Tesla T4). Uncompressed parity vs "
+             "`sota_lowmem_comparison.md`: MVTec AD 83.85 vs 83.79 (Δ = +0.06 pp), VisA 87.28 vs 87.18 (Δ = +0.10 pp). "
+             "`Comp. vs FP32` is the total-storage ratio mean(FP32 KiB) / mean(Raw KiB).",
+             "Comp-LDCT-GPTQ4 ★ matches uncompressed SubspaceAD-G at full rank (85.55 vs 85.57, 13.7× smaller) and 256 KiB (85.43, 22.9× smaller), "
              "and remains EQUIV to the unquantized FP32 same-column Oracle at every budget down to 64 KiB (83.70 vs 83.67, 91.9× smaller)."],
         ),
         (
@@ -1870,8 +1877,9 @@ def sota_lowmem(w, h) -> dict:
                      sf_body,
                      [f"Classes: {', '.join(sf_cls)}. Identical two-scale DINOv2-B/14 (392+784, blocks 5-8) features on Tesla T4; "
                       "ours parity against `sota_lowmem_per_class.csv` is within 0.0002 pp across all 8 classes.",
-                      "Comp-LDCT-GPTQ4 ★ @ 64 KiB beats PCA-LDCT-GPTQ4 (+2.59 pp) and Coreset-PQ16-1NN (+36.14 pp) and edges "
-                      "RP-PCA-Tight-FP16 (+0.34 pp AUPRO@5, +1.38 pp I-AUROC), staying within 1.09 pp of uncompressed PCA-FP16 (1,675.7 KiB)."]))
+                      "Comp-LDCT-GPTQ4 ★ @ 64 KiB beats Coreset-PQ16-1NN (+36.14 pp, WIN), leads PCA-LDCT-GPTQ4 by +2.59 pp "
+                      "(95% CI [+0.43, +5.35], Holm p = 0.1562 -> INCONC on N = 8 classes) and RP-PCA-Tight-FP16 by +0.34 pp AUPRO@5 / "
+                      "+1.38 pp I-AUROC (INCONC), while staying within 1.09 pp of uncompressed PCA-FP16 (1,675.7 KiB)."]))
 
     # Real-IAD 8-class subset: 3-seed stability of stochastic baselines (seeds 0, 1, 2)
     import numpy as np  # noqa: PLC0415

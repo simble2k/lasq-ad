@@ -246,7 +246,7 @@ Real-IAD has now been evaluated, so it can no longer serve as a blind test set f
 | Coreset-PQ16-1NN | 64.0 | 53.39 | 78.33 | 11.84 | 65.09 | +36.14 | [+21.19, +53.10] | 0.0312 | WIN |
 
 - Classes: button_battery, mint, pcb, plastic_plug, tape, terminalblock, usb_adaptor, wooden_beads. Identical two-scale DINOv2-B/14 (392+784, blocks 5-8) features on Tesla T4; ours parity against `sota_lowmem_per_class.csv` is within 0.0002 pp across all 8 classes.
-- Comp-LDCT-GPTQ4 ★ @ 64 KiB beats PCA-LDCT-GPTQ4 (+2.59 pp) and Coreset-PQ16-1NN (+36.14 pp) and edges RP-PCA-Tight-FP16 (+0.34 pp AUPRO@5, +1.38 pp I-AUROC), staying within 1.09 pp of uncompressed PCA-FP16 (1,675.7 KiB).
+- Comp-LDCT-GPTQ4 ★ @ 64 KiB beats Coreset-PQ16-1NN (+36.14 pp, WIN), leads PCA-LDCT-GPTQ4 by +2.59 pp (95% CI [+0.43, +5.35], Holm p = 0.1562 -> INCONC on N = 8 classes) and RP-PCA-Tight-FP16 by +0.34 pp AUPRO@5 / +1.38 pp I-AUROC (INCONC), while staying within 1.09 pp of uncompressed PCA-FP16 (1,675.7 KiB).
 
 ## Real-IAD 8-class subset: 3-seed stability of stochastic baselines (seeds 0, 1, 2)
 
