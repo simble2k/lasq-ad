@@ -52,7 +52,7 @@ All numbers are recomputed from `data/` by `scripts/build_results.py` and checke
 | [`results/tables/`](results/tables/README.md) | Presentation tables (Markdown + CSV) with the new names; [`ablations.md`](results/tables/ablations.md) indexes the ablations |
 | [`results/figures/`](results/figures/) | Slide-ready figures (PNG + SVG) |
 | [`results/per_class/`](results/per_class/) | Per-class numbers behind every table, with the new names and the original label |
-| [`data/`](data/README.md) | 98 original result files: 83 byte-identical to the original repository (SHA-256 checked against its manifests), 7 Stage 9 files from the team Drive, and 8 files from the 100%-train full-frame track (2 Drive extra-ablation CSVs + 6 Kaggle 86-arm ablation/bootstrap/metadata files; `data/MANIFEST.csv`) |
+| [`data/`](data/README.md) | 101 result files: 83 byte-identical to the original repository (SHA-256 checked against its manifests), 7 Stage 9 files from the team Drive, 8 files from the 100%-train full-frame track (2 Drive extra-ablation CSVs + 6 Kaggle 86-arm ablation/bootstrap/metadata files), and 3 exported low-memory SOTA benchmark files (`data/sota_lowmem/`; all hashes in `data/MANIFEST.csv`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |
 | [`examples/demo_synthetic.py`](examples/demo_synthetic.py) | 10-second CPU demo: compress a synthetic bank with every codec |
 | [`scripts/`](scripts/) | `build_results.py` (tables + figures), `make_naming_doc.py`, `verify.py` |
@@ -93,6 +93,6 @@ SC203 Research Team (APCS, VNU-HCM):
 - **Truong Quang Bao Duong** (GitHub `baoduong2342007`) — method, Stage 0–9 experiments and the original code.
 - `simble2k` — companion baseline replication (RTX 5050) and this presentation repository.
 - `tqhuy0602` (Trần Quốc Huy) — repository review and verification.
-- `MikaelVo639` — team member (multi-backbone track, not included here).
+- `MikaelVo639` — low-memory SOTA comparison (Real-IAD, MVTec AD, VisA) and multi-backbone track.
 
 This repository is a curated, renamed extract of [`baoduong2342007/sc203-subspace-compression`](https://github.com/baoduong2342007/sc203-subspace-compression) at commit `83e9a29`. The code in `sc203/` is copied from it function by function; `tests/test_parity.py` and `tests/test_metrics.py` check byte-identical banks and identical metrics against the original implementation. See [docs/PROVENANCE.md](docs/PROVENANCE.md).

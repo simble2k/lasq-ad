@@ -1,15 +1,15 @@
 # Comparison with low-memory anomaly detection methods (Real-IAD, MVTec AD, VisA)
 
-Same images, splits, scoring (256×256, full frame) and harness for every method; one model per class; seed 0. Real-IAD uses all 5 views (36,465 train / 114,585 test images). The method list and the primary test (AUPRO@5 against every competitor that finished all 30 Real-IAD classes) were frozen on 2026-12-12, before any Real-IAD result. Per-class numbers: `data/sota_lowmem/sota_lowmem_per_class.csv`; provenance: [docs/PROVENANCE.md](../../docs/PROVENANCE.md).
+Same images, splits, scoring (256×256, full frame) and harness for every method; one model per class; seed 0. Real-IAD uses all 5 views (36,465 train / 114,585 test images). The method list and the primary test (AUPRO@5 against every competitor that completed all 30 Real-IAD classes) were frozen on 2026-12-12, before any Real-IAD results were observed. Per-class numbers: `data/sota_lowmem/sota_lowmem_per_class.csv`; provenance: [docs/PROVENANCE.md](../../docs/PROVENANCE.md).
 
-Real-IAD has now been seen, so it can no longer serve as a blind test for later changes.
+Real-IAD has now been evaluated, so it can no longer serve as a blind test set for subsequent changes.
 
 ## Real-IAD, 30 classes (main test)
 
 | Method | AUPRO@5 | AUPRO@30 | Pixel AP | Pixel AUROC | I-AUROC | shared network MiB | per class KiB | total for 30 classes MiB |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SubspaceAD-G | 91.38 | 97.71 | 46.31 | 99.24 | 90.21 | 1573.2 | 5,857.2 | 1744.7 |
-| Comp-INT8 (second arm) | 90.03 | 97.34 | 43.06 | 99.12 | 87.94 | 124.6 | 252.6 | 132.0 |
+| Comp-INT8 (256 KiB variant) | 90.03 | 97.34 | 43.06 | 99.12 | 87.94 | 124.6 | 252.6 | 132.0 |
 | Comp-LDCT-GPTQ4 ★ | 89.16 | 97.11 | 40.28 | 99.06 | 87.59 | 124.6 | 64.0 | 126.5 |
 | LocalSubspaceAD-B (re-implemented) | 87.09 | 96.70 | 37.30 | 99.24 | 89.57 | 124.6 | 76,524.4 | 2366.5 |
 | AnomalyDINO-S | 81.81 | 93.59 | 33.58 | 98.61 | 89.80 | 84.1 | 1,867,012.3 | 54781.8 |
@@ -20,7 +20,7 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | PatchCore-Lite (paper formula) | 35.05 | 56.90 | 12.94 | 87.36 | 66.20 | 0.9 | 238.1 | 7.9 |
 | PaDiM-Lite | 19.34 | 52.99 | 2.00 | 86.24 | 63.85 | 2.1 | 85.8 | 4.6 |
 
-- Ranked by AUPRO@5. Methods that ran on only 10 Real-IAD classes are in the subset table below.
+- Ranked by AUPRO@5. Methods evaluated on only 10 Real-IAD classes are reported in the subset table below.
 
 ## Real-IAD, 30 classes (main test): Comp-LDCT-GPTQ4 ★ minus each method, AUPRO@5 (pre-registered primary test)
 
@@ -36,7 +36,7 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | PatchCore-Lite (paper formula) | +54.11 | [+48.80, +59.02] | 30/30 | < 0.0001 | WIN |
 | PaDiM-Lite | +69.81 | [+65.16, +74.21] | 30/30 | < 0.0001 | WIN |
 
-- Classes are the independent unit: 10,000 bootstrap resamples over classes, Wilcoxon signed-rank on the class differences, Holm over the methods in this table. WIN / LOSS need the CI to exclude 0 and p (Holm) < 0.05; EQUIV = CI inside ±0.50 pp.
+- Classes are treated as the independent unit: 10,000 bootstrap resamples over classes, two-sided Wilcoxon signed-rank test on per-class differences, and Holm correction across the methods in this table. WIN / LOSS require the 95% CI to exclude 0 and Holm-adjusted p < 0.05; EQUIV requires the 95% CI to lie within ±0.50 pp.
 
 ## Real-IAD, 30 classes (main test): Comp-LDCT-GPTQ4 ★ minus each method, I-AUROC
 
@@ -52,9 +52,9 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | PatchCore-Lite (paper formula) | +21.39 | [+18.47, +24.37] | 30/30 | < 0.0001 | WIN |
 | PaDiM-Lite | +23.74 | [+21.43, +25.97] | 30/30 | < 0.0001 | WIN |
 
-- Classes are the independent unit: 10,000 bootstrap resamples over classes, Wilcoxon signed-rank on the class differences, Holm over the methods in this table. WIN / LOSS need the CI to exclude 0 and p (Holm) < 0.05; EQUIV = CI inside ±0.50 pp.
+- Classes are treated as the independent unit: 10,000 bootstrap resamples over classes, two-sided Wilcoxon signed-rank test on per-class differences, and Holm correction across the methods in this table. WIN / LOSS require the 95% CI to exclude 0 and Holm-adjusted p < 0.05; EQUIV requires the 95% CI to lie within ±0.50 pp.
 
-## Real-IAD subset: the 10 classes where ProCon, RAD and ADiT were also run
+## Real-IAD subset: the 10 classes where ProCon, RAD and ADiT were also evaluated
 
 | Method | AUPRO@5 | AUPRO@30 | Pixel AP | I-AUROC |
 | :--- | ---: | ---: | ---: | ---: |
@@ -65,23 +65,23 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | RAD | 84.92 | 96.18 | 39.33 | 92.46 |
 | ProCon | 83.52 | 95.21 | 44.41 | 93.18 |
 
-- Classes: end_cap, eraser, fire_hood, phone_battery, porcelain_doll, rolled_strip_base, sim_card_set, toothbrush, vcpill, zipper. Optional runs of one team member; not averaged with the 30-class table and not tested. † ADiT starts from weights trained on labelled defects.
+- Classes: end_cap, eraser, fire_hood, phone_battery, porcelain_doll, rolled_strip_base, sim_card_set, toothbrush, vcpill, zipper. Partial 10-class subset (additional baselines not run on all 30 classes); not averaged with the 30-class table and excluded from statistical testing. † ADiT starts from weights trained on labelled defects.
 
-## Total memory: from how many product types is Comp-LDCT-GPTQ4 ★ smaller?
+## Total memory break-even: smallest number of product types (N) where Comp-LDCT-GPTQ4 ★ is smaller
 
 | Method | shared network MiB | per class KiB | smallest N |
 | :--- | ---: | ---: | ---: |
-| AnomalyDINO-S | 84.1 | 1,867,012.3 | every N |
-| LocalSubspaceAD-B (re-implemented) | 124.6 | 76,524.4 | every N |
+| AnomalyDINO-S | 84.1 | 1,867,012.3 | 1 (all N ≥ 1) |
+| LocalSubspaceAD-B (re-implemented) | 124.6 | 76,524.4 | 1 (all N ≥ 1) |
 | PaDiM-Edge | 2.1 | 2,443.9 | 53 |
-| PaDiM-Lite | 2.1 | 85.8 | 5757 |
-| PatchCore WRN50 1% | 95.0 | 74,682.5 | every N |
+| PaDiM-Lite | 2.1 | 85.8 | 5,757 |
+| PatchCore WRN50 1% | 95.0 | 74,682.5 | 1 (all N ≥ 1) |
 | PatchCore-Edge | 0.9 | 6,250.6 | 21 |
 | PatchCore-Lite (paper formula) | 0.9 | 238.1 | 727 |
 | STFPM-MobileNetV2 | 0.9 | 972.0 | 140 |
-| SubspaceAD-G | 1573.2 | 5,857.2 | every N |
+| SubspaceAD-G | 1573.2 | 5,857.2 | 1 (all N ≥ 1) |
 
-- Total = shared network + N × per-class state. Comp-LDCT-GPTQ4 ★ needs a 124.6 MiB shared backbone (DINOv2-B/14) and 64.0 KiB per class.
+- Total = shared network + N × per-class state. Comp-LDCT-GPTQ4 ★ uses a 124.6 MiB shared backbone (DINOv2-B/14) and 64.0 KiB per class.
 
 ## MVTec AD, 15 classes (development set, not blind)
 
@@ -93,7 +93,7 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | ADiT-S † | 83.89 | 96.04 | 72.92 | 98.55 | 98.90 | 11.9 | 557,550.5 | 8179.2 |
 | SubspaceAD-G | 83.79 | 95.64 | 63.93 | 98.18 | 99.19 | 1573.2 | 5,926.4 | 1660.0 |
 | LocalSubspaceAD-B (re-implemented) | 83.69 | 96.68 | 65.29 | 98.64 | 99.40 | 124.6 | 85,454.9 | 1376.4 |
-| Comp-INT8 (second arm) | 83.48 | 95.33 | 63.77 | 98.13 | 98.39 | 124.6 | 250.1 | 128.2 |
+| Comp-INT8 (256 KiB variant) | 83.48 | 95.33 | 63.77 | 98.13 | 98.39 | 124.6 | 250.1 | 128.2 |
 | Comp-LDCT-GPTQ4 ★ | 83.36 | 95.32 | 64.47 | 98.18 | 98.35 | 124.6 | 64.0 | 125.5 |
 | AnomalyDINO-S | 76.05 | 93.29 | 59.74 | 97.64 | 99.12 | 84.1 | 371,613.9 | 5527.7 |
 | STFPM-MobileNetV2 | 71.28 | 91.49 | 56.21 | 96.59 | 92.38 | 0.9 | 972.0 | 15.2 |
@@ -125,7 +125,7 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | PatchCore-Lite (paper formula) | +30.76 | [+20.71, +40.07] | 14/15 | 0.0022 | WIN |
 | PaDiM-Lite | +35.85 | [+26.97, +44.67] | 15/15 | 0.0009 | WIN |
 
-- Classes are the independent unit: 10,000 bootstrap resamples over classes, Wilcoxon signed-rank on the class differences, Holm over the methods in this table. WIN / LOSS need the CI to exclude 0 and p (Holm) < 0.05; EQUIV = CI inside ±0.50 pp.
+- Classes are treated as the independent unit: 10,000 bootstrap resamples over classes, two-sided Wilcoxon signed-rank test on per-class differences, and Holm correction across the methods in this table. WIN / LOSS require the 95% CI to exclude 0 and Holm-adjusted p < 0.05; EQUIV requires the 95% CI to lie within ±0.50 pp.
 
 ## MVTec AD, 15 classes (development set, not blind): Comp-LDCT-GPTQ4 ★ minus each method, I-AUROC
 
@@ -146,7 +146,7 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | PatchCore-Lite (released code) | +10.39 | [+5.71, +15.43] | 14/15 | 0.0026 | WIN |
 | PaDiM-Lite | +14.17 | [+7.31, +22.20] | 13/15 | 0.0159 | WIN |
 
-- Classes are the independent unit: 10,000 bootstrap resamples over classes, Wilcoxon signed-rank on the class differences, Holm over the methods in this table. WIN / LOSS need the CI to exclude 0 and p (Holm) < 0.05; EQUIV = CI inside ±0.50 pp.
+- Classes are treated as the independent unit: 10,000 bootstrap resamples over classes, two-sided Wilcoxon signed-rank test on per-class differences, and Holm correction across the methods in this table. WIN / LOSS require the 95% CI to exclude 0 and Holm-adjusted p < 0.05; EQUIV requires the 95% CI to lie within ±0.50 pp.
 
 ## VisA, 12 classes (development set, not blind)
 
@@ -154,7 +154,7 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SubspaceAD-G | 87.18 | 96.99 | 49.73 | 99.11 | 98.21 | 1573.2 | 5,758.0 | 1640.6 |
 | LocalSubspaceAD-B (re-implemented) | 87.00 | 97.23 | 45.89 | 99.19 | 97.99 | 124.6 | 89,770.1 | 1176.6 |
-| Comp-INT8 (second arm) | 86.48 | 96.86 | 45.93 | 98.98 | 96.38 | 124.6 | 254.8 | 127.6 |
+| Comp-INT8 (256 KiB variant) | 86.48 | 96.86 | 45.93 | 98.98 | 96.38 | 124.6 | 254.8 | 127.6 |
 | Comp-LDCT-GPTQ4 ★ | 85.43 | 96.57 | 45.92 | 98.95 | 96.28 | 124.6 | 64.0 | 125.3 |
 | ADiT-B † | 80.99 | 94.50 | 53.19 | 99.16 | 95.65 | 21.0 | 2,217,245.2 | 26004.3 |
 | ADiT-S † | 80.83 | 94.86 | 51.57 | 99.16 | 95.78 | 11.9 | 1,662,933.9 | 19499.4 |
@@ -190,7 +190,7 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | PaDiM-Edge | +47.73 | [+37.78, +57.90] | 12/12 | 0.0068 | WIN |
 | PaDiM-Lite | +62.04 | [+51.62, +71.87] | 12/12 | 0.0068 | WIN |
 
-- Classes are the independent unit: 10,000 bootstrap resamples over classes, Wilcoxon signed-rank on the class differences, Holm over the methods in this table. WIN / LOSS need the CI to exclude 0 and p (Holm) < 0.05; EQUIV = CI inside ±0.50 pp.
+- Classes are treated as the independent unit: 10,000 bootstrap resamples over classes, two-sided Wilcoxon signed-rank test on per-class differences, and Holm correction across the methods in this table. WIN / LOSS require the 95% CI to exclude 0 and Holm-adjusted p < 0.05; EQUIV requires the 95% CI to lie within ±0.50 pp.
 
 ## VisA, 12 classes (development set, not blind): Comp-LDCT-GPTQ4 ★ minus each method, I-AUROC
 
@@ -211,33 +211,33 @@ Real-IAD has now been seen, so it can no longer serve as a blind test for later 
 | PatchCore-Lite (released code) | +18.55 | [+14.26, +23.30] | 12/12 | 0.0068 | WIN |
 | PaDiM-Lite | +21.84 | [+16.00, +27.73] | 12/12 | 0.0068 | WIN |
 
-- Classes are the independent unit: 10,000 bootstrap resamples over classes, Wilcoxon signed-rank on the class differences, Holm over the methods in this table. WIN / LOSS need the CI to exclude 0 and p (Holm) < 0.05; EQUIV = CI inside ±0.50 pp.
+- Classes are treated as the independent unit: 10,000 bootstrap resamples over classes, two-sided Wilcoxon signed-rank test on per-class differences, and Holm correction across the methods in this table. WIN / LOSS require the 95% CI to exclude 0 and Holm-adjusted p < 0.05; EQUIV requires the 95% CI to lie within ±0.50 pp.
 
 ## Ablation of the 64 KiB INT4 bank (MVTec AD + VisA, 27 classes, plain class mean)
 
 | Configuration | what it tests | KiB | AUPRO@5 | difference (pp) | 95% bootstrap CI | p (Wilcoxon, Holm) | I-AUROC |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `main_s2_64k` | reference | 64.0 | 84.28 | reference |  |  | 97.43 |
-| `no_gptq` | A: plain rounding instead of GPTQ | 64.0 | 83.62 | -0.66 | [-1.21, -0.19] | 0.1196 | 97.43 |
-| `no_rotation` | B: no DCT rotation, GPTQ kept | 64.0 | 83.35 | -0.93 | [-1.84, -0.16] | 0.1229 | 96.90 |
-| `no_rotation_no_gptq` | A+B: raw INT4 | 64.0 | 78.28 | -6.00 | [-8.94, -3.35] | 0.0004 | 95.90 |
-| `side_top` | C: always store the top subspace | 64.0 | 81.90 | -2.38 | [-4.16, -0.68] | 0.0480 | 95.42 |
-| `side_minor` | C: always store the minor subspace | 64.0 | 84.28 | +0.00 | [+0.00, +0.00] | 1.0000 | 97.43 |
-| `scale_392_only` | D: one scale, same total budget | 62.8 | 80.41 | -3.87 | [-4.62, -3.14] | < 0.0001 | 97.25 |
-| `scale_784_only` | D: one scale, same total budget | 63.6 | 84.74 | +0.46 | [-0.28, +1.23] | 0.2963 | 97.12 |
-| `budget_16k` | E: budget | 15.7 | 78.40 | -5.89 | [-7.36, -4.49] | < 0.0001 | 95.63 |
-| `budget_32k` | E: budget | 31.5 | 82.53 | -1.76 | [-2.50, -1.07] | 0.0003 | 97.00 |
-| `budget_128k` | E: budget | 126.3 | 84.80 | +0.52 | [+0.18, +0.92] | 0.0452 | 97.46 |
-| `budget_full` | E: no budget limit | 158.9 | 84.91 | +0.63 | [+0.23, +1.11] | 0.0452 | 97.44 |
-| `upper_fp16_top_full` | F: uncompressed detector | 1,690.0 | 84.93 | +0.64 | [+0.24, +1.13] | 0.0452 | 97.49 |
-| `int8_adaptive_256k` | F: Comp-INT8 codec at 256 KiB | 252.2 | 84.81 | +0.53 | [+0.19, +0.92] | 0.0452 | 97.50 |
+| Comp-LDCT-GPTQ4 ★ (64 KiB, ref) | reference | 64.0 | 84.28 | reference |  |  | 97.43 |
+| Comp-LDCT-RTN4 (64 KiB) | plain rounding (no GPTQ) | 64.0 | 83.62 | -0.66 | [-1.21, -0.19] | 0.1196 | 97.43 |
+| Comp-GPTQ4 (64 KiB) | no DCT rotation, GPTQ kept | 64.0 | 83.35 | -0.93 | [-1.84, -0.16] | 0.1229 | 96.90 |
+| Comp-RTN4 (64 KiB) | raw INT4 (no rotation, no GPTQ) | 64.0 | 78.28 | -6.00 | [-8.94, -3.35] | 0.0004 | 95.90 |
+| PCA-LDCT-GPTQ4 (64 KiB) | always store principal (PCA) subspace | 64.0 | 81.90 | -2.38 | [-4.16, -0.68] | 0.0480 | 95.42 |
+| Comp-LDCT-GPTQ4 (fixed complement) | always store complement subspace | 64.0 | 84.28 | +0.00 | [+0.00, +0.00] | 1.0000 | 97.43 |
+| Comp-LDCT-GPTQ4 [392 px only] | single 392-px scale, same budget | 62.8 | 80.41 | -3.87 | [-4.62, -3.14] | < 0.0001 | 97.25 |
+| Comp-LDCT-GPTQ4 [784 px only] | single 784-px scale, same budget | 63.6 | 84.74 | +0.46 | [-0.28, +1.23] | 0.2963 | 97.12 |
+| Comp-LDCT-GPTQ4 @ 16 KiB | 16 KiB budget | 15.7 | 78.40 | -5.89 | [-7.36, -4.49] | < 0.0001 | 95.63 |
+| Comp-LDCT-GPTQ4 @ 32 KiB | 32 KiB budget | 31.5 | 82.53 | -1.76 | [-2.50, -1.07] | 0.0003 | 97.00 |
+| Comp-LDCT-GPTQ4 @ 128 KiB | 128 KiB budget | 126.3 | 84.80 | +0.52 | [+0.18, +0.92] | 0.0452 | 97.46 |
+| Comp-LDCT-GPTQ4 @ full rank | unbudgeted (full complement rank) | 158.9 | 84.91 | +0.63 | [+0.23, +1.11] | 0.0452 | 97.44 |
+| PCA-FP16 @ full rank | uncompressed detector | 1,690.0 | 84.93 | +0.64 | [+0.24, +1.13] | 0.0452 | 97.49 |
+| Comp-INT8 @ 256 KiB | INT8 codec at 256 KiB | 252.2 | 84.81 | +0.53 | [+0.19, +0.92] | 0.0452 | 97.50 |
 
-- Difference = configuration minus the reference over the 27 classes. Run by the same harness with 100% of the train images and full frame, so the numbers differ slightly from the Stage 0-9 tables.
-- `side_minor` equals the reference on every class: on DINOv2 blocks 5-8 the adaptive rule picks the minor side in 27/27 classes.
+- Difference = configuration minus the reference over the 27 classes. Run by the same harness with 100% of the official training images and full-frame resizing, so the numbers differ slightly from the Stage 0-9 tables.
+- Fixed complement equals the adaptive reference on every class: on DINOv2 blocks 5-8 the adaptive rule selects the complement subspace in 27/27 classes.
 
 ## Notes
 
-- STFPM-MobileNetV2 was re-run for all 57 classes with the settings of the official code (weight decay 1e-4, epoch picked on 20% of the normal train images) after the first part of the Real-IAD results had been seen; the first run used anomalib's weight decay 1e-3 and the last epoch. On MVTec AD the re-run gives 92.38 I-AUROC against 89.6 published for the same layers (PaSTe), so it does not understate STFPM.
-- 38 of the 802 runs used an NVIDIA L4 instead of a Tesla T4; run times are not compared.
-- Published Real-IAD numbers of Dinomaly, INP-Former, EfficientAD-M, ProCon, RAD and ADiT use their own frames and settings and are not repeated here.
-- One seed per method; the protocol planned 3 seeds for stochastic methods if GPU time allowed.
+- STFPM-MobileNetV2 was re-run across all 57 classes with the official code settings (weight decay 1e-4, epoch selected on a 20% validation split of the normal training images) after part of the Real-IAD results had been observed; the initial run used anomalib's weight decay (1e-3) and the final epoch. On MVTec AD the re-run achieves 92.38 I-AUROC vs. 89.6 published for the same layers (PaSTe), so it does not understate STFPM.
+- 38 of the 802 runs executed on an NVIDIA L4 rather than a Tesla T4; runtimes are therefore not compared.
+- Published Real-IAD numbers for Dinomaly, INP-Former, EfficientAD-M, ProCon, RAD and ADiT use different preprocessing and evaluation settings and are not repeated here.
+- One seed (seed 0) per method; the protocol planned 3 seeds for stochastic methods contingent on GPU availability.

@@ -95,3 +95,4 @@ Both are mechanism studies only. They were not run on all classes or on any hold
 | robustness_nbuild, mvtec_fullframe | `robustness/stage3_nbuild.csv`, `robustness/stage8_nbuild_s2_dev27.csv`, `external/mvtec_*` | Stage 3 / 8 / 9 |
 | stage9_ceiling, stage9_pilot, stage9_cross_family | `stage9/*` (team Drive) | Stage 9 |
 | benchmark_100pct_results, benchmark_100pct_ablations | `benchmark_100pct/ablation_100pct_*_detailed.csv`, `benchmark_100pct/{bootstrap_dev27,stats_class_level}_100pct.csv`, `benchmark_100pct/extra_ablation_*.csv` | 100% train, full-frame, Tesla T4 (Kaggle + Drive) |
+| sota_lowmem_comparison | `sota_lowmem/sota_lowmem_per_class.csv`, `sota_lowmem/sota_lowmem_ablation_per_class.csv` | Low-memory SOTA harness, Tesla T4 / NVIDIA L4 (Kaggle) |
