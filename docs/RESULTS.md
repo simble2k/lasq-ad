@@ -44,6 +44,13 @@ The index [ablations.md](../results/tables/ablations.md) lists one question per 
   - [Full-frame MVTec AD](../results/tables/mvtec_fullframe.md): the center crop removes 14 of 1,891 defect regions, and the ranking is unchanged.
   - [Class-level statistics](../results/tables/class_level_stats.md): BCa intervals, sign-flip p-values, wins/ties/losses per class.
 
+## 100% official train split (full-frame, 256×256)
+
+To align the benchmark and ablation studies with the 100% official train split (3,629 MVTec AD + 8,659 VisA normal images, full-frame bicubic resizing, evaluated at 256×256 on Tesla T4), the complete 100%-train track (86 Kaggle arms + 17 paired image-cluster bootstrap / class-level BCa contrasts + companion Drive sensitivity and cross-backbone runs) is stored under `data/benchmark_100pct/` and kept strictly separate from the Stage 0–9 (80% build split) tables above.
+
+- **[Consolidated 100%-train results](../results/tables/benchmark_100pct_results.md):** At 64 KiB, Comp-LDCT-GPTQ4 reaches 84.39 AUPRO@5 (55.07 Pixel AP, 97.36 I-AUROC), WINning against Comp-INT8 (82.54), PCA-LDCT-GPTQ4 (81.87), Comp-LDCT-RTN4 (83.72), and Comp-RTN4 (78.12), while staying EQUIV to its unquantized FP32 same-column oracle (84.41). Against RP-PCA-Tight-FP16 at 64 KiB (83.72 AUPRO@5, 51.79 Pixel AP), the gap is +0.67 pp (INCONC on AUPRO@5, +3.28 pp Pixel AP, 17/6/4 classes W/T/L). At full rank, Comp-LDCT-GPTQ4 (158.90 KiB, 10.6× smaller) and Comp-INT8 (313.32 KiB) are both EQUIV to uncompressed PCA-FP16 (1,689.80 KiB, 85.13 AUPRO@5). Across backbones, DINOv2-S/14 fits its full complement in 36.76 KiB (82.63 vs 82.73 PCA-FP16), whereas CLIP ViT-B/16 (66.09 vs 64.76) and WideResNet-50 (54.31 vs 52.77) prefer the PCA side at 64 KiB.
+- **[Consolidated 100%-train ablations](../results/tables/benchmark_100pct_ablations.md):** Covers the rotation × quantizer and GPTQ Hessian matrix (Theorem M3 bound holds in 1,350/1,350 cases; setting Hessian = I or diag drops 64 KiB from 84.39 to 83.72), input resolution sweep (392+784 at 84.39 beats 392+518 at 82.71, WIN), DINOv2 block depth (5–8 beats early 1–4 at 69.77, WIN, and late 8–11 at 83.51, while 5–9 reach 85.30), fusion / blur / top-k / byte split, and hyper-parameter sensitivity (τ ≥ 0.98 stable at 84.35–84.40; no-QR 84.39; γ ∈ [0, 1] in 84.26–84.34).
+
 ## Stage 9: is there room for a better 4-bit quantizer?
 
 Stage 9 compares Comp-LDCT-GPTQ4 with an oracle that keeps the **same complement columns without quantization** ([table](../results/tables/stage9_ceiling.md), [figure](../results/figures/fig5_quantization_headroom.png)). The gap is −0.254 / +0.184 / +0.145 / +0.097 pp at 16 / 32 / 64 / 128 KiB. Any better 4-bit quantizer could gain at most that much. The accuracy lost at small budgets comes from keeping fewer columns, not from 4-bit rounding.
@@ -87,3 +94,4 @@ Both are mechanism studies only. They were not run on all classes or on any hold
 | postqr_leakage_m3, encoder_selection_gates, class_level_stats | `mechanism/stage8_postqr_leakage_dev27.csv`, `dev27/stage7_dev27_decision.json`, `dev27/stage8*_class_stats.json` | Stage 8 / 8C / 7 |
 | robustness_nbuild, mvtec_fullframe | `robustness/stage3_nbuild.csv`, `robustness/stage8_nbuild_s2_dev27.csv`, `external/mvtec_*` | Stage 3 / 8 / 9 |
 | stage9_ceiling, stage9_pilot, stage9_cross_family | `stage9/*` (team Drive) | Stage 9 |
+| benchmark_100pct_results, benchmark_100pct_ablations | `benchmark_100pct/ablation_100pct_*_detailed.csv`, `benchmark_100pct/{bootstrap_dev27,stats_class_level}_100pct.csv`, `benchmark_100pct/extra_ablation_*.csv` | 100% train, full-frame, Tesla T4 (Kaggle + Drive) |

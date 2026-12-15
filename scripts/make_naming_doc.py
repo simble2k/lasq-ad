@@ -95,7 +95,7 @@ def render() -> str:
         "- Prefixes `single_392_` / `single_784_` -> `scales` column; `s14_` -> backbone DINOv2-S/14; "
         "`early_1_4__` / `mid_5_8__` / `late_8_11__` -> `blocks` column.",
         "- Suffixes `_16k` ... `_256k` / `_full` -> `budget` column.",
-        "- `S2_gamma_*`, `S2_order_*`, `S2_64k_<post-processing>` -> `Comp-LDCT-GPTQ4` with a `variant` column.",
+        "- `S2_gamma_*`, `S2_order_*`, `S2_64k_<post-processing>`, and 100%-train `gamma_*`, `order_*`, `tau_*`, `no_qr` -> `Comp-LDCT-GPTQ4` (or `Adapt-LDCT-GPTQ4` for `tau <= 0.98`) with a `variant` column.",
         "- Stage 2 head ablations `M5_*` -> `Comp-DCT2D-RTN4` at full rank with the head in `variant`; prefix `b59_` -> blocks 5-9.",
         "- Stage 9 `DPLO_*` -> `Comp-LDCT-DPLO4` with the solver setting in `variant`.",
         "- Stage 6 M1 rows with `side = top` -> the `PCA-` version of the codec.",

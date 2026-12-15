@@ -1,6 +1,6 @@
 # Raw result files
 
-Byte-identical copies of the original experiment outputs: 83 files from the original repository and 7 Stage 9 files from the team Drive (SHA-256 in [`MANIFEST.csv`](MANIFEST.csv), origin in [docs/PROVENANCE.md](../docs/PROVENANCE.md)). They keep their **original file names and original method labels**; translate labels with `sc203.naming.parse_legacy` or read the renamed versions in [`results/`](../results/tables/README.md).
+Byte-identical copies of the original experiment outputs: 83 files from the original repository, 7 Stage 9 files from the team Drive, and 8 files from the 100%-train full-frame track (2 Drive CSVs from `SC203_EXTRA_ABLATION_100PCT` + 6 Kaggle Tesla T4 files from `sc203_100pct_ablation`; SHA-256 in [`MANIFEST.csv`](MANIFEST.csv), origin in [docs/PROVENANCE.md](../docs/PROVENANCE.md)). They keep their **original file names and original method labels**; translate labels with `sc203.naming.parse_legacy` or read the renamed versions in [`results/`](../results/tables/README.md).
 
 | Folder | Contents | Main files |
 | :--- | :--- | :--- |
@@ -13,6 +13,7 @@ Byte-identical copies of the original experiment outputs: 83 files from the orig
 | `robustness/` | Other backbones (WRN50, CLIP, DINOv2-S/14), DINOv2 depth, number of build images | `stage8b_*`, `stage3_s14.csv`, `stage3_nbuild.csv` |
 | `ablation/` | Design and sensitivity ablations: head-free pipeline, DINOv2 blocks 5-9, GPTQ damping / row order, tau, post-processing, input sizes, byte split between scales | `stage2_v3_ablation_M0_M5.csv`, `stage2_dev_blocks5to9_matched.csv`, `stage8_{gamma,actorder,tau,micro,res392_518}*.csv`, `stage6_m3_allocation_per_cat.csv` |
 | `stage9/` | Stage 9 quantization ceiling, Pilot-8 optimiser ablation, cross-family and low-N stress test (from the team Drive, see PROVENANCE) | `stage9_0_ceiling_dev27.csv`, `stage9b_pilot_summary.csv`, `stage9c_*.csv` |
+| `benchmark_100pct/` | 100% official train split, full-frame benchmark track (strictly separated from the Stage 0-9 80% build split): full 86-arm Kaggle ablation/baseline/bootstrap suite + Drive sensitivity and cross-backbone ablations on Dev-27 | `ablation_100pct_{mvtec_ad,visa}_detailed.csv`, `bootstrap_dev27_100pct.csv`, `stats_class_level_100pct.csv`, `extra_ablation_{mvtec_ad,visa}.csv` |
 | `protocol/` | Frozen protocol, pre-evaluation lock manifests, MVTec AD 2 submission checksums | `protocol_v3.json`, `stage4_lock_manifest.json`, `stage7_lock_v2_manifest.json`, `stage8_blind_lock_manifest.json` |
 
 ## Common columns

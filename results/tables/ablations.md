@@ -1,6 +1,10 @@
 # Ablations and robustness: question -> answer -> table
 
-| Question | Short answer (Dev-27 unless stated) | Tables |
+Compact index of every design, mechanism, sensitivity, and robustness study across both protocols (Stage 0-9 80% build split and 100% official train full-frame).
+
+## Stage 0-9 (80% build split, Dev-27 unless stated)
+
+| Question | Short answer | Tables |
 | :--- | ---: | ---: |
 | Which part of the INT4 codec matters? | Rotation before rounding and GPTQ both add accuracy at the same bytes. | [ablation_64k.md](ablation_64k.md), [rotation_64k.md](rotation_64k.md), [encoder_selection_stage7.md](encoder_selection_stage7.md), [encoder_selection_gates.md](encoder_selection_gates.md) |
 | Why store the complement and not the PCA side? | Cut to a budget, keeping the low-variance tail of the complement beats keeping the leading PCA directions, even without quantization. | [truncation_side.md](truncation_side.md), [int4_side_full_rank.md](int4_side_full_rank.md), [hypotheses_stage1.md](hypotheses_stage1.md) |
@@ -16,4 +20,19 @@
 | Can a better 4-bit optimiser beat GPTQ? | Headroom to the unquantized oracle: -0.254 pp @ 16 KiB / +0.184 pp @ 32 KiB / +0.145 pp @ 64 KiB / +0.097 pp @ 128 KiB. | [stage9_ceiling.md](stage9_ceiling.md), [stage9_pilot.md](stage9_pilot.md) |
 | Are the wins per class or driven by a few classes? | Class-level BCa intervals, sign-flip p-values, W/T/L. | [class_level_stats.md](class_level_stats.md) |
 
-- Every number above is computed from data/ by scripts/build_results.py.
+## 100% official train (full-frame, 256x256, Dev-27)
+
+| Question | Short answer | Tables |
+| :--- | ---: | ---: |
+| Main 64 KiB & rate-quality on 100% train? | Comp-LDCT-GPTQ4 reaches 84.39 at 63.97 KiB (WIN vs Comp-INT8 82.54, PCA-LDCT-GPTQ4 81.87, Comp-LDCT-RTN4 83.72); full rank matches PCA-FP16 (85.13 vs 85.13, 10.6x smaller); EQUIV to FP32 oracle at 64 KiB (84.41). | [benchmark_100pct_results.md](benchmark_100pct_results.md) |
+| Rotation x quantizer, Hessian & M3 bound? | At 64 KiB: no rotation 78.12 -> left DCT 83.72 -> Clip 84.00 -> full-H GPTQ 84.39 (H=I/diag drop to 83.72); M3 bound holds in 1,350/1,350 cases. | [benchmark_100pct_ablations.md](benchmark_100pct_ablations.md) |
+| Input resolutions & DINOv2 block depth? | 392+784 (84.39) beats 392+518 (82.71, WIN) and is INCONC vs 518+784 (84.75); blocks 5-8 beat early 1-4 (69.77, WIN) and late 8-11 (83.51), while 5-9 reach 85.30. | [benchmark_100pct_ablations.md](benchmark_100pct_ablations.md), [benchmark_100pct_results.md](benchmark_100pct_results.md) |
+| Fusion weights, blur, top-k & byte split? | Fusion 0.4/0.6 (84.39) beats 0.5/0.5 (84.02, EQUIV) and avoids k=25 blur drop (82.56); 40/60 byte split reaches 84.70 at 64 KiB and 85.23 at 128 KiB. | [benchmark_100pct_ablations.md](benchmark_100pct_ablations.md) |
+| Hyper-parameter sensitivity & QR control? | tau >= 0.98 stable (84.35-84.40; tau <= 0.95 flips to PCA side); no-QR 84.39; gamma 0..1 stays in 84.26-84.34. | [benchmark_100pct_ablations.md](benchmark_100pct_ablations.md) |
+| Cross-backbone side comparison (100% train)? | DINOv2-S/14 full complement fits in 36.76 KiB (82.63 vs 82.73 PCA-FP16), while CLIP and WideResNet-50 prefer the PCA side at 64 KiB. | [benchmark_100pct_results.md](benchmark_100pct_results.md) |
+
+- Kept strictly separate from Stage 0-9; all 86 Kaggle arms + 17 paired bootstrap / class-level contrasts + Drive sensitivity & cross-backbone runs are consolidated into [benchmark_100pct_results.md](benchmark_100pct_results.md) and [benchmark_100pct_ablations.md](benchmark_100pct_ablations.md).
+
+## Notes
+
+- Every number above is recomputed from `data/` by `scripts/build_results.py`.

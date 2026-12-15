@@ -117,6 +117,28 @@ def test_adaptive_banks_on_other_backbones_are_not_called_complement():
 def test_qr_off_controls_get_a_suffix():
     assert parse_legacy("adaptive_int8_64k_qr0").label == "Comp-INT8-noQR"
     assert parse_legacy("B1").label == "Comp-INT8-noQR"
+    assert parse_legacy("no_qr").label == "Comp-LDCT-GPTQ4-noQR"
+
+
+@pytest.mark.parametrize("label,backbone,expected", [
+    ("int8_adaptive_64k", "dinov2_b14", ("Comp-INT8", "64k", "DINOv2-B/14-reg4", "")),
+    ("tau_0.995", "dinov2_b14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "tau=0.995")),
+    ("tau_0.95", "dinov2_b14", ("Adapt-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "tau=0.95")),
+    ("gamma_1e-3", "dinov2_b14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "damping gamma=1e-3")),
+    ("order_natural", "dinov2_b14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "act-order=natural")),
+    ("s2_minor_64k", "dinov2_s14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-S/14-reg4", "")),
+    ("s2_adaptive_64k", "wrn50", ("Adapt-LDCT-GPTQ4", "64k", "WideResNet-50", "")),
+    ("s2_top_64k", "clip_b16", ("PCA-LDCT-GPTQ4", "64k", "CLIP ViT-B/16", "")),
+    ("fp16_top_full", "wrn50", ("PCA-FP16", "full", "WideResNet-50", "")),
+    ("s2_adaptive_64k", "dinov2_b14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "")),
+    ("fp32_oracle_64k", "dinov2_b14", ("Comp-FP32", "64k", "DINOv2-B/14-reg4", "")),
+    ("gptq_h_diag_64k", "dinov2_b14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "Hessian=diag")),
+    ("res_392_518_s2_64k", "dinov2_b14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "")),
+    ("blk_midplus_5_9_s2_64k", "dinov2_b14", ("Comp-LDCT-GPTQ4", "64k", "DINOv2-B/14-reg4", "")),
+])
+def test_benchmark_100pct_translations(label, backbone, expected):
+    p = parse_legacy(label, backbone=backbone)
+    assert (p.method, p.budget, p.backbone, p.variant) == expected
 
 
 def test_naming_doc_is_up_to_date():

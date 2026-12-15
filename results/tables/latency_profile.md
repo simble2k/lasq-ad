@@ -11,5 +11,5 @@
 | GPU (NVIDIA L4) | Comp-LDCT-GPTQ4 ★ | full rank | 165.44 | 3.91 | 2.06 | 4.83 |
 | GPU (NVIDIA L4) | PCA-FP16 | full rank | 1663.79 | 6.96 | 5.06 | 5.05 |
 
-- Stage 8 profile over Dev-27 classes; scoring excludes the shared DINOv2 forward pass.
+- Stage 8 profile over 6 Dev-27 classes (mvtec_ad: bottle, cable, screw; visa: candle, macaroni2, pcb3); scoring excludes the shared DINOv2 forward pass.
 - Stage 3 end-to-end L4 latency (44-58 ms/image incl. backbone, ~234 MiB peak VRAM) is in latency_l4_stage3.csv.

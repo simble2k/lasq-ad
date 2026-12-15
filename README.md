@@ -40,7 +40,7 @@ All numbers are recomputed from `data/` by `scripts/build_results.py` and checke
 | Cheap to deploy | 5,000 product types in 436.93 MiB instead of 8,429.51 MiB; switching product on CPU: 5.73 ms load + 5.12 ms scoring ([footprint](results/tables/multi_sku_footprint.md), [latency](results/tables/latency_profile.md)) |
 | Little left for a better 4-bit quantizer | The unquantized oracle with the same columns is at most 0.18 pp above Comp-LDCT-GPTQ4 from 16 to 128 KiB (Stage 9) ([table](results/tables/stage9_ceiling.md), [figure](results/figures/fig5_quantization_headroom.png)) |
 
-**Ablations and robustness.** Every design choice and the usual reviewer questions (heads, DINOv2 blocks, damping, τ, blur and fusion, byte split, QR, the MVTec AD 2 reversal, the error bound, few build images, full-frame MVTec AD, class-level statistics, Stage 9) have their own table; start from **[results/tables/ablations.md](results/tables/ablations.md)**.
+**Ablations and robustness.** Every design choice and the usual reviewer questions (heads, DINOv2 blocks, damping, τ, blur and fusion, byte split, QR, the MVTec AD 2 reversal, the error bound, few build images, full-frame MVTec AD, class-level statistics, Stage 9) have their own table; start from **[results/tables/ablations.md](results/tables/ablations.md)**. A separate 100%-official-train full-frame (256×256) track is stored under `data/benchmark_100pct/` and kept strictly separate from the Stage 0–9 (80% build split) tables, consolidated into **[100%-train results](results/tables/benchmark_100pct_results.md)** (64 KiB comparison, rate–quality, quantization ceiling, cross-backbone, 17 paired bootstrap & class-level contrasts) and **[100%-train ablations](results/tables/benchmark_100pct_ablations.md)** (rotation × quantizer, Hessian, M3 bound, resolutions, block depth, post-processing, allocation, sensitivity).
 
 **Limits we report openly** (see [docs/RESULTS.md](docs/RESULTS.md)): on the MVTec AD 2 public split the PCA-side codecs score higher AUPRO@5 (44.86 vs 40.13) while ours keeps higher Pixel AP (26.99 vs 21.10); on non-DINOv2 backbones (WideResNet-50) the complement trick does not help; INT4 results move by ~0.1 pp with the GPU batch size (83.17 in Stage 7 vs 83.27 in Stage 8); DINOv2 blocks 5–9 would score higher on Dev-27 (84.52 vs 83.66 for the first INT4 codec) but blocks 5–8 were frozen before the blind evaluation.
 
@@ -48,11 +48,11 @@ All numbers are recomputed from `data/` by `scripts/build_results.py` and checke
 
 | Path | What is inside |
 | :--- | :--- |
-| [`sc203/`](sc203/) | Core algorithm: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank + QR loader (`bank.py`), scoring (`scoring.py`), evaluation metrics (`metrics.py`), class-level BCa / sign-flip / Holm statistics (`stats.py`), DINOv2 features (`features.py`), the naming table (`naming.py`) |
+| [`sc203/`](sc203/) | Core algorithm: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank + QR loader (`bank.py`), scoring (`scoring.py`), evaluation metrics (`metrics.py`), class-level BCa / sign-flip / Holm statistics (`stats.py`), DINOv2 / CLIP / WideResNet-50 feature extractors (`features.py`), the naming table (`naming.py`) |
 | [`results/tables/`](results/tables/README.md) | Presentation tables (Markdown + CSV) with the new names; [`ablations.md`](results/tables/ablations.md) indexes the ablations |
 | [`results/figures/`](results/figures/) | Slide-ready figures (PNG + SVG) |
 | [`results/per_class/`](results/per_class/) | Per-class numbers behind every table, with the new names and the original label |
-| [`data/`](data/README.md) | 90 original result files: 83 byte-identical to the original repository (SHA-256 checked against its manifests) and 7 Stage 9 files from the team Drive (`data/MANIFEST.csv`) |
+| [`data/`](data/README.md) | 98 original result files: 83 byte-identical to the original repository (SHA-256 checked against its manifests), 7 Stage 9 files from the team Drive, and 8 files from the 100%-train full-frame track (2 Drive extra-ablation CSVs + 6 Kaggle 86-arm ablation/bootstrap/metadata files; `data/MANIFEST.csv`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |
 | [`examples/demo_synthetic.py`](examples/demo_synthetic.py) | 10-second CPU demo: compress a synthetic bank with every codec |
 | [`scripts/`](scripts/) | `build_results.py` (tables + figures), `make_naming_doc.py`, `verify.py` |
@@ -82,7 +82,7 @@ bank = encode_bank(spectra, "Comp-LDCT-GPTQ4", budget_kib=64, covs=covs)
 scores, maps = score_images(test_tokens, load_bank(bank["payload"]))
 ```
 
-Real images need `timm` + `torchvision` (`sc203/features.py`) and, in practice, a GPU; the datasets are not redistributed here.
+Real images need `timm` + `torchvision` (`sc203/features.py`) and, in practice, a GPU; the datasets are not redistributed here. Defaults follow the locked Stage 0–9 protocol (two-scale DINOv2 at fixed `392` and `784` px, fixed blocks `5–8`, `center-crop`, and `224×224` anomaly maps); for the 100%-train full-frame track, pass `preprocessing="full-frame"` when extracting tokens and `out_size=(256, 256)` to `score_images` (single-scale backbones such as CLIP ViT-B/16 and WideResNet-50 automatically default to unit scale weight `[1.0]`).
 
 **What is not runnable from this repository.** The encoders of the two proposed models and their INT4 / INT8 ablations are here (column *Code here* in [NAMING.md](NAMING.md)). The same-feature baselines (RP-PCA, coresets, Gaussians), the Stage 9 optimisers, the dataset loaders and the GPU experiment runners are not: this repository holds their result files, and their code lives in the original repository at commit `83e9a29` ([docs/PROVENANCE.md](docs/PROVENANCE.md)).
 

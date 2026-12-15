@@ -47,20 +47,20 @@
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-DCT2D-RTN4 @ 64 KiB | 0.488 | [0.321, 0.652] | INCONC |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ full rank | Comp-DCT2D-RTN4 @ full rank | 0.191 | [0.117, 0.266] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ full rank | Comp-DCT2D-RTN4 @ full rank | 0.325 | [0.242, 0.409] | EQUIV |
-| Stage 8 mechanism | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ full rank | Comp-LDCT-RTN4 @ full rank | 0.165 | [0.079, 0.251] | EQUIV |
-| Stage 8 mechanism | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ full rank | Comp-LDCT-RTN4 @ full rank | 0.300 | [0.225, 0.377] | EQUIV |
+| Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ full rank | Comp-LDCT-RTN4 @ full rank | 0.165 | [0.079, 0.251] | EQUIV |
+| Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ full rank | Comp-LDCT-RTN4 @ full rank | 0.300 | [0.225, 0.377] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ full rank | Comp-LDCT-Clip4 @ full rank | 0.135 | [0.071, 0.199] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-RTN4 @ full rank | Comp-DCT2D-RTN4 @ full rank | 0.025 | [-0.066, 0.115] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-INT8-noQR @ full rank | Comp-INT8 ★ @ full rank | -0.001 | [-0.002, 0.000] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ 128 KiB | Comp-DCT2D-RTN4 @ 128 KiB | 0.097 | [0.004, 0.186] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 128 KiB | Comp-DCT2D-RTN4 @ 128 KiB | 0.282 | [0.193, 0.371] | EQUIV |
-| Stage 8 mechanism | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ 128 KiB | Comp-LDCT-RTN4 @ 128 KiB | 0.134 | [0.025, 0.244] | EQUIV |
-| Stage 8 mechanism | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 128 KiB | Comp-LDCT-RTN4 @ 128 KiB | 0.320 | [0.226, 0.417] | EQUIV |
+| Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ 128 KiB | Comp-LDCT-RTN4 @ 128 KiB | 0.134 | [0.025, 0.244] | EQUIV |
+| Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 128 KiB | Comp-LDCT-RTN4 @ 128 KiB | 0.320 | [0.226, 0.417] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 128 KiB | Comp-LDCT-Clip4 @ 128 KiB | 0.186 | [0.110, 0.264] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-RTN4 @ 128 KiB | Comp-DCT2D-RTN4 @ 128 KiB | -0.037 | [-0.149, 0.076] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-INT8-noQR @ 128 KiB | Comp-INT8 ★ @ 128 KiB | 0.000 | [-0.001, 0.002] | EQUIV |
-| Stage 8 mechanism | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ 64 KiB | Comp-LDCT-RTN4 @ 64 KiB | 0.283 | [0.098, 0.473] | EQUIV |
-| Stage 8 mechanism | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-LDCT-RTN4 @ 64 KiB | 0.555 | [0.371, 0.744] | INCONC |
+| Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-Clip4 @ 64 KiB | Comp-LDCT-RTN4 @ 64 KiB | 0.283 | [0.098, 0.473] | EQUIV |
+| Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-LDCT-RTN4 @ 64 KiB | 0.555 | [0.371, 0.744] | INCONC |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-LDCT-Clip4 @ 64 KiB | 0.272 | [0.155, 0.394] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-RTN4 @ 64 KiB | Comp-DCT2D-RTN4 @ 64 KiB | -0.067 | [-0.286, 0.147] | EQUIV |
 | Stage 7 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-INT8-noQR @ 64 KiB | Comp-INT8 ★ @ 64 KiB | -0.001 | [-0.003, 0.001] | EQUIV |
@@ -79,6 +79,9 @@
 | Stage 6 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-LDCT-RTN4 @ 64 KiB | Comp-Haar-RTN4 @ 64 KiB | -0.059 | [-0.257, 0.137] | EQUIV |
 | Stage 6 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-DCT2D-RTN4 @ full rank | Comp-RTN4 @ full rank | 0.931 | [0.714, 1.151] | WIN |
 | Stage 6 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-DCT2D-RTN4 @ full rank | Comp-Haar-RTN4 @ full rank | -0.024 | [-0.117, 0.070] | EQUIV |
+| Stage 6 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-DCT2D-RTN4 (spectral-optimal split, contiguous) @ 64 KiB | Comp-DCT2D-RTN4 (equal 50/50 split, contiguous) @ 64 KiB | 0.411 | [0.072, 0.745] | INCONC |
+| Stage 6 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-DCT2D-RTN4 (equal 50/50 split, strided) @ 64 KiB | Comp-DCT2D-RTN4 (equal 50/50 split, contiguous) @ 64 KiB | 0.555 | [0.280, 0.825] | INCONC |
+| Stage 6 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-DCT2D-RTN4 (spectral-optimal split, contiguous) @ 128 KiB | Comp-DCT2D-RTN4 (equal 50/50 split, contiguous) @ 128 KiB | 0.014 | [-0.128, 0.156] | EQUIV |
+| Stage 6 | Dev-27 (MVTec AD + VisA) | AUPRO@5 | Comp-DCT2D-RTN4 (equal 50/50 split, strided) @ 128 KiB | Comp-DCT2D-RTN4 (equal 50/50 split, contiguous) @ 128 KiB | 0.073 | [-0.066, 0.216] | EQUIV |
 
 - Paired image-cluster bootstrap, 10,000 resamples. Verdict with a +/-0.50 pp margin: WIN = CI above +0.50, LOSS = CI below -0.50, EQUIV = CI inside [-0.50, +0.50], INCONC otherwise.
-- KolektorSDD2 rows use the pre-registered Bonferroni (k = 3) interval where available.

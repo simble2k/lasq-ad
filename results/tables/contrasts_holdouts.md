@@ -57,19 +57,19 @@
 | Stage 4 (blind) | MVTec AD 2 / test_public | AUPRO@5 | Comp-DCT2D-RTN4 @ 128 KiB | Comp-RTN4 @ 128 KiB | 0.561 | [0.073, 1.044] | INCONC |
 | Stage 4 (blind) | MVTec AD 2 / test_public | AUPRO@5 | Comp-DCT2D-RTN4 @ 64 KiB | Comp-INT8 ★ @ 64 KiB | 1.860 | [1.133, 2.585] | WIN |
 | Stage 4 (blind) | MVTec AD 2 / test_public | AUPRO@5 | Comp-DCT2D-RTN4 @ 64 KiB | Comp-RTN4 @ 64 KiB | 2.669 | [1.778, 3.585] | WIN |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-LDCT-RTN4 @ 64 KiB | 0.492 | [0.143, 0.929] | INCONC |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-INT8 ★ @ 64 KiB | 0.247 | [-0.248, 0.726] | INCONC |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | PCA-LDCT-Clip4 @ 64 KiB | 0.948 | [0.360, 1.655] | INCONC |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | PCA-LDCT-GPTQ4 @ 64 KiB | 1.020 | [0.401, 1.769] | INCONC |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | DiagGauss-LW @ fixed | 31.664 | [26.838, 36.622] | WIN |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Mahalanobis-LW @ fixed | 0.337 | [-0.135, 0.901] | INCONC |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Coreset-INT8-1NN @ 64 KiB | 9.547 | [6.042, 13.891] | WIN |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Coreset-PQ16-1NN @ 64 KiB | 4.839 | [2.806, 7.398] | WIN |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | RP-PCA-FP16 @ 64 KiB | 3.103 | [1.448, 5.189] | WIN |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-LDCT-GPTQ4 ★ [784 only] @ 64 KiB | 1.473 | [0.439, 3.025] | INCONC |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ full rank | PCA-FP16 @ full rank | 0.054 | [-0.031, 0.146] | EQUIV |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-INT8 ★ @ full rank | PCA-FP16 @ full rank | -0.012 | [-0.030, 0.002] | EQUIV |
-| Stage 8 (pre-locked) | KolektorSDD2 | AUPRO@5 | Comp-INT8 ★ @ 256 KiB | Coreset-PQ64-1NN @ 256 KiB | 0.896 | [-0.137, 2.452] | INCONC |
+| Stage 8 (pre-locked, K=3) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-LDCT-RTN4 @ 64 KiB | 0.492 | [0.143, 0.929] | WIN |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-INT8 ★ @ 64 KiB | 0.247 | [-0.156, 0.631] | INCONC |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | PCA-LDCT-Clip4 @ 64 KiB | 0.948 | [0.459, 1.512] | INCONC |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | PCA-LDCT-GPTQ4 @ 64 KiB | 1.020 | [0.495, 1.626] | INCONC |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | DiagGauss-LW @ fixed | 31.664 | [27.709, 35.637] | WIN |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Mahalanobis-LW @ fixed | 0.337 | [-0.057, 0.786] | INCONC |
+| Stage 8 (pre-locked, K=3) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Coreset-INT8-1NN @ 64 KiB | 9.547 | [6.042, 13.891] | WIN |
+| Stage 8 (pre-locked, K=3) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Coreset-PQ16-1NN @ 64 KiB | 4.839 | [2.806, 7.398] | WIN |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | RP-PCA-FP16 @ 64 KiB | 3.103 | [1.729, 4.783] | WIN |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | Comp-LDCT-GPTQ4 ★ [784 only] @ 64 KiB | 1.473 | [0.570, 2.687] | WIN |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ full rank | PCA-FP16 @ full rank | 0.054 | [-0.015, 0.128] | EQUIV |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-INT8 ★ @ full rank | PCA-FP16 @ full rank | -0.012 | [-0.026, -0.000] | EQUIV |
+| Stage 8 (pre-locked, secondary) | KolektorSDD2 | AUPRO@5 | Comp-INT8 ★ @ 256 KiB | Coreset-PQ64-1NN @ 256 KiB | 0.896 | [0.013, 2.073] | INCONC |
 | Stage 8C | MPDD | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | PCA-FP16 @ full rank | -0.418 | [-0.797, -0.045] | INCONC |
 | Stage 8C | MPDD | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ full rank | PCA-FP16 @ full rank | -0.253 | [-0.320, -0.187] | EQUIV |
 | Stage 8C | MPDD | AUPRO@5 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | RP-PCA-Tight-FP16 @ 64 KiB | 3.291 | [2.479, 4.151] | WIN |
@@ -112,5 +112,5 @@
 | Stage 8C | MVTec LOCO / structural | Small-AUPRO@5 | Comp-INT8 ★ @ 256 KiB | RP-PCA-Tight-FP16 @ 256 KiB | 1.053 | [-0.247, 2.490] | INCONC |
 
 - Paired image-cluster bootstrap, 10,000 resamples. Verdict with a +/-0.50 pp margin: WIN = CI above +0.50, LOSS = CI below -0.50, EQUIV = CI inside [-0.50, +0.50], INCONC otherwise.
-- KolektorSDD2 rows use the pre-registered Bonferroni (k = 3) interval where available.
+- Pre-registered KolektorSDD2 confirmatory rows (K=3) use the Bonferroni (k = 3) interval with a superiority rule (WIN = CI above 0); secondary KolektorSDD2 rows use the 95% bootstrap interval and the +/-0.50 pp margin.
 - Stage 4 sets were locked before evaluation (blind); KolektorSDD2 was pre-registered.

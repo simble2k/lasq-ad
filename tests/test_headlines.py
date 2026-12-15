@@ -111,3 +111,93 @@ def test_holdout_headlines():
     assert round(float(h[("mpdd", "all", "PCA-INT8", "256k")]["aupro5"]), 2) == 82.49
     assert round(float(h[("mvtec_ad2", "all", "Comp-INT8", "256k")]["aupro5"]), 2) == 42.50
     assert round(float(h[("mvtec_ad2", "all", "PCA-INT8", "256k")]["aupro5"]), 2) == 45.03
+
+
+def test_dev27_64k_uses_stage8_mechanism_ci_not_stage7():
+    md = (TABLES / "dev27_64k.md").read_text(encoding="utf-8")
+    rtn_line = next(line for line in md.splitlines() if line.startswith("| Comp-LDCT-RTN4 |"))
+    assert "[0.438, 0.758] INCONC" in rtn_line
+    assert "[0.371, 0.744]" not in rtn_line
+
+    contrasts = _rows("statistical_contrasts")
+    s7_mech = [r for r in contrasts if r["source_contrast_id"].startswith("MECH_") and "_vs_C1" in r["source_contrast_id"]]
+    assert len(s7_mech) == 6 and all(r["source"] == "Stage 7" for r in s7_mech)
+    s8_mech = [r for r in contrasts if r["source"] == "Stage 8 mechanism"]
+    assert len(s8_mech) == 5
+
+
+def test_stage6_m3_allocation_contrasts_included():
+    contrasts = [r for r in _rows("statistical_contrasts") if r["source_contrast_id"].startswith("EXPLORATORY_")]
+    assert len(contrasts) == 4
+    assert all(r["source"] == "Stage 6" and r["method_a"] == "Comp-DCT2D-RTN4" and r["method_b"] == "Comp-DCT2D-RTN4"
+               for r in contrasts)
+
+
+def test_kolektor_k3_confirmatory_verdicts():
+    kol = [r for r in _rows("statistical_contrasts") if r["dataset"] == "kolektorsdd2"]
+    prim = [r for r in kol if r["source"] == "Stage 8 (pre-locked, K=3)"]
+    sec = [r for r in kol if r["source"] == "Stage 8 (pre-locked, secondary)"]
+    assert len(prim) == 3 and len(sec) == 10
+    assert all(r["ci_type"] == "Bonferroni k=3" and r["verdict"] == "WIN" for r in prim)
+    assert all(r["ci_type"] == "95% bootstrap" for r in sec)
+
+
+def test_per_class_csvs_have_no_duplicates():
+    for path in sorted((REPO / "results" / "per_class").glob("*.csv")):
+        with open(path, encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        assert rows and "group" in rows[0]
+        keys = [
+            (r["dataset"], r["subset"] or "all", r["category"], r["method"], r["budget"],
+             r["scales"], r["backbone"], r["blocks"], r["variant"])
+            for r in rows
+        ]
+        assert len(keys) == len(set(keys)), f"duplicate keys in {path.name}"
+
+
+def test_benchmark_100pct_extra_ablation_headlines():
+    sens = {(r["parameter"], r["setting"]): r for r in _rows("benchmark_100pct_sensitivity")}
+    assert len(sens) == 13
+    assert all(r["n_mvtec"] == "15" and r["n_visa"] == "12" for r in sens.values())
+    assert float(sens[("variance threshold tau", "0.995 (complement tail matches default tau=0.99)")]["aupro5"]) == pytest.approx(84.395, abs=0.01)
+    assert float(sens[("load-time QR", "disabled (-noQR)")]["aupro5"]) == pytest.approx(84.389, abs=0.01)
+    assert float(sens[("equal-budget INT8 control", "64 KiB (same cap as INT4)")]["aupro5"]) == pytest.approx(82.529, abs=0.01)
+
+    bb = {(r["backbone"], r["method"], r["budget"]): r for r in _rows("benchmark_100pct_cross_backbone")}
+    assert len(bb) == 12
+    assert all(r["n_mvtec"] == "15" and r["n_visa"] == "12" for r in bb.values())
+    assert float(bb[("DINOv2-S/14-reg4", "Comp-LDCT-GPTQ4", "64k")]["aupro5"]) == pytest.approx(82.63, abs=0.01)
+    assert float(bb[("DINOv2-S/14-reg4", "Comp-LDCT-GPTQ4", "64k")]["kib"]) == pytest.approx(36.76, abs=0.01)
+    assert float(bb[("CLIP ViT-B/16", "PCA-LDCT-GPTQ4", "64k")]["aupro5"]) == pytest.approx(66.09, abs=0.01)
+    assert float(bb[("WideResNet-50", "PCA-LDCT-GPTQ4", "64k")]["aupro5"]) == pytest.approx(54.31, abs=0.01)
+    assert float(bb[("WideResNet-50", "Comp-LDCT-GPTQ4", "64k")]["aupro5"]) == pytest.approx(52.77, abs=0.01)
+
+
+def test_benchmark_100pct_kaggle_full_suite_headlines():
+    res = {
+        (r["method"], r["budget"], r["scales"], r["blocks"], r["variant"]): r
+        for r in _rows("benchmark_100pct_results")
+    }
+    assert len(res) == 86
+    assert all(r["n_mvtec"] == "15" and r["n_visa"] == "12" for r in res.values())
+    assert round(float(res[("Comp-LDCT-GPTQ4", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 84.39
+    assert round(float(res[("Comp-LDCT-GPTQ4", "full", "392+784", "5-8", "")]["aupro5"]), 2) == 85.13
+    assert round(float(res[("PCA-FP16", "full", "392+784", "5-8", "")]["aupro5"]), 2) == 85.13
+    assert round(float(res[("Comp-FP32", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 84.41
+    assert round(float(res[("Comp-INT8", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 82.54
+    assert round(float(res[("RP-PCA-Tight-FP16", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 83.72
+    assert round(float(res[("Comp-LDCT-GPTQ4", "64k", "392+784", "5-9", "")]["aupro5"]), 2) == 85.30
+    assert round(float(res[("Comp-LDCT-GPTQ4", "64k", "392+518", "5-8", "")]["aupro5"]), 2) == 82.71
+
+    m3_rows = [r for r in res.values() if r["m3_holds"]]
+    assert len(m3_rows) == 50
+    assert all(r["m3_holds"] == "27/27" for r in m3_rows)
+
+    contrasts = _rows("benchmark_100pct_contrasts")
+    assert len(contrasts) == 17
+    by_b = {(r["method_a"], r["budget_a"], r["method_b"], r["budget_b"], r["scales_b"], r["blocks_b"]): r
+            for r in contrasts}
+    assert by_b[("Comp-LDCT-GPTQ4", "64k", "Comp-INT8", "64k", "392+784", "5-8")]["verdict"] == "WIN"
+    assert by_b[("Comp-LDCT-GPTQ4", "64k", "Comp-FP32", "64k", "392+784", "5-8")]["verdict"] == "EQUIV"
+    assert by_b[("Comp-LDCT-GPTQ4", "full", "PCA-FP16", "full", "392+784", "5-8")]["verdict"] == "EQUIV"
+    assert by_b[("Comp-LDCT-GPTQ4", "64k", "RP-PCA-Tight-FP16", "64k", "392+784", "5-8")]["verdict"] == "INCONC"

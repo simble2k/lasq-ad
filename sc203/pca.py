@@ -100,6 +100,27 @@ def fit_pca_spectrum(
     )
 
 
+def make_spectrum_for_tau(spectrum: PCASpectrum, ev_threshold: float) -> PCASpectrum:
+    """Recompute ``k_top`` for a new variance threshold ``tau`` without refitting PCA.
+
+    Copied verbatim from ``sc203_bplus/stage8_mechanisms.py``.
+    """
+    evals = spectrum.evals.to(dtype=torch.float64)
+    total_var = evals.sum().clamp_min(1e-12)
+    cum = torch.cumsum(evals, dim=0) / total_var
+    k_top = int(torch.searchsorted(cum, torch.tensor(float(ev_threshold), dtype=torch.float64)).item()) + 1
+    k_top = min(max(1, k_top), spectrum.dim)
+    return PCASpectrum(
+        mu=spectrum.mu,
+        evals=spectrum.evals,
+        evecs=spectrum.evecs,
+        k_top=k_top,
+        dim=spectrum.dim,
+        n_tokens=spectrum.n_tokens,
+        ev_threshold=float(ev_threshold),
+    )
+
+
 def compute_build_cov_f64(
     tokens: torch.Tensor,
     *,

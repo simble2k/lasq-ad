@@ -1,0 +1,75 @@
+{
+  "backbone": "dinov2_b14",
+  "batch_size": 8,
+  "block_groups": {
+    "early_1_4": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "late_8_11": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "mid_5_8": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "midplus_5_9": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "bootstrap_resamples": 10000,
+  "datasets": [
+    "visa"
+  ],
+  "default_scales": [
+    392,
+    784
+  ],
+  "elapsed_sec": 4104.13,
+  "env": {
+    "gpu": "Tesla T4",
+    "pid": 231,
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130"
+  },
+  "eval_size": [
+    256,
+    256
+  ],
+  "extra_scales": [
+    224,
+    518
+  ],
+  "groups": [
+    "allocation",
+    "baselines",
+    "blocks",
+    "components",
+    "hessian",
+    "oracle",
+    "postproc",
+    "rate_quality",
+    "resolutions"
+  ],
+  "preprocessing": "full-frame",
+  "protocol": "100pct_official_train_full_frame_256x256_zero_guesswork",
+  "train_count_report": {
+    "visa": {
+      "expected": 8659,
+      "matches_official": true,
+      "observed": 8659
+    }
+  }
+}

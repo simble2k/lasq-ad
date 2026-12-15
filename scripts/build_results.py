@@ -158,6 +158,39 @@ class Writer:
         (self.out / "tables" / f"{name}.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
         self.index.append((name, title))
 
+    def md_sections(
+        self,
+        name: str,
+        title: str,
+        intro: list[str],
+        sections: list[tuple[str, list[str], list[list[str]], list[str]]],
+        notes: list[str] | None = None,
+    ) -> None:
+        lines = [f"# {title}", ""]
+        for p in intro:
+            lines.append(p)
+            lines.append("")
+        for heading, header, body, sec_notes in sections:
+            lines.append(f"## {heading}")
+            lines.append("")
+            lines.append("| " + " | ".join(header) + " |")
+            lines.append("|" + "|".join(" :--- " if i == 0 else " ---: " for i in range(len(header))) + "|")
+            for row in body:
+                lines.append("| " + " | ".join(row) + " |")
+            lines.append("")
+            for n in sec_notes:
+                lines.append(f"- {n}")
+            if sec_notes:
+                lines.append("")
+        if notes:
+            lines.append("## Notes")
+            lines.append("")
+            for n in notes:
+                lines.append(f"- {n}")
+            lines.append("")
+        (self.out / "tables" / f"{name}.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+        self.index.append((name, title))
+
 
 # ============================================================================ contrasts
 
@@ -184,8 +217,21 @@ def verdict_of(rec: dict, lo: float, hi: float) -> str:
     return "INCONC"
 
 
-def parse_key(key: str) -> tuple[str, str, str]:
-    """Bootstrap key (e.g. 'S2_64k', 'h2_256__top_int8', 'm1_64k__int4_dct_left') -> (method, budget, scales)."""
+def parse_key(key: str) -> tuple[str, str, str, str]:
+    """Bootstrap key (e.g. 'S2_64k', 'h2_256__top_int8', 'm1_64k__int4_dct_left') -> (method, budget, scales, variant)."""
+    if key.startswith("m3_") and "__" in key:
+        parts = key.split("__")
+        budget = parts[0].split("_", 1)[1]
+        alloc_map = {
+            "equal_50_50": "equal 50/50 split",
+            "spectral_optimal": "spectral-optimal split",
+            "fusion_40_60": "fusion 40/60 split",
+            "rank_proportional": "rank-proportional split",
+        }
+        alloc = alloc_map.get(parts[1], parts[1])
+        strat = parts[2] if len(parts) > 2 else ""
+        variant = f"{alloc}, {strat}" if strat else alloc
+        return "Comp-DCT2D-RTN4", budget, "392+784", variant
     budget = ""
     stem = key
     if stem.startswith("mech_"):
@@ -217,22 +263,43 @@ def with_scales(method: str, scales: str, variant: str = "") -> str:
     return f"{out} ({variant})" if variant else out
 
 
-def contrast_row(source: str, dataset: str, subset: str, metric: str, rec: dict, ka: str, kb: str) -> dict:
+def contrast_row(
+    source: str,
+    dataset: str,
+    subset: str,
+    metric: str,
+    rec: dict,
+    ka: str,
+    kb: str,
+    *,
+    use_bonf_k3: bool = False,
+    bonf_superiority: bool = False,
+) -> dict:
     ma, ba, sa, va = parse_key(ka)
     mb, bb, sb, vb = parse_key(kb)
     cid = rec.get("contrast") or rec.get("pair") or ""
-    if cid.startswith("MECH_"):
+    if source == "Stage 8 (Table 8)" and cid.startswith("MECH_"):
         source = "Stage 8 mechanism"
     delta = fnum(rec.get("dev_equal_macro_mean_pp", rec.get("dev_delta_pp", rec.get("delta_mean_pp", rec.get("boot_mean_pp")))))
-    lo = fnum(rec.get("bonf_k3_low_pp", rec.get("ci95_low_pp", rec.get("dev_ci95_low_pp"))))
-    hi = fnum(rec.get("bonf_k3_high_pp", rec.get("ci95_high_pp", rec.get("dev_ci95_high_pp"))))
+    if use_bonf_k3 and "bonf_k3_low_pp" in rec:
+        lo = fnum(rec["bonf_k3_low_pp"])
+        hi = fnum(rec["bonf_k3_high_pp"])
+        ci_type = "Bonferroni k=3"
+    else:
+        lo = fnum(rec.get("ci95_low_pp", rec.get("dev_ci95_low_pp")))
+        hi = fnum(rec.get("ci95_high_pp", rec.get("dev_ci95_high_pp")))
+        ci_type = "95% bootstrap"
+    if bonf_superiority:
+        verdict = "WIN" if lo > 0.0 else ("LOSS" if hi < 0.0 else "INCONC")
+    else:
+        verdict = verdict_of(rec, lo, hi)
     return {
         "source": source, "dataset": dataset, "subset": subset, "metric": metric,
         "method_a": ma, "scales_a": sa, "variant_a": va, "budget_a": ba,
         "method_b": mb, "scales_b": sb, "variant_b": vb, "budget_b": bb,
         "delta_pp": r2(delta, 3), "ci_low_pp": r2(lo, 3), "ci_high_pp": r2(hi, 3),
-        "ci_type": "Bonferroni k=3" if "bonf_k3_low_pp" in rec else "95% bootstrap",
-        "verdict": verdict_of(rec, lo, hi),
+        "ci_type": ci_type,
+        "verdict": verdict,
         "source_contrast_id": cid,
     }
 
@@ -248,12 +315,20 @@ def build_contrasts() -> list[dict]:
     for rec in read_json("dev27/stage7_dev27_bootstrap.json").values():
         rows.append(contrast_row("Stage 7", "dev27", "", "AUPRO@5", rec, rec["tag_a"], rec["tag_b"]))
     for rec in read_json("mechanism/stage6_bootstrap_verdicts.json"):
-        if rec["key_a"].startswith("m1_"):
+        if rec["key_a"].startswith(("m1_", "m3_")):
             rows.append(contrast_row("Stage 6", "dev27", "", "AUPRO@5", rec, rec["key_a"], rec["key_b"]))
     for rec in read_json("holdouts/stage4_blind_bootstrap_verdicts.json"):
         rows.append(contrast_row("Stage 4 (blind)", rec["dataset"], rec["subset"], "AUPRO@5", rec, rec["model_a"], rec["model_b"]))
+    kolektor_primary = set(read_json("protocol/stage8_blind_lock_manifest.json")["confirmatory_family_kolektor"])
     for rec in read_json("external/kolektorsdd2_bootstrap.json"):
-        rows.append(contrast_row("Stage 8 (pre-locked)", "kolektorsdd2", "", "AUPRO@5", rec, rec["key_a"], rec["key_b"]))
+        is_primary = rec["contrast"] in kolektor_primary
+        src = "Stage 8 (pre-locked, K=3)" if is_primary else "Stage 8 (pre-locked, secondary)"
+        rows.append(
+            contrast_row(
+                src, "kolektorsdd2", "", "AUPRO@5", rec, rec["key_a"], rec["key_b"],
+                use_bonf_k3=is_primary, bonf_superiority=is_primary,
+            )
+        )
     for rec in read_json("external/stage8c_external_small_aupro_bootstrap.json"):
         ds, sub = rec["dataset"].split("/")
         metric = {"aupro_05_pct": "AUPRO@5", "small_aupro_05_pct": "Small-AUPRO@5"}[rec["metric"]]
@@ -419,13 +494,15 @@ def write_contrasts(w: Writer, contrasts: list[dict]) -> None:
 
     header = ["Run", "Data", "Metric", "A", "B", "A - B (pp)", "CI", "Verdict"]
     notes = ["Paired image-cluster bootstrap, 10,000 resamples. Verdict with a +/-0.50 pp margin: "
-             "WIN = CI above +0.50, LOSS = CI below -0.50, EQUIV = CI inside [-0.50, +0.50], INCONC otherwise.",
-             "KolektorSDD2 rows use the pre-registered Bonferroni (k = 3) interval where available."]
+             "WIN = CI above +0.50, LOSS = CI below -0.50, EQUIV = CI inside [-0.50, +0.50], INCONC otherwise."]
     w.md("contrasts_dev27", "Statistical contrasts on Dev-27 (development set)",
          header, rows_for(lambda c: c["dataset"] == "dev27"), notes)
     w.md("contrasts_holdouts", "Statistical contrasts on blind / external datasets",
          header, rows_for(lambda c: c["dataset"] != "dev27"),
-         notes + ["Stage 4 sets were locked before evaluation (blind); KolektorSDD2 was pre-registered."])
+         notes + ["Pre-registered KolektorSDD2 confirmatory rows (K=3) use the Bonferroni (k = 3) interval with a "
+                  "superiority rule (WIN = CI above 0); secondary KolektorSDD2 rows use the 95% bootstrap interval "
+                  "and the +/-0.50 pp margin.",
+                  "Stage 4 sets were locked before evaluation (blind); KolektorSDD2 was pre-registered."])
 
 
 def write_hypotheses(w: Writer, contrasts: list[dict]) -> None:
@@ -697,7 +774,8 @@ def write_efficiency(w: Writer) -> None:
             for r in agg]
     w.md("latency_profile", "Switching product types: bank load and scoring time (median, ms)",
          ["Device", "Method", "Budget", "KiB", "Load (incl. QR)", "QR only", "Score (precomputed features)"], body,
-         ["Stage 8 profile over Dev-27 classes; scoring excludes the shared DINOv2 forward pass.",
+         ["Stage 8 profile over 6 Dev-27 classes (mvtec_ad: bottle, cable, screw; visa: candle, macaroni2, pcb3); "
+          "scoring excludes the shared DINOv2 forward pass.",
           "Stage 3 end-to-end L4 latency (44-58 ms/image incl. backbone, ~234 MiB peak VRAM) is in latency_l4_stage3.csv."])
 
     l4 = annotate(read_csv("efficiency/stage3_l4_profile.csv"), label_col="model", budget_col=None)
@@ -757,6 +835,8 @@ def write_cross_backbone(w: Writer) -> None:
          ["Backbone", "PCA-FP16 full", "Comp-LDCT-GPTQ4 ★ @64 KiB", "Comp-LDCT-RTN4 @64 KiB",
           "PCA-LDCT-Clip4 @64 KiB", "Comp-LDCT-GPTQ4 ★ @32 KiB"], body,
          ["The paper's setting is DINOv2-B/14-reg4, blocks 5-8, two scales.",
+          "The DINOv2-B/14-reg4, blocks 5-8 row comes from the Stage 8B block-depth run (83.28 / 82.59 at 64 KiB), "
+          "which differs by 0.01 / 0.08 pp from Stage 8 Table 8 (83.27 / 82.67 in dev27_64k.md) due to separate L4 run variance.",
           "On WRN50 and CLIP the PCA side wins at 64 KiB: the complement trick is specific to backbones whose "
           "normal patches fill most of the feature space (DINOv2).",
           "DINOv2-S/14 rows come from the Stage 8 S/14 run (64 KiB not run there; 32 KiB shown). The Stage 3 S/14 run "
@@ -766,9 +846,9 @@ def write_cross_backbone(w: Writer) -> None:
 
 
 def write_per_class(w: Writer) -> None:
-    """Long per-class files with the new names (one per source group)."""
-    cols = ["dataset", "subset", "category", "method", "budget", "scales", "backbone", "blocks", "variant", "kib",
-            "aupro5", "small_aupro5", "pixel_ap", "image_auroc", "legacy_label", "source_file"]
+    """Long per-class files with the new names (one per source group, deduplicated by canonical key)."""
+    cols = ["dataset", "subset", "category", "method", "budget", "scales", "backbone", "blocks", "variant", "group",
+            "kib", "aupro5", "small_aupro5", "pixel_ap", "image_auroc", "legacy_label", "source_file"]
     plan = {
         "dev27_per_class": [("dev27/stage8_table8_dev27.csv", "arm", "budget"),
                             ("dev27/stage8c_dev27_rp_pca_tight.csv", "arm", "budget")],
@@ -783,14 +863,23 @@ def write_per_class(w: Writer) -> None:
     }
     for name, srcs in plan.items():
         out = []
+        seen: set[tuple[str, ...]] = set()
         for rel, lab, bcol in srcs:
             for r in annotate(read_csv(rel), label_col=lab, budget_col=bcol):
-                out.append({"dataset": r["dataset"], "subset": r.get("subset", ""), "category": r["category"],
+                subset = r.get("subset", "")
+                norm_subset = subset or "all"
+                key = (r["dataset"], norm_subset, r["category"], r["method"], r["budget_n"],
+                       r["scales"], r["backbone_n"], r["blocks"], r["variant"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append({"dataset": r["dataset"], "subset": subset, "category": r["category"],
                             "method": r["method"], "budget": r["budget_n"], "scales": r["scales"],
                             "backbone": r["backbone_n"], "blocks": r["blocks"], "variant": r["variant"],
-                            "kib": r.get("raw_kib", ""), "aupro5": r.get("aupro_05_pct", ""),
-                            "small_aupro5": r.get("small_aupro_05_pct", ""), "pixel_ap": r.get("pixel_ap_pct", ""),
-                            "image_auroc": r.get("image_auroc_pct", ""), "legacy_label": r[lab], "source_file": rel})
+                            "group": r.get("group", ""), "kib": r.get("raw_kib", ""),
+                            "aupro5": r.get("aupro_05_pct", ""), "small_aupro5": r.get("small_aupro_05_pct", ""),
+                            "pixel_ap": r.get("pixel_ap_pct", ""), "image_auroc": r.get("image_auroc_pct", ""),
+                            "legacy_label": r[lab], "source_file": rel})
         w.csv("per_class", name, out, cols)
 
 
@@ -802,7 +891,8 @@ def write_index(w: Writer) -> None:
         lines.append(f"- [{title}]({name}.md) (CSV: `{name}.csv` where available)")
     lines += ["", "Machine-readable extras: `dev27_all_methods.csv`, `statistical_contrasts.csv`, "
               "`ablation_rotation_quantizer.csv`, `rotation_geometry.csv`, `external_all.csv`, `latency_l4_stage3.csv`, "
-              "`lossless_coding.csv`; per-class rows in `../per_class/`.", ""]
+              "`lossless_coding.csv`, `benchmark_100pct_contrasts.csv`, `benchmark_100pct_sensitivity.csv`, "
+              "`benchmark_100pct_cross_backbone.csv`; per-class rows in `../per_class/`.", ""]
     (w.out / "tables" / "README.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 

@@ -34,19 +34,19 @@ Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default
 
 | Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Comp-INT8 ★** | yes | Comp | none | INT8 | PCA complement basis, per-column INT8 + FP16 scale, QR at load. High-fidelity model for <= 256 KiB. | SC203 B+, B+, B0, SC203-INT8, SC203-BPlus-256KiB, adaptive-INT8, SC203 B+ (INT8) | `B0`, `B1` (no load-time QR), `Bplus_int8`, `Bplus`, `int8` |
-| **Comp-LDCT-GPTQ4 ★** | yes | Comp | LDCT | GPTQ4 | PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Model for 16-156 KiB. | S2, SC203-INT4, SC203 S2 (GPTQ INT4), SC203_S2_64, lock_v2: S2, "v3" / "v3 (ours)" in the 10 Dec 2026 mentor slides | `H_lambda_0.5` (Hessian off-diagonal x0.5), `H_lambda_1.0_S2`, `S1_plus_S2` (MSE-clip scales + GPTQ), `S2_gptq4`, `S2_gptq_int4`, `S2_gptq`, `S2`, `minor_S2` |
+| **Comp-INT8 ★** | yes | Comp | none | INT8 | PCA complement basis, per-column INT8 + FP16 scale, QR at load. High-fidelity model for <= 256 KiB. | SC203 B+, B+, B0, SC203-INT8, SC203-BPlus-256KiB, adaptive-INT8, SC203 B+ (INT8) | `B0`, `B1` (no load-time QR), `Bplus_int8`, `Bplus`, `int8_adaptive`, `int8` |
+| **Comp-LDCT-GPTQ4 ★** | yes | Comp | LDCT | GPTQ4 | PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Model for 16-156 KiB. | S2, SC203-INT4, SC203 S2 (GPTQ INT4), SC203_S2_64, lock_v2: S2, "v3" / "v3 (ours)" in the 10 Dec 2026 mentor slides | `H_lambda_0.5` (Hessian off-diagonal x0.5), `H_lambda_1.0_S2`, `S1_plus_S2` (MSE-clip scales + GPTQ), `S2_gptq4`, `S2_gptq_int4`, `S2_gptq`, `S2`, `gptq_h_diag` (Hessian=diag), `gptq_h_identity` (Hessian=I), `gptq_h_interp05` (Hessian off-diagonal x0.5), `minor_S2`, `no_qr` (no load-time QR), `s2_minor`, `s2` |
 
 ### Ablation of the proposed pipeline
 
 | Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Comp-LDCT-RTN4** | yes | Comp | LDCT | RTN4 | Same rotation as the proposed INT4 model but plain round-to-nearest (isolates the GPTQ gain). | C1, SC203-INT4-LeftRTN, C1 left-DCT INT4, "v3-RTN" in the mentor slides | `C1_dctL4`, `C1_left_dct_rtn`, `C1_rtn`, `C1`, `H_lambda_0.0_C1`, `int4_dct_left`, `minor_C1` |
-| **Comp-DCT2D-RTN4** | yes | Comp | DCT2D | RTN4 | First INT4 codec of the project: 2D DCT + round-to-nearest. | C0, SC203 v3, SC203-INT4-RTN, v3 DCT-INT4, adaptive-2D-DCT-INT4, SC203 v3 C0 (2D-DCT INT4) | `C0_2ddct_int4`, `C0_dct4`, `C0`, `dct2d_rtn_C0`, `int4_dct_2d` |
-| **Comp-LDCT-Clip4** | yes | Comp | LDCT | Clip4 | Left DCT + per-column MSE-optimal clipping, round-to-nearest (isolates scale search from GPTQ). | S1, SC203-INT4-MSEClip, S1 clip INT4 | `S1_clip4`, `S1_diagH_clip` (diag(H)-weighted clip), `S1_mse_clip`, `S1_mseclip`, `S1` |
-| **Comp-RTN4** | yes | Comp | none | RTN4 | No rotation, round-to-nearest INT4 (shows why the rotation is needed). | Raw4, Raw INT4 (minor), SC203-INT4-Raw | `int4_raw`, `minor_raw_rtn`, `raw_rtn` |
-| **Comp-GPTQ4** | yes | Comp | none | GPTQ4 | GPTQ INT4 without any rotation. | - | `raw_gptq` |
-| **Comp-DCT2D-GPTQ4** | yes | Comp | DCT2D | GPTQ4 | GPTQ INT4 after a 2D DCT. | - | `dct2d_gptq` |
+| **Comp-LDCT-RTN4** | yes | Comp | LDCT | RTN4 | Same rotation as the proposed INT4 model but plain round-to-nearest (isolates the GPTQ gain). | C1, SC203-INT4-LeftRTN, C1 left-DCT INT4, "v3-RTN" in the mentor slides | `C1_dctL4`, `C1_left_dct_rtn`, `C1_rtn`, `C1`, `H_lambda_0.0_C1`, `int4_dct_left`, `ldct_rtn4`, `minor_C1` |
+| **Comp-DCT2D-RTN4** | yes | Comp | DCT2D | RTN4 | First INT4 codec of the project: 2D DCT + round-to-nearest. | C0, SC203 v3, SC203-INT4-RTN, v3 DCT-INT4, adaptive-2D-DCT-INT4, SC203 v3 C0 (2D-DCT INT4) | `C0_2ddct_int4`, `C0_dct4`, `C0`, `dct2d_rtn4`, `dct2d_rtn_C0`, `int4_dct_2d` |
+| **Comp-LDCT-Clip4** | yes | Comp | LDCT | Clip4 | Left DCT + per-column MSE-optimal clipping, round-to-nearest (isolates scale search from GPTQ). | S1, SC203-INT4-MSEClip, S1 clip INT4 | `S1_clip4`, `S1_diagH_clip` (diag(H)-weighted clip), `S1_mse_clip`, `S1_mseclip`, `S1`, `ldct_clip4_diagw` (diag(H)-weighted clip), `ldct_clip4` |
+| **Comp-RTN4** | yes | Comp | none | RTN4 | No rotation, round-to-nearest INT4 (shows why the rotation is needed). | Raw4, Raw INT4 (minor), SC203-INT4-Raw | `int4_raw`, `minor_raw_rtn`, `raw_rtn4`, `raw_rtn` |
+| **Comp-GPTQ4** | yes | Comp | none | GPTQ4 | GPTQ INT4 without any rotation. | - | `raw_gptq4`, `raw_gptq` |
+| **Comp-DCT2D-GPTQ4** | yes | Comp | DCT2D | GPTQ4 | GPTQ INT4 after a 2D DCT. | - | `dct2d_gptq4`, `dct2d_gptq` |
 | **Comp-RDCT-RTN4** | results only | Comp | RDCT | RTN4 | Right-only DCT (mixes columns, not features) + round-to-nearest; tests which axis matters. | - | `int4_dct_right` |
 | **Comp-Haar-RTN4** | results only | Comp | Haar | RTN4 | Random Haar-orthogonal left rotation + round-to-nearest; shows any left rotation spreads outliers. | - | `haar_left4`, `int4_haar_left` |
 | **Comp-LDCT-GPTQ4-EigW** | results only | Comp | LDCT | GPTQ4 | Proposed INT4 model with eigenvalue (Ledoit-Wolf) weighted complement scoring. | Eigen-weighted minor, SC203-INT4-WeightedLW, A4 | `S2_weighted_minor_lw`, `lw_minor` |
@@ -63,28 +63,28 @@ Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default
 
 | Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Comp-FP16** | yes | Comp | none | FP16 | PCA complement basis stored in FP16 (no quantization). | - | `minor_fp16`, `twoscale_fp16_adaptive` |
-| **Comp-FP32** | results only | Comp | none | FP32 | Oracle: the same complement columns as the compressed bank, unquantized FP32. | FP32 minor, same cols | `fp32_full`, `fp32_matched`, `fp32_sM_minor256`, `fp32_sM_minor`, `fp32_same_rank`, `minor_fp32_same_rank` |
+| **Comp-FP16** | yes | Comp | none | FP16 | PCA complement basis stored in FP16 (no quantization). | - | `fp16_minor`, `minor_fp16`, `twoscale_fp16_adaptive` |
+| **Comp-FP32** | results only | Comp | none | FP32 | Oracle: the same complement columns as the compressed bank, unquantized FP32. | FP32 minor, same cols | `fp32_full`, `fp32_matched`, `fp32_oracle`, `fp32_sM_minor256`, `fp32_sM_minor`, `fp32_same_rank`, `minor_fp32_same_rank` |
 | **Adapt-INT8** | yes | Adapt | none | INT8 | Comp-INT8 recipe with the adaptive side rule, on non-DINOv2 backbones (may store the PCA side). | - | - |
 | **Adapt-LDCT-RTN4** | yes | Adapt | LDCT | RTN4 | Comp-LDCT-RTN4 recipe with the adaptive side rule, on non-DINOv2 backbones. | - | `adaptive_C1` |
-| **Adapt-LDCT-GPTQ4** | yes | Adapt | LDCT | GPTQ4 | Comp-LDCT-GPTQ4 recipe with the adaptive side rule, on non-DINOv2 backbones. | - | `adaptive_S2` |
+| **Adapt-LDCT-GPTQ4** | yes | Adapt | LDCT | GPTQ4 | Comp-LDCT-GPTQ4 recipe with the adaptive side rule, on non-DINOv2 backbones. | - | `adaptive_S2`, `s2_adaptive` |
 
 ### Baseline on the same DINOv2 features
 
 | Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| **PCA-FP16** | yes | PCA | none | FP16 | Principal PCA subspace in FP16: uncompressed SubspaceAD-style reference (adapted to 2 scales 392+784). | Top FP16 (reference), SubspaceAD-FP16, top FP16 | `top_fp16`, `twoscale_fp16_top` |
+| **PCA-FP16** | yes | PCA | none | FP16 | Principal PCA subspace in FP16: uncompressed SubspaceAD-style reference (adapted to 2 scales 392+784). | Top FP16 (reference), SubspaceAD-FP16, top FP16 | `fp16_top`, `fp16`, `top_fp16`, `twoscale_fp16_top` |
 | **PCA-FP32** | results only | PCA | none | FP32 | Principal PCA subspace in FP32 (same-rank oracle for the PCA side). | - | `fp32_s0_full`, `fp32_sT_top256`, `fp32_sT_top`, `top_fp32_matched`, `top_fp32_same_rank` |
-| **PCA-INT8** | yes | PCA | none | INT8 | Principal PCA subspace, per-column INT8: the obvious way to shrink the reference. | Top INT8, Top-PCA-INT8, top-INT8 | `top_int8` |
+| **PCA-INT8** | yes | PCA | none | INT8 | Principal PCA subspace, per-column INT8: the obvious way to shrink the reference. | Top INT8, Top-PCA-INT8, top-INT8 | `int8_top`, `top_int8` |
 | **PCA-RTN4** | yes | PCA | none | RTN4 | Principal PCA subspace, INT4 round-to-nearest without rotation. | - | `top_int4_raw` |
 | **PCA-DCT2D-RTN4** | yes | PCA | DCT2D | RTN4 | Principal PCA subspace with the 2D-DCT INT4 codec. | - | `top_int4_dct` |
 | **PCA-LDCT-RTN4** | yes | PCA | LDCT | RTN4 | Principal PCA subspace with left DCT + RTN INT4 (fair-top control). | - | `top_left_dct_rtn` |
 | **PCA-LDCT-Clip4** | yes | PCA | LDCT | Clip4 | Principal PCA subspace with left DCT + MSE-clip INT4 (fair-top control). | top INT4 clip | `top_left_dct_s1`, `top_s1` |
-| **PCA-LDCT-GPTQ4** | yes | PCA | LDCT | GPTQ4 | Principal PCA subspace with the full proposed INT4 recipe (fair-top control). | Top + S2 (fair top) | `top_S2`, `top_left_dct_s2` |
+| **PCA-LDCT-GPTQ4** | yes | PCA | LDCT | GPTQ4 | Principal PCA subspace with the full proposed INT4 recipe (fair-top control). | Top + S2 (fair top) | `s2_top`, `top_S2`, `top_left_dct_s2` |
 | **RP-PCA-FP16** | results only | RP-PCA | random projection | FP16 | Random projection to d dims, then PCA, stored in FP16 (original sizing rule). | RP-PCA orig | `rp_pca_fp16` |
-| **RP-PCA-Tight-FP16** | results only | RP-PCA | random projection | FP16 | RP-PCA with a binary search over the projection size so the bank uses the whole byte budget. | RP-PCA Tight, RP-PCA tight (8C) | `rp_pca_tight_fp16` |
-| **Mahalanobis-LW** | results only | Gaussian | none | FP32 | Global patch Mahalanobis distance with Ledoit-Wolf covariance (not spatial PaDiM). | Mahalanobis (LW, full) | `full_mahalanobis_lw`, `maha_lw` |
-| **DiagGauss-LW** | results only | Gaussian | none | FP32 | Diagonal Gaussian floor (ignores feature correlations). | Diagonal Gaussian, A2 | `diag_gauss`, `diag_lw` |
+| **RP-PCA-Tight-FP16** | results only | RP-PCA | random projection | FP16 | RP-PCA with a binary search over the projection size so the bank uses the whole byte budget. | RP-PCA Tight, RP-PCA tight (8C) | `rp_pca_tight_fp16`, `rp_pca_tight` |
+| **Mahalanobis-LW** | results only | Gaussian | none | FP32 | Global patch Mahalanobis distance with Ledoit-Wolf covariance (not spatial PaDiM). | Mahalanobis (LW, full) | `full_mahalanobis_lw`, `maha_lw`, `mahalanobis_lw` |
+| **DiagGauss-LW** | results only | Gaussian | none | FP32 | Diagonal Gaussian floor (ignores feature correlations). | Diagonal Gaussian, A2 | `diag_gauss_lw`, `diag_gauss`, `diag_lw` |
 | **MeanOnly** | results only | Gaussian | none | FP32 | Distance to the mean feature only (lowest floor). | Mean-only \|\|x-mu\|\|^2, A1 | `mean_only` |
 | **Coreset-FP16-1NN** | results only | Memory bank | none | FP16 | Greedy coreset of patch features in FP16, plain 1-NN scoring (no PatchCore re-weighting). | - | `coreset_fp16` |
 | **Coreset-INT8-1NN** | results only | Memory bank | none | INT8 | Greedy coreset sized to the byte budget, INT8 patches, plain 1-NN scoring. | - | `coreset_int8` |
@@ -99,7 +99,7 @@ Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default
 - Stage 0-5 labels `<side>_<codec>_<budget>` (e.g. `adaptive_int8_256k`, `top_fp16_full`, `adaptive_int4_dct_64k_qr0`): side `adaptive`/`minor` -> `Comp`, `top` -> `PCA`; codec `int8` -> `INT8`, `int4_raw` -> `RTN4`, `int4_dct` -> `DCT2D-RTN4`; `_qr0` -> `-noQR`.
 - Prefixes `single_392_` / `single_784_` -> `scales` column; `s14_` -> backbone DINOv2-S/14; `early_1_4__` / `mid_5_8__` / `late_8_11__` -> `blocks` column.
 - Suffixes `_16k` ... `_256k` / `_full` -> `budget` column.
-- `S2_gamma_*`, `S2_order_*`, `S2_64k_<post-processing>` -> `Comp-LDCT-GPTQ4` with a `variant` column.
+- `S2_gamma_*`, `S2_order_*`, `S2_64k_<post-processing>`, and 100%-train `gamma_*`, `order_*`, `tau_*`, `no_qr` -> `Comp-LDCT-GPTQ4` (or `Adapt-LDCT-GPTQ4` for `tau <= 0.98`) with a `variant` column.
 - Stage 2 head ablations `M5_*` -> `Comp-DCT2D-RTN4` at full rank with the head in `variant`; prefix `b59_` -> blocks 5-9.
 - Stage 9 `DPLO_*` -> `Comp-LDCT-DPLO4` with the solver setting in `variant`.
 - Stage 6 M1 rows with `side = top` -> the `PCA-` version of the codec.

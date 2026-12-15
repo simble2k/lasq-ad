@@ -6,3 +6,4 @@
 | Comp-LDCT-GPTQ4 ★ @ 64 KiB | 98.12 | 100.00 | 79.65 | 79.42 | 18.11 |
 
 - The benchmark's pixel threshold flags almost every normal image, so ClassF1 is within 0.25 pp of a detector that flags everything; it says nothing about the bank. AU-PRO@0.05 and SegF1 are reported instead.
+- Exact value for Comp-LDCT-GPTQ4 good images flagged is 98.125% (shown as 98.12 under round-half-to-even; 98.13 under half-up).

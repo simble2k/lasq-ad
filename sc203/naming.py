@@ -201,23 +201,28 @@ OUT_OF_SCOPE: tuple[tuple[str, str, str], ...] = (
 ARM_TO_METHOD: dict[str, str] = {
     # proposed
     "Bplus_int8": "Comp-INT8", "Bplus": "Comp-INT8", "B0": "Comp-INT8", "int8": "Comp-INT8",
+    "int8_adaptive": "Comp-INT8",
     "S2": "Comp-LDCT-GPTQ4", "S2_gptq_int4": "Comp-LDCT-GPTQ4", "S2_gptq4": "Comp-LDCT-GPTQ4",
-    "H_lambda_1.0_S2": "Comp-LDCT-GPTQ4", "minor_S2": "Comp-LDCT-GPTQ4",
+    "H_lambda_1.0_S2": "Comp-LDCT-GPTQ4", "minor_S2": "Comp-LDCT-GPTQ4", "s2_minor": "Comp-LDCT-GPTQ4",
+    "s2": "Comp-LDCT-GPTQ4",
     # ablations
     "C1": "Comp-LDCT-RTN4", "C1_left_dct_rtn": "Comp-LDCT-RTN4", "C1_dctL4": "Comp-LDCT-RTN4",
     "H_lambda_0.0_C1": "Comp-LDCT-RTN4", "int4_dct_left": "Comp-LDCT-RTN4", "minor_C1": "Comp-LDCT-RTN4",
+    "ldct_rtn4": "Comp-LDCT-RTN4",
     "C0": "Comp-DCT2D-RTN4", "C0_2ddct_int4": "Comp-DCT2D-RTN4", "C0_dct4": "Comp-DCT2D-RTN4",
-    "dct2d_rtn_C0": "Comp-DCT2D-RTN4", "int4_dct_2d": "Comp-DCT2D-RTN4",
+    "dct2d_rtn_C0": "Comp-DCT2D-RTN4", "int4_dct_2d": "Comp-DCT2D-RTN4", "dct2d_rtn4": "Comp-DCT2D-RTN4",
     "S1": "Comp-LDCT-Clip4", "S1_mse_clip": "Comp-LDCT-Clip4", "S1_clip4": "Comp-LDCT-Clip4",
-    "int4_raw": "Comp-RTN4", "raw_rtn": "Comp-RTN4", "minor_raw_rtn": "Comp-RTN4",
-    "raw_gptq": "Comp-GPTQ4", "dct2d_gptq": "Comp-DCT2D-GPTQ4",
+    "ldct_clip4": "Comp-LDCT-Clip4",
+    "int4_raw": "Comp-RTN4", "raw_rtn": "Comp-RTN4", "minor_raw_rtn": "Comp-RTN4", "raw_rtn4": "Comp-RTN4",
+    "raw_gptq": "Comp-GPTQ4", "raw_gptq4": "Comp-GPTQ4",
+    "dct2d_gptq": "Comp-DCT2D-GPTQ4", "dct2d_gptq4": "Comp-DCT2D-GPTQ4",
     "int4_dct_right": "Comp-RDCT-RTN4", "int4_haar_left": "Comp-Haar-RTN4", "haar_left4": "Comp-Haar-RTN4",
     "S2_weighted_minor_lw": "Comp-LDCT-GPTQ4-EigW", "lw_minor": "Comp-LDCT-GPTQ4-EigW",
     # controls
-    "twoscale_fp16_adaptive": "Comp-FP16", "minor_fp16": "Comp-FP16",
+    "twoscale_fp16_adaptive": "Comp-FP16", "minor_fp16": "Comp-FP16", "fp16_minor": "Comp-FP16",
     "fp32_matched": "Comp-FP32", "minor_fp32_same_rank": "Comp-FP32", "fp32_same_rank": "Comp-FP32",
-    "fp32_sM_minor256": "Comp-FP32",
-    "adaptive_C1": "Adapt-LDCT-RTN4", "adaptive_S2": "Adapt-LDCT-GPTQ4",
+    "fp32_sM_minor256": "Comp-FP32", "fp32_oracle": "Comp-FP32",
+    "adaptive_C1": "Adapt-LDCT-RTN4", "adaptive_S2": "Adapt-LDCT-GPTQ4", "s2_adaptive": "Adapt-LDCT-GPTQ4",
     "fp32_full": "Comp-FP32", "fp32_sM_minor": "Comp-FP32", "fp32_sT_top": "PCA-FP32",
     # Stage 9 labels
     "C1_rtn": "Comp-LDCT-RTN4", "S1_mseclip": "Comp-LDCT-Clip4", "S2_gptq": "Comp-LDCT-GPTQ4",
@@ -225,17 +230,17 @@ ARM_TO_METHOD: dict[str, str] = {
     "minor_S3_DPLO": "Comp-LDCT-DPLO4",
     "Projected_S2": "Comp-LDCT-ProjGPTQ4", "CD_Surrogate": "Comp-LDCT-CD4", "minor_CD_Surrogate": "Comp-LDCT-CD4",
     # baselines
-    "top_fp16": "PCA-FP16", "twoscale_fp16_top": "PCA-FP16",
+    "top_fp16": "PCA-FP16", "twoscale_fp16_top": "PCA-FP16", "fp16_top": "PCA-FP16", "fp16": "PCA-FP16",
     "top_fp32_same_rank": "PCA-FP32", "top_fp32_matched": "PCA-FP32",
     "fp32_s0_full": "PCA-FP32", "fp32_sT_top256": "PCA-FP32",
-    "top_int8": "PCA-INT8",
+    "top_int8": "PCA-INT8", "int8_top": "PCA-INT8",
     "top_int4_raw": "PCA-RTN4", "top_int4_dct": "PCA-DCT2D-RTN4",
     "top_left_dct_rtn": "PCA-LDCT-RTN4",
     "top_left_dct_s1": "PCA-LDCT-Clip4", "top_s1": "PCA-LDCT-Clip4",
-    "top_left_dct_s2": "PCA-LDCT-GPTQ4", "top_S2": "PCA-LDCT-GPTQ4",
-    "rp_pca_fp16": "RP-PCA-FP16", "rp_pca_tight_fp16": "RP-PCA-Tight-FP16",
-    "full_mahalanobis_lw": "Mahalanobis-LW", "maha_lw": "Mahalanobis-LW",
-    "diag_lw": "DiagGauss-LW", "diag_gauss": "DiagGauss-LW", "mean_only": "MeanOnly",
+    "top_left_dct_s2": "PCA-LDCT-GPTQ4", "top_S2": "PCA-LDCT-GPTQ4", "s2_top": "PCA-LDCT-GPTQ4",
+    "rp_pca_fp16": "RP-PCA-FP16", "rp_pca_tight_fp16": "RP-PCA-Tight-FP16", "rp_pca_tight": "RP-PCA-Tight-FP16",
+    "full_mahalanobis_lw": "Mahalanobis-LW", "maha_lw": "Mahalanobis-LW", "mahalanobis_lw": "Mahalanobis-LW",
+    "diag_lw": "DiagGauss-LW", "diag_gauss": "DiagGauss-LW", "diag_gauss_lw": "DiagGauss-LW", "mean_only": "MeanOnly",
     "coreset_fp16": "Coreset-FP16-1NN", "coreset_int8": "Coreset-INT8-1NN",
     "coreset_pq_K16": "Coreset-PQ16-1NN", "coreset_pq_K32": "Coreset-PQ32-1NN",
     "coreset_pq_K64": "Coreset-PQ64-1NN",
@@ -244,8 +249,13 @@ ARM_TO_METHOD: dict[str, str] = {
 # Arm stems that are hyper-parameter variants of a method.
 ARM_VARIANTS: dict[str, tuple[str, str]] = {
     "B1": ("Comp-INT8", "no load-time QR"),
+    "no_qr": ("Comp-LDCT-GPTQ4", "no load-time QR"),
     "S1_diagH_clip": ("Comp-LDCT-Clip4", "diag(H)-weighted clip"),
+    "ldct_clip4_diagw": ("Comp-LDCT-Clip4", "diag(H)-weighted clip"),
     "H_lambda_0.5": ("Comp-LDCT-GPTQ4", "Hessian off-diagonal x0.5"),
+    "gptq_h_interp05": ("Comp-LDCT-GPTQ4", "Hessian off-diagonal x0.5"),
+    "gptq_h_identity": ("Comp-LDCT-GPTQ4", "Hessian=I"),
+    "gptq_h_diag": ("Comp-LDCT-GPTQ4", "Hessian=diag"),
     "S1_plus_S2": ("Comp-LDCT-GPTQ4", "MSE-clip scales + GPTQ"),
     "S3_DPLO_locked": ("Comp-LDCT-DPLO4", "locked Pilot-8 configuration"),
 }
@@ -291,9 +301,24 @@ _TAG_CODEC = {
     ("PCA", "int4_dct"): "PCA-DCT2D-RTN4", ("PCA", "int4_raw"): "PCA-RTN4",
 }
 _BUDGET_RE = re.compile(r"^(.*?)_(\d+k|full)$")
-_BLOCK_PREFIX = {"early_1_4__": "1-4", "mid_5_8__": "5-8", "late_8_11__": "8-11"}
-_BACKBONE_LABEL = {"wrn50": "WideResNet-50", "wrn50_2": "WideResNet-50", "clip_b16": "CLIP ViT-B/16",
-                   "clip_vit_b16": "CLIP ViT-B/16"}
+_BLOCK_PREFIX = {
+    "early_1_4__": "1-4", "mid_5_8__": "5-8", "late_8_11__": "8-11",
+    "blk_early_1_4_": "1-4", "blk_midplus_5_9_": "5-9", "blk_late_8_11_": "8-11",
+}
+_RES_PREFIX_RE = re.compile(r"^res_(\d+(?:_\d+)?)_(.*)$")
+_S2_100PCT_VARIANT_RE = re.compile(r"^s2_(\d+k)_(.+)$")
+_S2_100PCT_VARIANTS = {
+    "fusion_20_80": "fusion 0.2/0.8", "fusion_30_70": "fusion 0.3/0.7",
+    "fusion_50_50": "fusion 0.5/0.5", "fusion_60_40": "fusion 0.6/0.4",
+    "fusion_70_30": "fusion 0.7/0.3",
+    "blur_none": "no blur", "blur_box3": "box blur 3x3", "blur_gauss25": "Gaussian blur k=25",
+    "mtop_0.5pct": "top-k=0.5%", "mtop_2.0pct": "top-k=2.0%",
+    "strided": "strided complement columns",
+    "rank_prop": "rank-proportional budget split",
+    "bytesplit_40_60": "40/60 fusion-ratio budget split",
+}
+_BACKBONE_LABEL = {"dinov2_s14": "DINOv2-S/14-reg4", "wrn50": "WideResNet-50", "wrn50_2": "WideResNet-50",
+                   "clip_b16": "CLIP ViT-B/16", "clip_vit_b16": "CLIP ViT-B/16"}
 
 
 class UnknownLegacyName(KeyError):
@@ -350,6 +375,10 @@ def _parse(arm: str, backbone: str | None) -> Parsed:
     for prefix, blocks in _BLOCK_PREFIX.items():
         if stem.startswith(prefix):
             stem, attrs["blocks"] = stem[len(prefix):], blocks
+    res_m = _RES_PREFIX_RE.match(stem)
+    if res_m:
+        attrs["scales"] = res_m.group(1).replace("_", "+")
+        stem = res_m.group(2)
     if stem.startswith("s14_"):
         stem, attrs["backbone"] = stem[4:], "DINOv2-S/14-reg4"
     for side in ("392", "784"):
@@ -358,6 +387,14 @@ def _parse(arm: str, backbone: str | None) -> Parsed:
     is_dino_b14 = backbone is None or backbone.startswith("dinov2_b14") or backbone == DEFAULT_BACKBONE
     if backbone and not is_dino_b14:
         attrs["backbone"] = _BACKBONE_LABEL.get(backbone, backbone)
+
+    s2_var = _S2_100PCT_VARIANT_RE.match(stem)
+    if s2_var:
+        b_tok, tail = s2_var.groups()
+        if tail in ("single_392", "single_784"):
+            return Parsed("Comp-LDCT-GPTQ4", budget=b_tok, scales=tail.split("_")[1], **attrs)
+        if tail in _S2_100PCT_VARIANTS:
+            return Parsed("Comp-LDCT-GPTQ4", budget=b_tok, variant=_S2_100PCT_VARIANTS[tail], **attrs)
 
     tag = _TAG_RE.match(stem)
     if tag:
@@ -391,18 +428,35 @@ def _parse(arm: str, backbone: str | None) -> Parsed:
         method, variant = ARM_VARIANTS[stem]
         if stem == "B1":
             qr, variant = False, ""
+        elif stem == "no_qr":
+            qr, variant, budget = False, "", "64k"
     elif stem.startswith("S2_gamma_"):
         method, variant = "Comp-LDCT-GPTQ4", f"damping gamma={stem[len('S2_gamma_'):]}"
+    elif stem.startswith("gamma_"):
+        method, budget, variant = "Comp-LDCT-GPTQ4", "64k", f"damping gamma={stem[len('gamma_'):]}"
     elif stem.startswith("S2_order_"):
         method, variant = "Comp-LDCT-GPTQ4", f"act-order={stem[len('S2_order_'):]}"
+    elif stem.startswith("order_"):
+        method, budget, variant = "Comp-LDCT-GPTQ4", "64k", f"act-order={stem[len('order_'):]}"
+    elif stem.startswith("tau_"):
+        tau_val = stem[len("tau_"):]
+        method = "Comp-LDCT-GPTQ4" if float(tau_val) >= 0.99 else "Adapt-LDCT-GPTQ4"
+        budget, variant = "64k", f"tau={tau_val}"
     elif stem.startswith("S2_64k_"):
         method, budget, variant = "Comp-LDCT-GPTQ4", "64k", f"post-processing={stem[len('S2_64k_'):]}"
     else:
         raise UnknownLegacyName(arm)
 
-    # Adaptive-side banks on other backbones may store the PCA side: name them honestly.
-    if not is_dino_b14 and stem in ("Bplus", "Bplus_int8"):
+    # Adaptive-side banks on DINOv2-B/14 always select the complement (verified 27/27 classes);
+    # on other backbones they may store the PCA side, so name them honestly.
+    if is_dino_b14 and stem == "s2_adaptive":
+        method = "Comp-LDCT-GPTQ4"
+    if not is_dino_b14 and stem in ("Bplus", "Bplus_int8", "int8_adaptive"):
         method = "Adapt-INT8"
+    if stem == "diag_gauss_lw" and budget == "6k":
+        budget = "floor_6k"
+    elif stem == "mean_only" and budget == "3k":
+        budget = "floor_3k"
     return Parsed(method=method, budget=budget, variant=variant, qr=qr, **attrs)
 
 

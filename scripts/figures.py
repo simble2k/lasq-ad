@@ -119,17 +119,17 @@ def external(tables: Path, out: Path) -> None:
     for ax, (ds, sub, title) in zip(axes, sets):
         idx = {(r["method"], r["budget"]): r for r in rows if r["dataset"] == ds and r["subset"] == sub
                and r["scales"] == "392+784"}
-        vals = [(m, float(idx[(m, "64k")]["aupro5"])) for m in methods if (m, "64k") in idx]
+        vals = [(y, m, float(idx[(m, "64k")]["aupro5"])) for y, m in enumerate(methods) if (m, "64k") in idx]
         ref = float(idx[("PCA-FP16", "full")]["aupro5"])
-        lo = min(v for _, v in vals + [("", ref)])
-        hi = max(v for _, v in vals + [("", ref)])
+        lo = min(v for _, _, v in vals + [(0, "", ref)])
+        hi = max(v for _, _, v in vals + [(0, "", ref)])
         box = {"boxstyle": "round,pad=0.15", "facecolor": SURFACE, "edgecolor": "none"}
-        for y, (m, v) in enumerate(vals):
+        for y, m, v in vals:
             c = OURS_DOT if m in OURS else OTHER_DOT
             ax.scatter([v], [y], s=70, color=c, edgecolors=SURFACE, linewidths=2, zorder=4)
             ax.text(v, y - 0.22, f"{v:.1f}", ha="center", va="bottom", color=INK, fontsize=8.5, bbox=box, zorder=5)
         ax.axvline(ref, color=INK2, linewidth=1.5, linestyle=(0, (6, 4)), zorder=2)
-        ax.text(ref, len(vals) - 0.35, f"PCA-FP16 full: {ref:.1f}", ha="center", va="top", color=INK2,
+        ax.text(ref, len(methods) - 0.35, f"PCA-FP16 full: {ref:.1f}", ha="center", va="top", color=INK2,
                 fontsize=8, bbox=box, zorder=5)
         pad = (hi - lo) * 0.15 + 0.5
         ax.set_xlim(lo - pad, hi + pad)

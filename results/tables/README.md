@@ -36,6 +36,8 @@ Method names: see [NAMING.md](../../NAMING.md). ★ = proposed method.
 - [Is there room left above the proposed INT4 codec? Quantization ceiling (Stage 9, Dev-27, AUPRO@5)](stage9_ceiling.md) (CSV: `stage9_ceiling.csv` where available)
 - [Stage 9 pilot: can a smarter INT4 optimiser beat GPTQ? (8 hardest classes, AUPRO@5)](stage9_pilot.md) (CSV: `stage9_pilot.csv` where available)
 - [Stage 7 pre-registered promotion gates for a new INT4 codec](encoder_selection_gates.md) (CSV: `encoder_selection_gates.csv` where available)
+- [100%-train full-frame benchmark results (Dev-27, 256x256)](benchmark_100pct_results.md) (CSV: `benchmark_100pct_results.csv` where available)
+- [100%-train full-frame ablation study (Dev-27, 256x256)](benchmark_100pct_ablations.md) (CSV: `benchmark_100pct_ablations.csv` where available)
 - [Ablations and robustness: question -> answer -> table](ablations.md) (CSV: `ablations.csv` where available)
 
-Machine-readable extras: `dev27_all_methods.csv`, `statistical_contrasts.csv`, `ablation_rotation_quantizer.csv`, `rotation_geometry.csv`, `external_all.csv`, `latency_l4_stage3.csv`, `lossless_coding.csv`; per-class rows in `../per_class/`.
+Machine-readable extras: `dev27_all_methods.csv`, `statistical_contrasts.csv`, `ablation_rotation_quantizer.csv`, `rotation_geometry.csv`, `external_all.csv`, `latency_l4_stage3.csv`, `lossless_coding.csv`, `benchmark_100pct_contrasts.csv`, `benchmark_100pct_sensitivity.csv`, `benchmark_100pct_cross_backbone.csv`; per-class rows in `../per_class/`.

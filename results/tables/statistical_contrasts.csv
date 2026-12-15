@@ -44,20 +44,20 @@ Stage 7,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,64k,Comp-DCT2D-RTN4,392+784,,64k
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-DCT2D-RTN4,392+784,,64k,0.488,0.321,0.652,95% bootstrap,INCONC,PROMOTE_64k_S2_vs_C0
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,full,Comp-DCT2D-RTN4,392+784,,full,0.191,0.117,0.266,95% bootstrap,EQUIV,GUARD_full_S1_vs_C0
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,full,Comp-DCT2D-RTN4,392+784,,full,0.325,0.242,0.409,95% bootstrap,EQUIV,GUARD_full_S2_vs_C0
-Stage 8 mechanism,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,full,Comp-LDCT-RTN4,392+784,,full,0.165,0.079,0.251,95% bootstrap,EQUIV,MECH_full_S1_vs_C1
-Stage 8 mechanism,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,full,Comp-LDCT-RTN4,392+784,,full,0.300,0.225,0.377,95% bootstrap,EQUIV,MECH_full_S2_vs_C1
+Stage 7,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,full,Comp-LDCT-RTN4,392+784,,full,0.165,0.079,0.251,95% bootstrap,EQUIV,MECH_full_S1_vs_C1
+Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,full,Comp-LDCT-RTN4,392+784,,full,0.300,0.225,0.377,95% bootstrap,EQUIV,MECH_full_S2_vs_C1
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,full,Comp-LDCT-Clip4,392+784,,full,0.135,0.071,0.199,95% bootstrap,EQUIV,HEAD2HEAD_full_S2_vs_S1
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-RTN4,392+784,,full,Comp-DCT2D-RTN4,392+784,,full,0.025,-0.066,0.115,95% bootstrap,EQUIV,TECH_full_C1_vs_C0
 Stage 7,dev27,,AUPRO@5,Comp-INT8-noQR,392+784,,full,Comp-INT8,392+784,,full,-0.001,-0.002,0.000,95% bootstrap,EQUIV,ABL_full_B1_vs_B0
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,128k,Comp-DCT2D-RTN4,392+784,,128k,0.097,0.004,0.186,95% bootstrap,EQUIV,GUARD_128k_S1_vs_C0
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,128k,Comp-DCT2D-RTN4,392+784,,128k,0.282,0.193,0.371,95% bootstrap,EQUIV,GUARD_128k_S2_vs_C0
-Stage 8 mechanism,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,128k,Comp-LDCT-RTN4,392+784,,128k,0.134,0.025,0.244,95% bootstrap,EQUIV,MECH_128k_S1_vs_C1
-Stage 8 mechanism,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,128k,Comp-LDCT-RTN4,392+784,,128k,0.320,0.226,0.417,95% bootstrap,EQUIV,MECH_128k_S2_vs_C1
+Stage 7,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,128k,Comp-LDCT-RTN4,392+784,,128k,0.134,0.025,0.244,95% bootstrap,EQUIV,MECH_128k_S1_vs_C1
+Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,128k,Comp-LDCT-RTN4,392+784,,128k,0.320,0.226,0.417,95% bootstrap,EQUIV,MECH_128k_S2_vs_C1
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,128k,Comp-LDCT-Clip4,392+784,,128k,0.186,0.110,0.264,95% bootstrap,EQUIV,HEAD2HEAD_128k_S2_vs_S1
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-RTN4,392+784,,128k,Comp-DCT2D-RTN4,392+784,,128k,-0.037,-0.149,0.076,95% bootstrap,EQUIV,TECH_128k_C1_vs_C0
 Stage 7,dev27,,AUPRO@5,Comp-INT8-noQR,392+784,,128k,Comp-INT8,392+784,,128k,0.000,-0.001,0.002,95% bootstrap,EQUIV,ABL_128k_B1_vs_B0
-Stage 8 mechanism,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,64k,Comp-LDCT-RTN4,392+784,,64k,0.283,0.098,0.473,95% bootstrap,EQUIV,MECH_64k_S1_vs_C1
-Stage 8 mechanism,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-LDCT-RTN4,392+784,,64k,0.555,0.371,0.744,95% bootstrap,INCONC,MECH_64k_S2_vs_C1
+Stage 7,dev27,,AUPRO@5,Comp-LDCT-Clip4,392+784,,64k,Comp-LDCT-RTN4,392+784,,64k,0.283,0.098,0.473,95% bootstrap,EQUIV,MECH_64k_S1_vs_C1
+Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-LDCT-RTN4,392+784,,64k,0.555,0.371,0.744,95% bootstrap,INCONC,MECH_64k_S2_vs_C1
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-LDCT-Clip4,392+784,,64k,0.272,0.155,0.394,95% bootstrap,EQUIV,HEAD2HEAD_64k_S2_vs_S1
 Stage 7,dev27,,AUPRO@5,Comp-LDCT-RTN4,392+784,,64k,Comp-DCT2D-RTN4,392+784,,64k,-0.067,-0.286,0.147,95% bootstrap,EQUIV,TECH_64k_C1_vs_C0
 Stage 7,dev27,,AUPRO@5,Comp-INT8-noQR,392+784,,64k,Comp-INT8,392+784,,64k,-0.001,-0.003,0.001,95% bootstrap,EQUIV,ABL_64k_B1_vs_B0
@@ -76,6 +76,10 @@ Stage 6,dev27,,AUPRO@5,Comp-DCT2D-RTN4,392+784,,64k,Comp-Haar-RTN4,392+784,,64k,
 Stage 6,dev27,,AUPRO@5,Comp-LDCT-RTN4,392+784,,64k,Comp-Haar-RTN4,392+784,,64k,-0.059,-0.257,0.137,95% bootstrap,EQUIV,CONTROL_64k_dct_left_vs_haar_left
 Stage 6,dev27,,AUPRO@5,Comp-DCT2D-RTN4,392+784,,full,Comp-RTN4,392+784,,full,0.931,0.714,1.151,95% bootstrap,WIN,FACTORIAL_full_dct2d_vs_raw
 Stage 6,dev27,,AUPRO@5,Comp-DCT2D-RTN4,392+784,,full,Comp-Haar-RTN4,392+784,,full,-0.024,-0.117,0.070,95% bootstrap,EQUIV,CONTROL_full_dct2d_vs_haar_left
+Stage 6,dev27,,AUPRO@5,Comp-DCT2D-RTN4,392+784,"spectral-optimal split, contiguous",64k,Comp-DCT2D-RTN4,392+784,"equal 50/50 split, contiguous",64k,0.411,0.072,0.745,95% bootstrap,INCONC,EXPLORATORY_64k_spectral_opt_vs_50_50
+Stage 6,dev27,,AUPRO@5,Comp-DCT2D-RTN4,392+784,"equal 50/50 split, strided",64k,Comp-DCT2D-RTN4,392+784,"equal 50/50 split, contiguous",64k,0.555,0.280,0.825,95% bootstrap,INCONC,EXPLORATORY_64k_strided_vs_contiguous
+Stage 6,dev27,,AUPRO@5,Comp-DCT2D-RTN4,392+784,"spectral-optimal split, contiguous",128k,Comp-DCT2D-RTN4,392+784,"equal 50/50 split, contiguous",128k,0.014,-0.128,0.156,95% bootstrap,EQUIV,EXPLORATORY_128k_spectral_opt_vs_50_50
+Stage 6,dev27,,AUPRO@5,Comp-DCT2D-RTN4,392+784,"equal 50/50 split, strided",128k,Comp-DCT2D-RTN4,392+784,"equal 50/50 split, contiguous",128k,0.073,-0.066,0.216,95% bootstrap,EQUIV,EXPLORATORY_128k_strided_vs_contiguous
 Stage 4 (blind),mpdd,all,AUPRO@5,Comp-INT8,392+784,,full,PCA-INT8,392+784,,full,-0.017,-0.038,0.005,95% bootstrap,EQUIV,H1_adaptive_int8_vs_top_int8_full
 Stage 4 (blind),mpdd,all,AUPRO@5,Comp-INT8,392+784,,full,PCA-FP16,392+784,,full,-0.014,-0.028,-0.000,95% bootstrap,EQUIV,H1_adaptive_int8_vs_top_fp16_full
 Stage 4 (blind),mpdd,all,AUPRO@5,Comp-INT8,392+784,,256k,PCA-INT8,392+784,,256k,5.556,4.792,6.351,95% bootstrap,WIN,H2_256k_adaptive_int8_vs_top_int8
@@ -131,19 +135,19 @@ Stage 4 (blind),mvtec_ad2,test_public,AUPRO@5,Comp-DCT2D-RTN4,392+784,,128k,PCA-
 Stage 4 (blind),mvtec_ad2,test_public,AUPRO@5,Comp-DCT2D-RTN4,392+784,,128k,Comp-RTN4,392+784,,128k,0.561,0.073,1.044,95% bootstrap,INCONC,H4_128k_dct_int4_vs_raw_int4
 Stage 4 (blind),mvtec_ad2,test_public,AUPRO@5,Comp-DCT2D-RTN4,392+784,,64k,Comp-INT8,392+784,,64k,1.860,1.133,2.585,95% bootstrap,WIN,H4_64k_dct_int4_vs_adaptive_int8
 Stage 4 (blind),mvtec_ad2,test_public,AUPRO@5,Comp-DCT2D-RTN4,392+784,,64k,Comp-RTN4,392+784,,64k,2.669,1.778,3.585,95% bootstrap,WIN,H4_64k_dct_int4_vs_raw_int4
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-LDCT-RTN4,392+784,,64k,0.492,0.143,0.929,Bonferroni k=3,INCONC,S2_64k_vs_C1_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-INT8,392+784,,64k,0.247,-0.248,0.726,Bonferroni k=3,INCONC,S2_64k_vs_Bplus_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,PCA-LDCT-Clip4,392+784,,64k,0.948,0.360,1.655,Bonferroni k=3,INCONC,S2_64k_vs_TopS1_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,PCA-LDCT-GPTQ4,392+784,,64k,1.020,0.401,1.769,Bonferroni k=3,INCONC,S2_64k_vs_TopS2_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,DiagGauss-LW,392+784,,,31.664,26.838,36.622,Bonferroni k=3,WIN,S2_64k_vs_DiagLW
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Mahalanobis-LW,392+784,,,0.337,-0.135,0.901,Bonferroni k=3,INCONC,S2_64k_vs_FullMahalLW
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Coreset-INT8-1NN,392+784,,64k,9.547,6.042,13.891,Bonferroni k=3,WIN,S2_64k_vs_CoresetINT8_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Coreset-PQ16-1NN,392+784,,64k,4.839,2.806,7.398,Bonferroni k=3,WIN,S2_64k_vs_CoresetPQ_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,RP-PCA-FP16,392+784,,64k,3.103,1.448,5.189,Bonferroni k=3,WIN,S2_64k_vs_RPPCA_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-LDCT-GPTQ4,784,,64k,1.473,0.439,3.025,Bonferroni k=3,INCONC,S2_64k_vs_Single_64k
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,full,PCA-FP16,392+784,,full,0.054,-0.031,0.146,Bonferroni k=3,EQUIV,S2_full_vs_top_fp16_full
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-INT8,392+784,,full,PCA-FP16,392+784,,full,-0.012,-0.030,0.002,Bonferroni k=3,EQUIV,Bplus_full_vs_top_fp16_full
-Stage 8 (pre-locked),kolektorsdd2,,AUPRO@5,Comp-INT8,392+784,,256k,Coreset-PQ64-1NN,392+784,,256k,0.896,-0.137,2.452,Bonferroni k=3,INCONC,Bplus_256k_vs_CoresetPQ_256k
+"Stage 8 (pre-locked, K=3)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-LDCT-RTN4,392+784,,64k,0.492,0.143,0.929,Bonferroni k=3,WIN,S2_64k_vs_C1_64k
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-INT8,392+784,,64k,0.247,-0.156,0.631,95% bootstrap,INCONC,S2_64k_vs_Bplus_64k
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,PCA-LDCT-Clip4,392+784,,64k,0.948,0.459,1.512,95% bootstrap,INCONC,S2_64k_vs_TopS1_64k
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,PCA-LDCT-GPTQ4,392+784,,64k,1.020,0.495,1.626,95% bootstrap,INCONC,S2_64k_vs_TopS2_64k
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,DiagGauss-LW,392+784,,,31.664,27.709,35.637,95% bootstrap,WIN,S2_64k_vs_DiagLW
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Mahalanobis-LW,392+784,,,0.337,-0.057,0.786,95% bootstrap,INCONC,S2_64k_vs_FullMahalLW
+"Stage 8 (pre-locked, K=3)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Coreset-INT8-1NN,392+784,,64k,9.547,6.042,13.891,Bonferroni k=3,WIN,S2_64k_vs_CoresetINT8_64k
+"Stage 8 (pre-locked, K=3)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Coreset-PQ16-1NN,392+784,,64k,4.839,2.806,7.398,Bonferroni k=3,WIN,S2_64k_vs_CoresetPQ_64k
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,RP-PCA-FP16,392+784,,64k,3.103,1.729,4.783,95% bootstrap,WIN,S2_64k_vs_RPPCA_64k
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,Comp-LDCT-GPTQ4,784,,64k,1.473,0.570,2.687,95% bootstrap,WIN,S2_64k_vs_Single_64k
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,full,PCA-FP16,392+784,,full,0.054,-0.015,0.128,95% bootstrap,EQUIV,S2_full_vs_top_fp16_full
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-INT8,392+784,,full,PCA-FP16,392+784,,full,-0.012,-0.026,-0.000,95% bootstrap,EQUIV,Bplus_full_vs_top_fp16_full
+"Stage 8 (pre-locked, secondary)",kolektorsdd2,,AUPRO@5,Comp-INT8,392+784,,256k,Coreset-PQ64-1NN,392+784,,256k,0.896,0.013,2.073,95% bootstrap,INCONC,Bplus_256k_vs_CoresetPQ_256k
 Stage 8C,mpdd,all,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,PCA-FP16,392+784,,full,-0.418,-0.797,-0.045,95% bootstrap,INCONC,EXT_64k_S2_vs_topFP16
 Stage 8C,mpdd,all,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,full,PCA-FP16,392+784,,full,-0.253,-0.320,-0.187,95% bootstrap,EQUIV,EXT_full_S2_vs_topFP16
 Stage 8C,mpdd,all,AUPRO@5,Comp-LDCT-GPTQ4,392+784,,64k,RP-PCA-Tight-FP16,392+784,,64k,3.291,2.479,4.151,95% bootstrap,WIN,EXT_64k_S2_vs_RPPCA_Tight

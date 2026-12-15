@@ -348,6 +348,8 @@ def encode_int4_bank(
     order_mode: str = "desc",
     use_s1_clip: bool = False,
     s1_diag_weighted: bool = False,
+    minor_strategy: str = "contiguous",
+    allocation_mode: str = "equal",
     scale_weights: tuple[float, ...] = (0.4, 0.6),
     use_qr: bool = True,
     extra_meta_fields: dict[str, Any] | None = None,
@@ -357,16 +359,17 @@ def encode_int4_bank(
     Uses decoder codec ``"int4_dct"`` for ``left_dct`` and ``dct_2d`` (only the left
     C_D^T is inverted at load time) and ``"int4_raw"`` for ``raw``, so
     :func:`load_class_bank` decodes it unchanged: +0 bytes, same decoder.
-    Verbatim copy of ``encode_stage8_subspace_bank`` (Stage 8).
+    Verbatim copy of ``encode_stage8_subspace_bank`` (Stage 8), with
+    ``minor_strategy`` and ``allocation_mode`` exposed for ablations.
     """
     codec_name = "int4_raw" if transform == "raw" else "int4_dct"
     cfg = SubspaceCodecConfig(
         side_mode=side_mode,
         codec=codec_name,
-        minor_strategy="contiguous",
+        minor_strategy=minor_strategy,
         use_qr=use_qr,
         budget_bytes=budget_bytes,
-        allocation_mode="equal",
+        allocation_mode=allocation_mode,
         scale_weights=scale_weights,
     )
     caps, alloc_ok = allocate_columns_for_budget(spectra, cfg)
@@ -379,7 +382,7 @@ def encode_int4_bank(
 
         for s_idx, (sp, cap) in enumerate(zip(spectra, cur_caps, strict=True)):
             chosen_side, u_true, full_m = select_basis(
-                sp, side_mode, max_cols=cap, minor_strategy="contiguous"
+                sp, side_mode, max_cols=cap, minor_strategy=minor_strategy
             )
             dim, m = int(u_true.shape[0]), int(u_true.shape[1])
             mu_fp16 = np.ascontiguousarray(sp.mu.numpy().astype(np.float16))
@@ -489,30 +492,81 @@ def encode_bank(
     budget_kib: float | None = None,
     covs: list[torch.Tensor] | None = None,
     use_qr: bool = True,
+    side_mode: str | None = None,
+    minor_strategy: str = "contiguous",
+    allocation_mode: str = "equal",
+    scale_weights: tuple[float, ...] | None = None,
+    gamma: float | None = None,
+    order_mode: str | None = None,
+    hessian_mode: str | None = None,
+    offdiag_lambda: float | None = None,
+    s1_diag_weighted: bool | None = None,
 ) -> dict[str, Any]:
     """Encode one class bank with a named method (see :mod:`sc203.naming`).
 
-    ``spectra``: one :class:`~sc203.pca.PCASpectrum` per input scale (392, 784).
+    ``spectra``: one :class:`~sc203.pca.PCASpectrum` per input scale (e.g. 392 and 784
+    for two-scale DINOv2, or a single 224 px scale for CLIP / WideResNet-50).
     ``budget_kib``: hard cap on the serialized payload (KiB = 1024 bytes); ``None`` = full rank.
     ``covs``: float64 build covariance per scale, required by the INT4 methods
     that go through :func:`encode_int4_bank` (it is the GPTQ Hessian).
+    ``side_mode``: optional override; pass ``"minor"`` with ``Comp-*`` to force the
+    complement side on non-DINOv2 backbones (e.g. WRN50, CLIP) or low ``tau``.
+    ``scale_weights``: fusion weights per scale; defaults to ``(0.4, 0.6)`` for
+    two-scale banks and equal weights (e.g. ``(1.0,)`` for single-scale banks) otherwise.
+    Additional ablation knobs (``minor_strategy``, ``allocation_mode``,
+    ``gamma``, ``order_mode``, ``hessian_mode``, ``offdiag_lambda``, ``s1_diag_weighted``)
+    default to the locked protocol values.
     """
+    if not spectra:
+        raise ValueError("spectra must be non-empty")
     if method not in RECIPES:
         raise KeyError(f"No encoder in this package for {method!r}; available: {sorted(RECIPES)}")
-    kind, kwargs = RECIPES[method]
+    kind, base_kwargs = RECIPES[method]
+    kwargs = dict(base_kwargs)
+    if side_mode is not None:
+        if method.startswith("Comp-") and side_mode == "top":
+            raise ValueError(f"{method} cannot use side_mode='top'; use a 'PCA-*' method instead.")
+        if method.startswith("PCA-") and side_mode == "minor":
+            raise ValueError(f"{method} cannot use side_mode='minor'; use a 'Comp-*' method instead.")
+        kwargs["side_mode"] = side_mode
+    if scale_weights is None:
+        resolved_weights: tuple[float, ...] = (
+            (0.4, 0.6) if len(spectra) == 2 else tuple(1.0 / len(spectra) for _ in spectra)
+        )
+    else:
+        resolved_weights = tuple(float(w) for w in scale_weights)
+        if len(resolved_weights) != len(spectra):
+            raise ValueError(f"Expected {len(spectra)} scale_weights, got {len(resolved_weights)}")
+    kwargs["minor_strategy"] = minor_strategy
+    kwargs["allocation_mode"] = allocation_mode
+    kwargs["scale_weights"] = resolved_weights
+
+    int4_overrides = {
+        "gamma": gamma,
+        "order_mode": order_mode,
+        "hessian_mode": hessian_mode,
+        "offdiag_lambda": offdiag_lambda,
+        "s1_diag_weighted": s1_diag_weighted,
+    }
+    provided_int4 = {k: v for k, v in int4_overrides.items() if v is not None}
+
     budget_bytes = None if budget_kib is None else int(round(float(budget_kib) * 1024))
     if kind == "class":
+        if provided_int4:
+            raise ValueError(f"{method} does not support INT4 GPTQ/Clip options: {sorted(provided_int4)}")
         enc = encode_class_bank(
             spectra, SubspaceCodecConfig(budget_bytes=budget_bytes, use_qr=use_qr, **kwargs)
         )
     else:
         if covs is None:
             raise ValueError(f"{method} needs the float64 build covariance of every scale (covs=...)")
+        kwargs.update(provided_int4)
         enc = encode_int4_bank(spectra, covs, budget_bytes=budget_bytes, use_qr=use_qr, **kwargs)
     if method.startswith("Comp-") and any(s != "minor" for s in enc["sides_per_scale"]):
         raise ValueError(
             f"{method}: the adaptive side rule stored the PCA side on some scale "
-            f"({enc['sides_per_scale']}); report this bank as 'Adapt-{method[5:]}' instead."
+            f"({enc['sides_per_scale']}); report this bank as 'Adapt-{method[5:]}' "
+            f"or pass side_mode='minor' to force the complement side."
         )
     enc["method"] = method if use_qr else f"{method}-noQR"
     return enc

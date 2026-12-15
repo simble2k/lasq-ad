@@ -13,12 +13,13 @@ Every function was copied from the original package with its body unchanged; onl
 | Here | Original |
 | :--- | :--- |
 | `pca.fit_pca_spectrum`, `pca.select_basis` | `sc203_bplus/subspace_codec.py` |
+| `pca.make_spectrum_for_tau` | `sc203_bplus/stage8_mechanisms.py` |
 | `pca.compute_build_cov_f64` | `sc203_bplus/runners/stage7_v3_optim.py` |
 | `quantizers.quantize_int4_columns` (+ Hessian / clip helpers) | `sc203_bplus/stage8_mechanisms.py: quantize_s2_gptq_generalized` |
 | `bank.encode_class_bank`, `bank.load_class_bank` | `sc203_bplus/subspace_codec.py` |
 | `bank.encode_int4_bank` | `sc203_bplus/stage8_mechanisms.py: encode_stage8_subspace_bank` |
 | `scoring.*` | `sc203_bplus/subspace_codec.py` |
-| `features.extract_tokens` | `sc203_bplus/features.py: extract_single_pass_features` (final-model path only) |
+| `features.extract_tokens` (+ `extract_wrn50_tokens`, `extract_clip_vit_tokens`) | `sc203_bplus/features.py`, `sc203_bplus/runners/stage8_cross_family.py` |
 | `metrics.*` (AUPRO, pixel AP/AUROC, paired bootstrap) | `sc203_bplus/metrics.py` (whole file, verbatim) |
 | `stats.stratified_class_level_inference`, `stats.holm_bonferroni_adjust` | `sc203_bplus/stage8_mechanisms.py`, `sc203_bplus/runners/stage8_cross_family.py` (verbatim) |
 
@@ -37,7 +38,7 @@ The original repository also locks 12 core files by SHA-256 (`data/protocol/stag
 
 ## Data (`data/`)
 
-90 files, from two sources.
+98 files, from four sources.
 
 **83 files from the original Git repository.** They were selected from its three MANIFEST files (`sc203_bplus/results/MANIFEST.csv`, `stage7_v3_optim/MANIFEST.csv`, `stage8_paper_closure/MANIFEST.csv`).
 - `tools/collect_data.py` read them from the Git object store of commit `83e9a29`.
@@ -61,9 +62,24 @@ The original repository also locks 12 core files by SHA-256 (`data/protocol/stag
 
 The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.json`. The Pilot-8 classes are read from `stage9_pilot_lock.json`.
 
+**2 files from the 100%-train full-frame extra-ablation track (`SC203_EXTRA_ABLATION_100PCT`).** They come from Google Drive folder `SC203_EXTRA_ABLATION_100PCT` (<https://drive.google.com/drive/folders/1iONt5bYe9aX-8iEZLomPtM8xon12h8W8>), run on Tesla T4 using 100% of the official MVTec AD (3,629 train) and VisA (8,659 train) splits with full-frame resizing and 256×256 evaluation.
+- Kept strictly under `data/benchmark_100pct/` so they are never mixed with the Stage 0–9 80%-build tables.
+- Downloaded unchanged via Google Drive on 2026-12-14 and recorded with SHA-256 checksums in `data/MANIFEST.csv`:
+
+| File | Drive ID |
+| :--- | :--- |
+| `extra_ablation_mvtec_ad.csv` | `13nGv5hpW-hDfKIg34dLhC-uJTaf9kkPA` |
+| `extra_ablation_visa.csv` | `1Av6ZbWcmTrQdh4LjilQMwI0U_ZklU-Ed` |
+
+**6 files from the Kaggle 100%-train full-frame ablation & baseline suite (`kaggle:sc203_100pct_ablation`).** Run on Kaggle Tesla T4 GPUs using 100% of the official MVTec AD (3,629 train) and VisA (8,659 train) splits with full-frame bicubic resizing and 256×256 evaluation across all 9 ablation/baseline groups (86 arms per class), exact float64 online covariance (`streaming_pca.py`), Theorem M3 leakage diagnostics (1,350/1,350 cases), 10,000-resample paired image-cluster bootstrap, and stratified class-level BCa/sign-flip/Holm statistics.
+- Kept strictly under `data/benchmark_100pct/` alongside the companion Drive extra-ablation CSVs; exact SHA-256 checksums are recorded in `data/MANIFEST.csv`:
+  - `ablation_100pct_mvtec_ad_detailed.csv`, `ablation_100pct_visa_detailed.csv`
+  - `bootstrap_dev27_100pct.csv`, `stats_class_level_100pct.csv`
+  - `run_metadata_mvtec_ad.json`, `run_metadata_visa.json` (provenance-only metadata)
+
 `.gitattributes` keeps Git from changing any byte in `data/`. `data/MANIFEST.csv` has these columns:
 - `path`: the file in this repository
-- `source`: `git:83e9a29` or `drive:<id>`
+- `source`: `git:83e9a29`, `drive:<id>`, or `kaggle:sc203_100pct_ablation`
 - `source_path`
 - `sha256`, `bytes`
 - `in_original_manifest`

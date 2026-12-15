@@ -37,6 +37,31 @@ def gaussian_blur_separable(maps: torch.Tensor, k_size: int = 3, sigma: float = 
     return x if maps.ndim == 4 else x.squeeze(1)
 
 
+def box_blur_separable(maps: torch.Tensor, k_size: int = 3) -> torch.Tensor:
+    """Exact 2D separable box blur matching Stage 8 micro-controls (replicate padding)."""
+    if k_size <= 1:
+        return maps
+    radius = k_size // 2
+    x = maps if maps.ndim == 4 else maps.unsqueeze(1)
+    k1 = torch.full((k_size,), 1.0 / float(k_size), device=x.device, dtype=torch.float32)
+    x = F.conv2d(F.pad(x, (radius, radius, 0, 0), mode="replicate"), k1.view(1, 1, 1, -1))
+    x = F.conv2d(F.pad(x, (0, 0, radius, radius), mode="replicate"), k1.view(1, 1, -1, 1))
+    return x if maps.ndim == 4 else x.squeeze(1)
+
+
+def apply_blur(maps: torch.Tensor, blur_mode: str) -> torch.Tensor:
+    """Apply one of the Stage 8 micro-control blur modes: none, box3, gaussian_k3_s4, gaussian_k25_s4."""
+    if blur_mode == "none":
+        return maps
+    if blur_mode == "gaussian_k3_s4":
+        return gaussian_blur_separable(maps, k_size=3, sigma=4.0)
+    if blur_mode == "gaussian_k25_s4":
+        return gaussian_blur_separable(maps, k_size=25, sigma=4.0)
+    if blur_mode == "box3":
+        return box_blur_separable(maps, k_size=3)
+    raise ValueError(f"Unknown blur_mode: {blur_mode!r}")
+
+
 def mtop1p_score(maps: torch.Tensor, frac: float = 0.01) -> torch.Tensor:
     flat = maps.flatten(1)
     k = max(1, int(round(flat.shape[1] * frac)))
@@ -93,11 +118,17 @@ def score_multiscale_bank(
     out_size: tuple[int, int] = (224, 224),
     blur_ksize: int = 3,
     blur_sigma: float = 4.0,
+    blur_mode: str | None = None,
+    scale_weights: tuple[float, ...] | list[float] | None = None,
+    mtop_frac: float = 0.01,
     batch_size: int = 32,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Score multi-scale tokens with loaded bank and return (image_scores, anomaly_maps)."""
     heads = loaded_bank["heads"]
-    weights = loaded_bank["header"].get("sw", [0.4, 0.6] if len(heads) == 2 else [1.0 / len(heads)] * len(heads))
+    if scale_weights is not None:
+        weights = list(scale_weights)
+    else:
+        weights = loaded_bank["header"].get("sw", [0.4, 0.6] if len(heads) == 2 else [1.0 / len(heads)] * len(heads))
     if len(heads) != len(tokens_per_scale):
         raise ValueError("Mismatch between bank scales and supplied tokens")
 
@@ -105,11 +136,13 @@ def score_multiscale_bank(
     for tok, head, w in zip(tokens_per_scale, heads, weights, strict=True):
         raw_map = score_single_scale_tokens(tok, head, device, batch_size=batch_size)
         up = F.interpolate(raw_map.unsqueeze(1), size=out_size, mode="bilinear", align_corners=False).squeeze(1)
-        if blur_sigma > 0.0:
+        if blur_mode is not None:
+            up = apply_blur(up, blur_mode)
+        elif blur_sigma > 0.0:
             up = gaussian_blur_separable(up, k_size=blur_ksize, sigma=blur_sigma)
         fused = (w * up) if fused is None else (fused + w * up)
 
-    scores = mtop1p_score(fused, frac=0.01)
+    scores = mtop1p_score(fused, frac=mtop_frac)
     return scores, fused
 
 
