@@ -23,6 +23,7 @@ PROVENANCE_ONLY = {
     "mechanism/stage6_parity_check.json",  # Stage 6 re-run reproduced Stage 1 banks: 54/54 pairs, 0 byte mismatches
     "benchmark_100pct/run_metadata_mvtec_ad.json",
     "benchmark_100pct/run_metadata_visa.json",
+    "sota_lowmem/sota_lowmem_run_metadata.json",  # code id, result-zip hashes; numbers come from the per-class CSVs
 }
 
 GATES = {
@@ -1403,5 +1404,154 @@ def write_all(w, h, dev: list[dict]) -> dict:
     stage7_gates(w, h)
     kolektor_rp_pca(w, h)
     facts["benchmark_100pct"] = benchmark_100pct(w, h)
+    facts["sota_lowmem"] = sota_lowmem(w, h)
     index(w, h, facts)
+    return facts
+
+
+# ============================================================================ low-memory SOTA comparison
+
+SOTA_NAMES = {
+    "ours_s2_64k": "Comp-LDCT-GPTQ4", "ours_bplus_256k": "Comp-INT8", "subspacead_g": "SubspaceAD-G",
+    "local_subspace_b": "LocalSubspaceAD-B (re-implemented)", "anomalydino_s": "AnomalyDINO-S",
+    "patchcore_wrn50_1pct": "PatchCore WRN50 1%", "stfpm_mbv2_official": "STFPM-MobileNetV2",
+    "patchcore_edge": "PatchCore-Edge", "padim_edge": "PaDiM-Edge", "patchcore_lite_paper": "PatchCore-Lite (paper formula)",
+    "patchcore_lite_official": "PatchCore-Lite (released code)", "padim_lite": "PaDiM-Lite", "procon": "ProCon", "rad": "RAD",
+    "adit_base": "ADiT-B †", "adit_small": "ADiT-S †",
+}
+SOTA_OURS = "ours_s2_64k"
+SOTA_SIZE = {"realiad": 30, "mvtec_ad": 15, "visa": 12}
+
+
+def _sota_paired(d, margin=0.5, n=10_000, seed=0):
+    """Same procedure as the benchmark harness (harness/compare.py): classes resampled, Wilcoxon on the class differences."""
+    import numpy as np  # noqa: PLC0415
+    from scipy.stats import wilcoxon  # noqa: PLC0415
+
+    d = np.asarray(d, dtype=float)
+    b = np.random.default_rng(seed).choice(d, (n, len(d))).mean(1)
+    lo, hi = np.percentile(b, [2.5, 97.5])
+    v = "EQUIV" if -margin < lo and hi < margin else "WIN" if lo > 0 else "LOSS" if hi < 0 else "INCONC"
+    return float(d.mean()), float(lo), float(hi), (1.0 if not d.any() else float(wilcoxon(d).pvalue)), int((d > 0).sum()), v
+
+
+def _sota_holm(p):
+    order = sorted(range(len(p)), key=lambda i: p[i])
+    adj, run = [0.0] * len(p), 0.0
+    for rank, i in enumerate(order):
+        run = max(run, (len(p) - rank) * p[i])
+        adj[i] = min(run, 1.0)
+    return adj
+
+
+def sota_lowmem(w, h) -> dict:
+    """Low-memory SOTA benchmark (sota-lowmem-benchmark harness, code id in the metadata file): Real-IAD 30 classes as
+    the main test, MVTec AD and VisA as development sets, and the 27-class ablation of the 64 KiB INT4 bank."""
+    rows = h.read_csv("sota_lowmem/sota_lowmem_per_class.csv")
+    v: dict = defaultdict(lambda: defaultdict(dict))
+    mem: dict = defaultdict(dict)
+    for r in rows:
+        v[r["dataset"]][r["method_id"]][r["category"]] = {k[:-4]: h.fnum(x) for k, x in r.items() if k.endswith("_pct")}
+        mem[r["dataset"]].setdefault(r["method_id"], []).append((int(r["shared_bytes"]), int(r["class_bytes"])))
+    # Only the 64 KiB INT4 bank is the proposed model here; the INT8 bank is shown as a second arm without the star.
+    name = lambda m: h.display(SOTA_NAMES[m]) if m == SOTA_OURS else SOTA_NAMES[m] + (" (second arm)" if m.startswith("ours_") else "")  # noqa: E731
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    sections, facts, out_rows, contrast_rows = [], {}, [], []
+    for ds, label in (("realiad", "Real-IAD, 30 classes (main test)"), ("mvtec_ad", "MVTec AD, 15 classes (development set, not blind)"),
+                      ("visa", "VisA, 12 classes (development set, not blind)")):
+        cls = sorted({c for m in v[ds].values() for c in m})
+        assert len(cls) == SOTA_SIZE[ds], (ds, len(cls))
+        full = [m for m in v[ds] if len(v[ds][m]) == len(cls)]
+        mean = lambda m, k: h.mean(v[ds][m][c][k] for c in cls)  # noqa: E731
+        msz = {m: (mem[ds][m][0][0], h.mean(c for _, c in mem[ds][m])) for m in full}
+        body = []
+        for m in sorted(full, key=lambda m: -mean(m, "aupro_05")):
+            s, c = msz[m]
+            body.append([name(m), *(h.r2(mean(m, k)) for k in ("aupro_05", "aupro_30", "pixel_ap", "pixel_auroc", "image_auroc")),
+                         h.r2(s / 2**20, 1), f"{c / 1024:,.1f}", h.r2((s + len(cls) * c) / 2**20, 1)])
+            out_rows.append({"dataset": ds, "method": SOTA_NAMES[m], "classes": len(cls), **{k: mean(m, k) for k in
+                             ("aupro_05", "aupro_30", "pixel_ap", "pixel_auroc", "image_auroc", "image_ap")},
+                             "shared_mib": s / 2**20, "class_kib": c / 1024, "total_mib": (s + len(cls) * c) / 2**20})
+        sections.append((label, ["Method", "AUPRO@5", "AUPRO@30", "Pixel AP", "Pixel AUROC", "I-AUROC", "shared network MiB",
+                                 "per class KiB", f"total for {len(cls)} classes MiB"], body,
+                         ["Ranked by AUPRO@5. † ADiT starts from weights trained on labelled defects."] if ds != "realiad" else
+                         ["Ranked by AUPRO@5. Methods that ran on only 10 Real-IAD classes are in the subset table below."]))
+        family = [m for m in full if not m.startswith("ours_")]
+        for k, kl in (("aupro_05", "AUPRO@5"), ("image_auroc", "I-AUROC")):
+            res = {m: _sota_paired([v[ds][SOTA_OURS][c][k] - v[ds][m][c][k] for c in cls]) for m in family}
+            adj = dict(zip(res, _sota_holm([r[3] for r in res.values()])))
+            body = []
+            for m in sorted(family, key=lambda m: res[m][0]):
+                d, lo, hi, _, won, ver = res[m]
+                if ver in ("WIN", "LOSS") and adj[m] >= 0.05:
+                    ver = "INCONC"
+                body.append([name(m), h.signed(d), f"[{h.signed(lo)}, {h.signed(hi)}]", f"{won}/{len(cls)}", pv(adj[m]), ver])
+                contrast_rows.append({"dataset": ds, "metric": k, "method": SOTA_NAMES[m], "ours_minus_method_pp": d, "ci95_low_pp": lo,
+                                      "ci95_high_pp": hi, "classes_won": won, "classes": len(cls), "p_holm": adj[m], "verdict": ver})
+                facts[(ds, k, m)] = (d, ver)
+            primary = ds == "realiad" and k == "aupro_05"
+            sections.append((f"{label}: {h.display('Comp-LDCT-GPTQ4')} minus each method, {kl}" + (" (pre-registered primary test)" if primary else ""),
+                             ["Method", "difference (pp)", "95% bootstrap CI", "classes won", "p (Wilcoxon, Holm)", "verdict"], body,
+                             ["Classes are the independent unit: 10,000 bootstrap resamples over classes, Wilcoxon signed-rank on the class "
+                              "differences, Holm over the methods in this table. WIN / LOSS need the CI to exclude 0 and p (Holm) < 0.05; "
+                              "EQUIV = CI inside ±0.50 pp."]))
+        if ds == "realiad":
+            sub = sorted(set.intersection(*(set(v[ds][m]) for m in v[ds] if len(v[ds][m]) < len(cls))))
+            part = [m for m in v[ds] if len(v[ds][m]) < len(cls)]
+            assert len(sub) == 10 and all(sorted(v[ds][m]) == sub for m in part)
+            ms = lambda m, k: h.mean(v[ds][m][c][k] for c in sub)  # noqa: E731
+            body = [[name(m), *(h.r2(ms(m, k)) for k in ("aupro_05", "aupro_30", "pixel_ap", "image_auroc"))]
+                    for m in sorted([SOTA_OURS, "subspacead_g", *part], key=lambda m: -ms(m, "aupro_05"))]
+            sections.append(("Real-IAD subset: the 10 classes where ProCon, RAD and ADiT were also run", ["Method", "AUPRO@5", "AUPRO@30",
+                             "Pixel AP", "I-AUROC"], body, [f"Classes: {', '.join(sub)}. Optional runs of one team member; not averaged "
+                             "with the 30-class table and not tested. † ADiT starts from weights trained on labelled defects."]))
+            s0, c0 = msz[SOTA_OURS]
+            body = []
+            for m in sorted(family, key=lambda m: SOTA_NAMES[m]):
+                s, c = msz[m]
+                body.append([name(m), h.r2(s / 2**20, 1), f"{c / 1024:,.1f}", "every N" if s + c >= s0 + c0 else
+                             str(int((s0 - s) // (c - c0)) + 1) if c > c0 else "never"])
+            sections.append((f"Total memory: from how many product types is {h.display('Comp-LDCT-GPTQ4')} smaller?",
+                             ["Method", "shared network MiB", "per class KiB", "smallest N"], body,
+                             [f"Total = shared network + N × per-class state. {h.display('Comp-LDCT-GPTQ4')} needs a "
+                              f"{s0 / 2**20:.1f} MiB shared backbone (DINOv2-B/14) and {c0 / 1024:.1f} KiB per class."]))
+    abl = h.read_csv("sota_lowmem/sota_lowmem_ablation_per_class.csv")
+    arms = list(dict.fromkeys(r["config"] for r in abl))
+    by = defaultdict(dict)
+    for r in abl:
+        by[r["config"]][(r["dataset"], r["category"])] = r
+    keys = sorted(by[arms[0]])
+    assert len(keys) == 27 and all(sorted(by[a]) == keys for a in arms)
+    g = lambda a, k: [h.fnum(by[a][x][f"{k}_pct"]) for x in keys]  # noqa: E731
+    res = {a: _sota_paired([p - q for p, q in zip(g(a, "aupro_05"), g(arms[0], "aupro_05"))]) for a in arms[1:]}
+    adj = dict(zip(res, _sota_holm([r[3] for r in res.values()])))
+    body = []
+    for a in arms:
+        q = by[a][keys[0]]["question"].replace("B+ codec", "Comp-INT8 codec at 256 KiB")
+        cells = [h.signed(res[a][0]), f"[{h.signed(res[a][1])}, {h.signed(res[a][2])}]", pv(adj[a])] if a in res else ["reference", "", ""]
+        body.append([f"`{a}`", q, f"{h.mean(h.fnum(by[a][x]['bytes']) for x in keys) / 1024:,.1f}", h.r2(h.mean(g(a, "aupro_05"))), *cells,
+                     h.r2(h.mean(g(a, "image_auroc")))])
+    sections.append(("Ablation of the 64 KiB INT4 bank (MVTec AD + VisA, 27 classes, plain class mean)",
+                     ["Configuration", "what it tests", "KiB", "AUPRO@5", "difference (pp)", "95% bootstrap CI", "p (Wilcoxon, Holm)", "I-AUROC"], body,
+                     ["Difference = configuration minus the reference over the 27 classes. Run by the same harness with 100% of the train "
+                      "images and full frame, so the numbers differ slightly from the Stage 0-9 tables.",
+                      "`side_minor` equals the reference on every class: on DINOv2 blocks 5-8 the adaptive rule picks the minor side in 27/27 classes."]))
+    intro = ["Same images, splits, scoring (256×256, full frame) and harness for every method; one model per class; seed 0. Real-IAD uses "
+             "all 5 views (36,465 train / 114,585 test images). The method list and the primary test (AUPRO@5 against every competitor "
+             "that finished all 30 Real-IAD classes) were frozen on 2026-12-12, before any Real-IAD result. Per-class numbers: "
+             "`data/sota_lowmem/sota_lowmem_per_class.csv`; provenance: [docs/PROVENANCE.md](../../docs/PROVENANCE.md).",
+             "Real-IAD has now been seen, so it can no longer serve as a blind test for later changes."]
+    notes = ["STFPM-MobileNetV2 was re-run for all 57 classes with the settings of the official code (weight decay 1e-4, epoch picked on 20% "
+             "of the normal train images) after the first part of the Real-IAD results had been seen; the first run used anomalib's "
+             "weight decay 1e-3 and the last epoch. On MVTec AD the re-run gives 92.38 I-AUROC against 89.6 published for the same "
+             "layers (PaSTe), so it does not understate STFPM.",
+             "38 of the 802 runs used an NVIDIA L4 instead of a Tesla T4; run times are not compared.",
+             "Published Real-IAD numbers of Dinomaly, INP-Former, EfficientAD-M, ProCon, RAD and ADiT use their own frames and settings "
+             "and are not repeated here.",
+             "One seed per method; the protocol planned 3 seeds for stochastic methods if GPU time allowed."]
+    w.md_sections("sota_lowmem_comparison", "Comparison with low-memory anomaly detection methods (Real-IAD, MVTec AD, VisA)", intro, sections, notes)
+    cols = ["dataset", "method", "classes", "aupro_05", "aupro_30", "pixel_ap", "pixel_auroc", "image_auroc", "image_ap", "shared_mib", "class_kib", "total_mib"]
+    w.csv("tables", "sota_lowmem_comparison", h.fmt_rows(out_rows, cols, 3), cols)
+    ccols = ["dataset", "metric", "method", "ours_minus_method_pp", "ci95_low_pp", "ci95_high_pp", "classes_won", "classes", "p_holm", "verdict"]
+    w.csv("tables", "sota_lowmem_contrasts", h.fmt_rows(contrast_rows, ccols, 4), ccols)
     return facts

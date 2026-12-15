@@ -97,3 +97,6 @@ data/benchmark_100pct/bootstrap_dev27_100pct.csv,kaggle:sc203_100pct_ablation,sc
 data/benchmark_100pct/stats_class_level_100pct.csv,kaggle:sc203_100pct_ablation,sc203_100pct_ablation/stats_class_level_100pct.csv,45942a7a26b16e32075c372f61af6ffd678c01919962ae56e3677f7952f011e6,2285,no (Kaggle T4 run),crlf
 data/benchmark_100pct/run_metadata_mvtec_ad.json,kaggle:sc203_100pct_ablation,sc203_100pct_ablation/run_metadata_mvtec_ad.json,db12072edd61d1badcad332fc15f2a21d3c6df74cad9e44567af564dc3950597,1121,no (Kaggle T4 run),lf
 data/benchmark_100pct/run_metadata_visa.json,kaggle:sc203_100pct_ablation,sc203_100pct_ablation/run_metadata_visa.json,17c4472dd23af789a5a80eb64f232cd11228475a654b3743ae1e83b65a39d5bd,1113,no (Kaggle T4 run),lf
+data/sota_lowmem/sota_lowmem_per_class.csv,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),5b39862493d0ebe8758c2f718ce252c6654aaab5134de06900fa43ac130e904c,102529,no,lf
+data/sota_lowmem/sota_lowmem_ablation_per_class.csv,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),8a9cb298a32477e51ffa84d525f2e303d3c6ab2f8d66e536914ff04b0a320d61,36754,no,lf
+data/sota_lowmem/sota_lowmem_run_metadata.json,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),b802b0d6fc36451fb95458481dfe82fb75d1f1ecb06220afa8dfbdcec2bed317,1120,no,lf

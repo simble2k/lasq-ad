@@ -90,3 +90,13 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 ## Old names
 
 The original names (`B+`, `S2`, `C0`, `C1`, `S1`, `Raw4`, `top_fp16`, `SC203-INT4`, "v3", …) map one-to-one to the new names in [NAMING.md](../NAMING.md). Every per-class row in `results/per_class/` keeps its original label in the `legacy_label` column, and every contrast in `results/tables/statistical_contrasts.csv` keeps its original identifier in `source_contrast_id`.
+
+## Low-memory SOTA comparison (`data/sota_lowmem/`)
+
+**3 files from the team's low-memory benchmark harness** (`sota-lowmem-benchmark`, harness code id `dbe3cac3c36a`), run on Kaggle (Tesla T4, 38 runs on NVIDIA L4) by three team members on 2026-12-12 to 2026-12-15.
+- `sota_lowmem_per_class.csv`: 802 runs (dataset × class × method; Real-IAD 30 classes, MVTec AD 15, VisA 12), all with status ok and seed 0.
+- `sota_lowmem_ablation_per_class.csv`: 378 rows of the 27-class ablation of the 64 KiB INT4 bank.
+- `sota_lowmem_run_metadata.json`: harness code id, protocol hash, STFPM add-on hash and the SHA-256 of the four result archives (provenance only).
+- Written by `scripts/export_for_repo.py` of the harness from the merged run JSONs; anomaly maps (`.npz`) and the result archives are not stored here: Real-IAD is CC BY-NC-SA and some competitor code (ProCon, RAD) may not be redistributed.
+- STFPM-MobileNetV2 rows come from the corrected add-on `stfpm_mbv2_official`, re-run after part of the Real-IAD results had been seen (see the notes of `results/tables/sota_lowmem_comparison.md`).
+
