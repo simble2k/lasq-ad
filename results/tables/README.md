@@ -39,6 +39,8 @@ Method names: see [NAMING.md](../../NAMING.md). ★ = proposed method.
 - [100%-train full-frame benchmark results (Dev-27, 256x256)](benchmark_100pct_results.md) (CSV: `benchmark_100pct_results.csv` where available)
 - [100%-train full-frame ablation study (Dev-27, 256x256)](benchmark_100pct_ablations.md) (CSV: `benchmark_100pct_ablations.csv` where available)
 - [Comparison with low-memory anomaly detection methods (Real-IAD, MVTec AD, VisA)](sota_lowmem_comparison.md) (CSV: `sota_lowmem_comparison.csv` where available)
+- [Compressing SubspaceAD-G (DINOv2-G/14, 672 px) across Real-IAD, MVTec AD and VisA](subspacead_g_compression.md) (CSV: `subspacead_g_compression.csv` where available)
+- [Single-device end-to-end latency and peak VRAM comparison (Tesla T4)](latency_vram_same_gpu.md) (CSV: `latency_vram_same_gpu.csv` where available)
 - [Ablations and robustness: question -> answer -> table](ablations.md) (CSV: `ablations.csv` where available)
 
-Machine-readable extras: `dev27_all_methods.csv`, `statistical_contrasts.csv`, `ablation_rotation_quantizer.csv`, `rotation_geometry.csv`, `external_all.csv`, `latency_l4_stage3.csv`, `lossless_coding.csv`, `benchmark_100pct_contrasts.csv`, `benchmark_100pct_sensitivity.csv`, `benchmark_100pct_cross_backbone.csv`, `sota_lowmem_contrasts.csv`; per-class rows in `../per_class/`.
+Machine-readable extras: `dev27_all_methods.csv`, `statistical_contrasts.csv`, `ablation_rotation_quantizer.csv`, `rotation_geometry.csv`, `external_all.csv`, `latency_l4_stage3.csv`, `lossless_coding.csv`, `benchmark_100pct_contrasts.csv`, `benchmark_100pct_sensitivity.csv`, `benchmark_100pct_cross_backbone.csv`, `sota_lowmem_contrasts.csv`, `sota_lowmem_realiad_same_feature.csv`, `sota_lowmem_realiad_multiseed.csv`, `subspacead_g_contrasts.csv`; per-class rows in `../per_class/`.

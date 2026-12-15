@@ -6,7 +6,8 @@
   "ketqua_phan1.zip": "d44229ea69fef4d8c9929fe638f10b3f71cc4952ad5a33eb5b80b2ab2dc92bde",
   "ketqua_phan2.zip": "20d2e36ee09bacdc8a9ba81e9aa7dfc2f4bd94d116d38ffc09eab4043656ed59",
   "ketqua_phan3_FINAL.zip": "25a8a85cbd83831f2be2201219f6e11efa6f0b4ec166c61150a80424b456eb8f",
-  "ketqua_stfpm.zip": "fb89d2e819cd9e1d285b949316c70239f0f2e2f5aea8b11a104e8f43c4ce5e4d"
+  "ketqua_stfpm.zip": "fb89d2e819cd9e1d285b949316c70239f0f2e2f5aea8b11a104e8f43c4ce5e4d",
+  "ketqua_them2.zip": "15029487e9b3c9eb522b8238bc79bd73fd5d8cc754a680a29eaf9f75a20500cd"
  },
  "runs": 802,
  "ablation_rows": 378,
@@ -18,8 +19,13 @@
   "3": 235,
   "1": 235,
   "2": 275,
-  "stfpm add-on": 57
+  "stfpm add-on": 57,
+  "x2 (8-class multi-seed)": 96,
+  "x2_extra (8-class same-feature + local 3-seed)": 64
  },
  "protocol": "one model per class, Real-IAD all 5 views, full frame, 256x256 scoring, seed 0; methods list frozen 2026-12-12 before any Real-IAD result",
- "stfpm_note": "stfpm_mbv2_official replaces stfpm_mbv2 (wrong weight decay, last epoch); corrected after part-1 Real-IAD results were seen, settings taken from the official code"
+ "stfpm_note": "stfpm_mbv2_official replaces stfpm_mbv2 (wrong weight decay, last epoch); corrected after part-1 Real-IAD results were seen, settings taken from the official code",
+ "extra_addon_sha256": "c957c61c542909338bc3687cae4072088bf656d9d3524d7b7cb6932aa9e87e88",
+ "realiad_multiseed_rows": 120,
+ "realiad_same_feature_rows": 40
 }

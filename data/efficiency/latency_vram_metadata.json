@@ -1,0 +1,9 @@
+{
+  "gpu_name": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "python": "3.13.16",
+  "n_timed": 100,
+  "warmup": 10,
+  "n_switch_reps": 25,
+  "source": "synthetic_rgb"
+}

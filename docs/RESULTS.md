@@ -19,7 +19,7 @@ Index of tables: [results/tables/README.md](../results/tables/README.md).
 4. **[Ablation](../results/tables/ablation_64k.md)** and **[rotation geometry](../results/tables/rotation_64k.md)**. Left rotation and GPTQ each contribute; the left rotation is what spreads outliers.
 5. **[External](../results/tables/external_64k.md)**, **[blind holdouts](../results/tables/blind_holdouts.md)**, **[MVTec AD 2 server](../results/tables/ad2_private_server.md)**. Frozen recipes transfer to new datasets.
 
-Deployment numbers: [latency](../results/tables/latency_profile.md), [multi-SKU footprint](../results/tables/multi_sku_footprint.md). Other backbones and DINOv2 depths: [cross_backbone](../results/tables/cross_backbone.md).
+Deployment numbers: [latency](../results/tables/latency_profile.md), [single-device Tesla T4 latency & VRAM](../results/tables/latency_vram_same_gpu.md), [multi-SKU footprint](../results/tables/multi_sku_footprint.md). Other backbones and DINOv2 depths: [cross_backbone](../results/tables/cross_backbone.md).
 
 ## Ablations, mechanism and robustness
 
@@ -85,7 +85,7 @@ Both are mechanism studies only. They were not run on all classes or on any hold
 | blind_holdouts | `holdouts/stage4_*.csv`, `holdouts/stage4_blind_bootstrap_verdicts.json` | Stage 4 |
 | external_64k | `external/*.csv` | Stage 8 / 8C |
 | ad2_private_server | `ad2_private/*.json` | official MVTec server |
-| latency_profile, multi_sku_footprint | `efficiency/*.csv` | Stage 8 / 3 |
+| latency_profile, latency_vram_same_gpu, multi_sku_footprint | `efficiency/*.csv` | Stage 8 / 3 + Kaggle Tesla T4 |
 | cross_backbone | `robustness/stage8b_*.csv`, `robustness/stage8_s2_dinov2_s14_dev27.csv` | Stage 8B |
 | head_free_pipeline, blocks_5_8_vs_5_9 | `ablation/stage2_*.csv` | Stage 2 |
 | hyperparameter_sensitivity | `ablation/stage8_{gamma,actorder,tau,micro,res392_518}*.csv` | Stage 8 |
@@ -95,4 +95,5 @@ Both are mechanism studies only. They were not run on all classes or on any hold
 | robustness_nbuild, mvtec_fullframe | `robustness/stage3_nbuild.csv`, `robustness/stage8_nbuild_s2_dev27.csv`, `external/mvtec_*` | Stage 3 / 8 / 9 |
 | stage9_ceiling, stage9_pilot, stage9_cross_family | `stage9/*` (team Drive) | Stage 9 |
 | benchmark_100pct_results, benchmark_100pct_ablations | `benchmark_100pct/ablation_100pct_*_detailed.csv`, `benchmark_100pct/{bootstrap_dev27,stats_class_level}_100pct.csv`, `benchmark_100pct/extra_ablation_*.csv` | 100% train, full-frame, Tesla T4 (Kaggle + Drive) |
-| sota_lowmem_comparison | `sota_lowmem/sota_lowmem_per_class.csv`, `sota_lowmem/sota_lowmem_ablation_per_class.csv` | Low-memory SOTA harness, Tesla T4 / NVIDIA L4 (Kaggle) |
+| sota_lowmem_comparison | `sota_lowmem/sota_lowmem_{per_class,ablation_per_class,realiad_same_feature_per_class,realiad_multiseed_per_class}.csv` | Low-memory SOTA harness, Tesla T4 / NVIDIA L4 (Kaggle) |
+| subspacead_g_compression | `subspacead_g/subspacead_g_{realiad_per_class,dev27_per_class,dev27_contrasts}.csv` | DINOv2-G/14 672 px compression, Tesla T4 (Colab + Kaggle) |

@@ -201,3 +201,30 @@ def test_benchmark_100pct_kaggle_full_suite_headlines():
     assert by_b[("Comp-LDCT-GPTQ4", "64k", "Comp-FP32", "64k", "392+784", "5-8")]["verdict"] == "EQUIV"
     assert by_b[("Comp-LDCT-GPTQ4", "full", "PCA-FP16", "full", "392+784", "5-8")]["verdict"] == "EQUIV"
     assert by_b[("Comp-LDCT-GPTQ4", "64k", "RP-PCA-Tight-FP16", "64k", "392+784", "5-8")]["verdict"] == "INCONC"
+
+
+def test_subspacead_g_and_realiad_followup_headlines():
+    sg = {(r["benchmark"], r["arm"]): r for r in _rows("subspacead_g_compression")}
+    assert round(float(sg[("realiad", "SubspaceAD-G-FP32")]["aupro5"]), 2) == 91.41
+    assert round(float(sg[("realiad", "Comp-LDCT-GPTQ4_full")]["aupro5"]), 2) == 91.38
+    assert round(float(sg[("realiad", "Comp-LDCT-GPTQ4_256k")]["aupro5"]), 2) == 91.27
+    assert round(float(sg[("realiad", "Comp-LDCT-GPTQ4_64k")]["aupro5"]), 2) == 90.15
+    assert round(float(sg[("dev27", "SubspaceAD-G-FP32")]["aupro5"]), 2) == 85.57
+    assert round(float(sg[("dev27", "Comp-LDCT-GPTQ4_full")]["aupro5"]), 2) == 85.55
+    assert round(float(sg[("dev27", "Comp-LDCT-GPTQ4_256k")]["aupro5"]), 2) == 85.43
+    assert round(float(sg[("dev27", "Comp-LDCT-GPTQ4_64k")]["aupro5"]), 2) == 83.70
+
+    sg_c = {(r["benchmark"], r["contrast"]): r for r in _rows("subspacead_g_contrasts")}
+    assert sg_c[("realiad", "Comp-LDCT-GPTQ4_full_vs_FP32_ref")]["verdict"] == "EQUIV"
+    assert sg_c[("realiad", "Comp-LDCT-GPTQ4_256k_vs_Oracle_256k")]["verdict"] == "EQUIV"
+    assert sg_c[("dev27", "Comp-LDCT-GPTQ4_full_vs_FP32_ref")]["verdict"] == "EQUIV"
+    assert sg_c[("dev27", "Comp-LDCT-GPTQ4_64k_vs_RTN4_64k")]["verdict"] == "WIN"
+
+    sf = {r["method"]: r for r in _rows("sota_lowmem_realiad_same_feature")}
+    assert round(float(sf["Comp-LDCT-GPTQ4"]["aupro_05"]), 2) == 89.53
+    assert round(float(sf["PCA-FP16 (full rank)"]["aupro_05"]), 2) == 90.62
+    assert sf["Coreset-PQ16-1NN"]["verdict"] == "WIN"
+
+    lat = {r["method"]: r for r in _rows("latency_vram_same_gpu")}
+    assert round(float(lat["Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-B, 392+784)"]["e2e_p50_ms"]), 2) == 61.79
+    assert round(float(lat["Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-S, 392+784)"]["e2e_p50_ms"]), 2) == 29.96

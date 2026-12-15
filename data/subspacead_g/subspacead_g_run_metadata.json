@@ -1,0 +1,32 @@
+{
+  "model_name": "vit_giant_patch14_reg4_dinov2.lvd142m",
+  "shared_bytes": 1649561600,
+  "shared_mib": 1573.145,
+  "img_size": 672,
+  "blocks": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+  ],
+  "tau": 0.99,
+  "blur_mode": "gaussian_k3_s4",
+  "mtop_frac": 0.01,
+  "gpu_name": "Tesla T4",
+  "dev27_classes": 27,
+  "dev27_arms": 20,
+  "dev27_rows": 540,
+  "realiad_classes": 30,
+  "realiad_arms": 12,
+  "realiad_rows": 360,
+  "source_archives_sha256": {
+    "sc203_subspacead_g_results_export.zip": "21e8bf06ffa0c8f2d23182bb95b055728ccd0eb66e57d8d9c91306c89d081783",
+    "sc203_realiad_kaggle_half_results.zip": "5913357cc4658850f49526b8816d0ba8799482be62c3d8caf03b039f94721a93",
+    "sc203_realiad_kaggle_final_results.zip": "4d1b5982fe6eaf2f98b7f8a80dfa40efebd714e88b6c867330174295540d0032"
+  },
+  "realiad_drive_folder": "1lVaAHhXaj3hcZmAVv6G6VfXax4C-diC5 (SC203_FINAL_MODEL/14_subspacead_g_realiad)",
+  "dev27_drive_file_id": "1KAeIm_BE4aJR7rwKmtqoUlfV0rAvt15K"
+}
