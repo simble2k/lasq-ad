@@ -76,7 +76,7 @@ L 283.392393 50.856
     <g id="ytick_2">
      <g id="line2d_8"/>
      <g id="text_5">
-      <text style="font-size: 10.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #191919" x="116.82" y="110.957337" transform="rotate(-0 116.82 110.957337)">Comp-INT8 ★</text>
+      <text style="font-size: 10.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #191919" x="116.82" y="110.957337" transform="rotate(-0 116.82 110.957337)">Comp-INT8</text>
      </g>
     </g>
     <g id="ytick_3">
@@ -130,11 +130,6 @@ z
     </g>
    </g>
    <g id="PathCollection_2">
-    <g clip-path="url(#p4c7c31d6d9)">
-     <use xlink:href="#m632974a4da" x="259.653175" y="107.135193" style="fill: #257de0; stroke: #ffffff; stroke-width: 2"/>
-    </g>
-   </g>
-   <g id="PathCollection_3">
     <defs>
      <path id="m75763df85a" d="M 0 4.1833 
 C 1.109424 4.1833 2.173559 3.742521 2.95804 2.95804 
@@ -148,6 +143,11 @@ C -2.173559 3.742521 -1.109424 4.1833 0 4.1833
 z
 " style="stroke: #ffffff; stroke-width: 2"/>
     </defs>
+    <g clip-path="url(#p4c7c31d6d9)">
+     <use xlink:href="#m75763df85a" x="259.653175" y="107.135193" style="fill: #84b9f3; stroke: #ffffff; stroke-width: 2"/>
+    </g>
+   </g>
+   <g id="PathCollection_3">
     <g clip-path="url(#p4c7c31d6d9)">
      <use xlink:href="#m75763df85a" x="248.665887" y="140.240601" style="fill: #84b9f3; stroke: #ffffff; stroke-width: 2"/>
     </g>
@@ -351,7 +351,7 @@ L 490.475788 236.246283
    </g>
    <g id="PathCollection_7">
     <g clip-path="url(#p78c72a8b2a)">
-     <use xlink:href="#m632974a4da" x="461.620383" y="107.135193" style="fill: #257de0; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#m75763df85a" x="461.620383" y="107.135193" style="fill: #84b9f3; stroke: #ffffff; stroke-width: 2"/>
     </g>
    </g>
    <g id="PathCollection_8">
@@ -536,7 +536,7 @@ L 687.95708 236.246283
    </g>
    <g id="PathCollection_12">
     <g clip-path="url(#p2ad719b741)">
-     <use xlink:href="#m632974a4da" x="618.193579" y="107.135193" style="fill: #257de0; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#m75763df85a" x="618.193579" y="107.135193" style="fill: #84b9f3; stroke: #ffffff; stroke-width: 2"/>
     </g>
    </g>
    <g id="PathCollection_13">
@@ -732,7 +732,7 @@ L 885.438373 236.246283
    </g>
    <g id="PathCollection_17">
     <g clip-path="url(#p24e72ebeee)">
-     <use xlink:href="#m632974a4da" x="850.634091" y="107.135193" style="fill: #257de0; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#m75763df85a" x="850.634091" y="107.135193" style="fill: #84b9f3; stroke: #ffffff; stroke-width: 2"/>
     </g>
    </g>
    <g id="PathCollection_18">

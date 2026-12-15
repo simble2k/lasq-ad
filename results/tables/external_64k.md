@@ -3,7 +3,7 @@
 | Method | MPDD | MVTec LOCO | LOCO structural | MVTec AD 2 (public) | KolektorSDD2 |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Comp-LDCT-GPTQ4 ★ | 87.47 | 42.28 | 78.29 | 40.13 | 94.62 |
-| Comp-INT8 ★ | 86.02 | 42.51 | 76.68 | 37.19 | 94.38 |
+| Comp-INT8 | 86.02 | 42.51 | 76.68 | 37.19 | 94.38 |
 | Comp-LDCT-GPTQ4 ★ (784 only) | 85.85 | 40.00 | 76.05 | 43.62 | 93.14 |
 | PCA-LDCT-GPTQ4 | 76.55 | 37.28 | 69.93 | 44.75 | 93.61 |
 | PCA-LDCT-Clip4 | 77.32 | 37.49 | 70.46 | 44.86 | 93.67 |

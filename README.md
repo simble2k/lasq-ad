@@ -2,18 +2,18 @@
 
 **Training-free industrial anomaly localization with a frozen DINOv2 backbone, where the per-product "memory" of what normal looks like shrinks from ~1.7 MB to 64 KiB with almost no loss in accuracy.**
 
-The detector (SubspaceAD-style) fits a PCA model to the patch features of defect-free images and flags patches that fall outside the normal subspace. The stored subspace is the only per-product cost: 1,700.85 KiB per class in FP16. This repository contains the two compression codecs we propose, the code that implements them, the important result files, and presentation-ready tables and figures.
+The detector (SubspaceAD-style) fits a PCA model to the patch features of defect-free images and flags patches that fall outside the normal subspace. The stored subspace is the only per-product cost: 1,700.85 KiB per class in FP16. This repository contains our proposed 4-bit compression codec (`Comp-LDCT-GPTQ4`), the code that implements it alongside reference baselines and ablations, the important result files, and presentation-ready tables and figures.
 
 ![Accuracy vs. memory on Dev-27](results/figures/fig1_rate_quality.png)
 
-## The two proposed models
+## Proposed model (and INT8 reference baseline)
 
 Models are named by the chain of techniques they use: `<what is stored>-<rotation>-<quantizer><bits>` ([full name list](NAMING.md)).
 
-| Name | Technique chain | Use it for | Old names |
+| Name | Technique chain | Role / budget | Old names |
 | :--- | :--- | :--- | :--- |
-| **Comp-INT8** ★ | store the PCA **Comp**lement → per-column **INT8** → QR at load | ≤ 256 KiB per class, highest fidelity | `SC203 B+`, `B+`, `B0`, `SC203-INT8` |
-| **Comp-LDCT-GPTQ4** ★ | store the **Comp**lement → **L**eft **DCT** rotation → **GPTQ** 4-bit → QR at load | 16–156 KiB per class | `S2`, `SC203-INT4`, `SC203_S2_64`, "v3" on the 10 Dec mentor slides |
+| **Comp-LDCT-GPTQ4** ★ | store the **Comp**lement → **L**eft **DCT** rotation → **GPTQ** 4-bit → QR at load | **Proposed model** (16–156 KiB per class) | `S2`, `SC203-INT4`, `SC203_S2_64`, "v3" on the 10 Dec mentor slides |
+| **Comp-INT8** | store the PCA **Comp**lement → per-column **INT8** → QR at load | Higher-budget INT8 reference baseline (≤ 256 KiB per class) | `SC203 B+`, `B+`, `B0`, `SC203-INT8` |
 
 > "v3" used to mean two different models (`C0` in the registry, `S2` on the slides). They are now **Comp-DCT2D-RTN4** (the first INT4 codec) and **Comp-LDCT-GPTQ4** (the final one).
 
@@ -84,7 +84,7 @@ scores, maps = score_images(test_tokens, load_bank(bank["payload"]))
 
 Real images need `timm` + `torchvision` (`sc203/features.py`) and, in practice, a GPU; the datasets are not redistributed here. Defaults follow the locked Stage 0–9 protocol (two-scale DINOv2 at fixed `392` and `784` px, fixed blocks `5–8`, `center-crop`, and `224×224` anomaly maps); for the 100%-train full-frame track, pass `preprocessing="full-frame"` when extracting tokens and `out_size=(256, 256)` to `score_images` (single-scale backbones such as CLIP ViT-B/16 and WideResNet-50 automatically default to unit scale weight `[1.0]`).
 
-**What is not runnable from this repository.** The encoders of the two proposed models and their INT4 / INT8 ablations are here (column *Code here* in [NAMING.md](NAMING.md)). The same-feature baselines (RP-PCA, coresets, Gaussians), the Stage 9 optimisers, the dataset loaders and the GPU experiment runners are not: this repository holds their result files, and their code lives in the original repository at commit `83e9a29` ([docs/PROVENANCE.md](docs/PROVENANCE.md)).
+**What is not runnable from this repository.** The encoders of the proposed model, its INT8 reference baseline, and its INT4 ablations are here (column *Code here* in [NAMING.md](NAMING.md)). The same-feature baselines (RP-PCA, coresets, Gaussians), the Stage 9 optimisers, the dataset loaders and the GPU experiment runners are not: this repository holds their result files, and their code lives in the original repository at commit `83e9a29` ([docs/PROVENANCE.md](docs/PROVENANCE.md)).
 
 ## Authors and provenance
 

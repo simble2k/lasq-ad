@@ -1,6 +1,6 @@
 # Is there room left above the proposed INT4 codec? Quantization ceiling (Stage 9, Dev-27, AUPRO@5)
 
-| Budget | Comp-INT8 ★ | Comp-LDCT-RTN4 | Comp-LDCT-GPTQ4 ★ | Comp-FP32 oracle (same columns) | Headroom: oracle - GPTQ4 (pp) |
+| Budget | Comp-INT8 | Comp-LDCT-RTN4 | Comp-LDCT-GPTQ4 ★ | Comp-FP32 oracle (same columns) | Headroom: oracle - GPTQ4 (pp) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | 16 KiB | 67.23 | 70.33 | 76.80 | 76.55 | -0.254 |
 | 32 KiB | 77.29 | 79.82 | 81.24 | 81.42 | +0.184 |

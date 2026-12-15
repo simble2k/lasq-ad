@@ -660,7 +660,7 @@ def write_holdouts(w: Writer) -> None:
         name = DATASET_LABEL[ds] + (" public test" if ds == "mvtec_ad2" else "") + (f" / {sub}" if sub != "all" else "")
         body.append([f"{name} ({n} classes)"] + cells)
     w.md("blind_holdouts", "Blind holdouts (Stage 4, full-frame): AUPRO@5 (%)",
-         ["Dataset", "PCA-FP16 full", "Comp-INT8 ★ full", "PCA-INT8 @256 KiB", "Comp-INT8 ★ @256 KiB",
+         ["Dataset", "PCA-FP16 full", "Comp-INT8 full", "PCA-INT8 @256 KiB", "Comp-INT8 @256 KiB",
           "Comp-RTN4 @64 KiB", "Comp-DCT2D-RTN4 @64 KiB"], body,
          ["Mean over the classes of each dataset; banks and protocol locked before the test sets were opened.",
           "These Stage 4 runs predate Comp-LDCT-GPTQ4; its holdout numbers are in external_64k.md (Stage 8).",

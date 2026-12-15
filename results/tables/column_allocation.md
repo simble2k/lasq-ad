@@ -12,10 +12,10 @@
 | Comp-DCT2D-RTN4 | 128 KiB | bytes in the 0.4/0.6 fusion ratio | contiguous | 134.6 | 192.4 | 83.80 | 55.79 |
 | Comp-DCT2D-RTN4 | 128 KiB | bytes proportional to each scale's rank | contiguous | 153.0 | 173.8 | 83.61 | 55.66 |
 | Comp-DCT2D-RTN4 | 128 KiB | spectral-optimal split | contiguous | 112.7 | 214.3 | 83.58 | 55.76 |
-| Comp-INT8 ★ | 64 KiB | equal bytes per scale (default) | contiguous | 40.0 | 40.0 | 81.59 | 55.98 |
-| Comp-INT8 ★ | 64 KiB | equal bytes per scale (default) | strided | 40.0 | 40.0 | 82.34 | 54.60 |
-| Comp-INT8 ★ | 128 KiB | equal bytes per scale (default) | contiguous | 82.0 | 82.0 | 83.35 | 56.56 |
-| Comp-INT8 ★ | 128 KiB | equal bytes per scale (default) | strided | 82.0 | 82.0 | 83.59 | 55.44 |
+| Comp-INT8 | 64 KiB | equal bytes per scale (default) | contiguous | 40.0 | 40.0 | 81.59 | 55.98 |
+| Comp-INT8 | 64 KiB | equal bytes per scale (default) | strided | 40.0 | 40.0 | 82.34 | 54.60 |
+| Comp-INT8 | 128 KiB | equal bytes per scale (default) | contiguous | 82.0 | 82.0 | 83.35 | 56.56 |
+| Comp-INT8 | 128 KiB | equal bytes per scale (default) | strided | 82.0 | 82.0 | 83.59 | 55.44 |
 
 - contiguous = the lowest-variance tail of the spectrum (default); strided = evenly spaced complement directions.
 - At 64 KiB strided columns or a spectral-optimal split raise AUPRO@5 by up to ~0.6-0.75 pp but lower Pixel AP by ~1-1.5 pp; the pre-registered (exploratory) bootstrap is INCONC at 64 KiB and EQUIV at 128 KiB (contrasts_dev27.md), so the simplest rule (equal split, contiguous tail) was kept.

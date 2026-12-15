@@ -50,7 +50,7 @@ ROLE_LABEL = {
     "ours": "Proposed (ours)",
     "ablation": "Ablation of the proposed pipeline",
     "mechanism": "Stage 9 mechanism study (does not replace the proposed model)",
-    "control": "Internal control / oracle",
+    "control": "Internal control / reference",
     "baseline": "Baseline on the same DINOv2 features",
 }
 
@@ -72,7 +72,7 @@ class Method:
 
     @property
     def display(self) -> str:
-        """Name with a star for the proposed methods (used in tables)."""
+        """Name with a star for the proposed method (used in tables)."""
         return f"{self.name} ★" if self.is_ours else self.name
 
 
@@ -82,11 +82,8 @@ def _m(name, role, stores, rotation, quantizer, bits, summary, *aliases) -> Meth
 
 METHODS: tuple[Method, ...] = (
     # ---------------------------------------------------------------- proposed
-    _m("Comp-INT8", "ours", "Comp", "none", "INT8", 8,
-       "PCA complement basis, per-column INT8 + FP16 scale, QR at load. High-fidelity model for <= 256 KiB.",
-       "SC203 B+", "B+", "B0", "SC203-INT8", "SC203-BPlus-256KiB", "adaptive-INT8", "SC203 B+ (INT8)"),
     _m("Comp-LDCT-GPTQ4", "ours", "Comp", "LDCT", "GPTQ", 4,
-       "PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Model for 16-156 KiB.",
+       "PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Proposed model for 16-156 KiB.",
        "S2", "SC203-INT4", "SC203 S2 (GPTQ INT4)", "SC203_S2_64", "lock_v2: S2",
        "\"v3\" / \"v3 (ours)\" in the 10 Dec 2026 mentor slides"),
     # ---------------------------------------------------------------- ablations
@@ -126,6 +123,9 @@ METHODS: tuple[Method, ...] = (
        "Equal-compute coordinate-descent control for Comp-LDCT-DPLO4.",
        "CD_Surrogate", "SC203-INT4-CDSur"),
     # ---------------------------------------------------------------- controls
+    _m("Comp-INT8", "control", "Comp", "none", "INT8", 8,
+       "PCA complement basis, per-column INT8 + FP16 scale, QR at load. Higher-budget INT8 reference baseline (<= 256 KiB).",
+       "SC203 B+", "B+", "B0", "SC203-INT8", "SC203-BPlus-256KiB", "adaptive-INT8", "SC203 B+ (INT8)"),
     _m("Comp-FP16", "control", "Comp", "none", "FP16", 16,
        "PCA complement basis stored in FP16 (no quantization)."),
     _m("Comp-FP32", "control", "Comp", "none", "FP32", 32,

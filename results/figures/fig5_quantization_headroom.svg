@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="533.816328pt" height="319.960868pt" viewBox="0 0 533.816328 319.960868" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="528.549219pt" height="319.960868pt" viewBox="0 0 528.549219 319.960868" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -16,8 +16,8 @@
  <g id="figure_1">
   <g id="patch_1">
    <path d="M 0 319.960868 
-L 533.816328 319.960868 
-L 533.816328 0 
+L 528.549219 319.960868 
+L 528.549219 0 
 L 0 0 
 z
 " style="fill: #ffffff"/>
@@ -281,35 +281,35 @@ L 0 -8.062258
    <g id="legend_1">
     <g id="PathCollection_5">
      <g>
-      <use xlink:href="#m09d4b60d6f" x="33.964766" y="304.728368" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+      <use xlink:href="#m09d4b60d6f" x="39.231875" y="304.728368" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
      </g>
     </g>
     <g id="text_21">
-     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="46.564766" y="307.090868" transform="rotate(-0 46.564766 307.090868)">Comp-INT8 ★</text>
+     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="51.831875" y="307.090868" transform="rotate(-0 51.831875 307.090868)">Comp-INT8</text>
     </g>
     <g id="PathCollection_6">
      <g>
-      <use xlink:href="#mfa59c4d5b8" x="130.283047" y="304.728368" style="fill: #00b894; stroke: #ffffff; stroke-width: 2"/>
+      <use xlink:href="#mfa59c4d5b8" x="125.015938" y="304.728368" style="fill: #00b894; stroke: #ffffff; stroke-width: 2"/>
      </g>
     </g>
     <g id="text_22">
-     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="142.883047" y="307.090868" transform="rotate(-0 142.883047 307.090868)">Comp-LDCT-RTN4</text>
+     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="137.615938" y="307.090868" transform="rotate(-0 137.615938 307.090868)">Comp-LDCT-RTN4</text>
     </g>
     <g id="PathCollection_7">
      <g>
-      <use xlink:href="#m632974a4da" x="243.086797" y="304.728368" style="fill: #257de0; stroke: #ffffff; stroke-width: 2"/>
+      <use xlink:href="#m632974a4da" x="237.819688" y="304.728368" style="fill: #257de0; stroke: #ffffff; stroke-width: 2"/>
      </g>
     </g>
     <g id="text_23">
-     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="255.686797" y="307.090868" transform="rotate(-0 255.686797 307.090868)">Comp-LDCT-GPTQ4 ★</text>
+     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="250.419688" y="307.090868" transform="rotate(-0 250.419688 307.090868)">Comp-LDCT-GPTQ4 ★</text>
     </g>
     <g id="PathCollection_8">
      <g>
-      <use xlink:href="#m33e65613e3" x="372.712109" y="304.728368" style="fill: #191919; stroke: #191919; stroke-width: 2.5"/>
+      <use xlink:href="#m33e65613e3" x="367.445" y="304.728368" style="fill: #191919; stroke: #191919; stroke-width: 2.5"/>
      </g>
     </g>
     <g id="text_24">
-     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="385.312109" y="307.090868" transform="rotate(-0 385.312109 307.090868)">Comp-FP32 oracle (same columns)</text>
+     <text style="font-size: 9px; font-family: 'Segoe UI', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="380.045" y="307.090868" transform="rotate(-0 380.045 307.090868)">Comp-FP32 oracle (same columns)</text>
     </g>
    </g>
   </g>

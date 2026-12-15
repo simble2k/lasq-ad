@@ -9,7 +9,7 @@ Real-IAD has now been evaluated, so it can no longer serve as a blind test set f
 | Method | AUPRO@5 | AUPRO@30 | Pixel AP | Pixel AUROC | I-AUROC | shared network MiB | per class KiB | total for 30 classes MiB |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SubspaceAD-G | 91.38 | 97.71 | 46.31 | 99.24 | 90.21 | 1573.2 | 5,857.2 | 1744.7 |
-| Comp-INT8 (256 KiB variant) | 90.03 | 97.34 | 43.06 | 99.12 | 87.94 | 124.6 | 252.6 | 132.0 |
+| Comp-INT8 (256 KiB reference) | 90.03 | 97.34 | 43.06 | 99.12 | 87.94 | 124.6 | 252.6 | 132.0 |
 | Comp-LDCT-GPTQ4 ★ | 89.16 | 97.11 | 40.28 | 99.06 | 87.59 | 124.6 | 64.0 | 126.5 |
 | LocalSubspaceAD-B (re-implemented) | 87.09 | 96.70 | 37.30 | 99.24 | 89.57 | 124.6 | 76,524.4 | 2366.5 |
 | AnomalyDINO-S | 81.81 | 93.59 | 33.58 | 98.61 | 89.80 | 84.1 | 1,867,012.3 | 54781.8 |
@@ -93,7 +93,7 @@ Real-IAD has now been evaluated, so it can no longer serve as a blind test set f
 | ADiT-S † | 83.89 | 96.04 | 72.92 | 98.55 | 98.90 | 11.9 | 557,550.5 | 8179.2 |
 | SubspaceAD-G | 83.79 | 95.64 | 63.93 | 98.18 | 99.19 | 1573.2 | 5,926.4 | 1660.0 |
 | LocalSubspaceAD-B (re-implemented) | 83.69 | 96.68 | 65.29 | 98.64 | 99.40 | 124.6 | 85,454.9 | 1376.4 |
-| Comp-INT8 (256 KiB variant) | 83.48 | 95.33 | 63.77 | 98.13 | 98.39 | 124.6 | 250.1 | 128.2 |
+| Comp-INT8 (256 KiB reference) | 83.48 | 95.33 | 63.77 | 98.13 | 98.39 | 124.6 | 250.1 | 128.2 |
 | Comp-LDCT-GPTQ4 ★ | 83.36 | 95.32 | 64.47 | 98.18 | 98.35 | 124.6 | 64.0 | 125.5 |
 | AnomalyDINO-S | 76.05 | 93.29 | 59.74 | 97.64 | 99.12 | 84.1 | 371,613.9 | 5527.7 |
 | STFPM-MobileNetV2 | 71.28 | 91.49 | 56.21 | 96.59 | 92.38 | 0.9 | 972.0 | 15.2 |
@@ -154,7 +154,7 @@ Real-IAD has now been evaluated, so it can no longer serve as a blind test set f
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SubspaceAD-G | 87.18 | 96.99 | 49.73 | 99.11 | 98.21 | 1573.2 | 5,758.0 | 1640.6 |
 | LocalSubspaceAD-B (re-implemented) | 87.00 | 97.23 | 45.89 | 99.19 | 97.99 | 124.6 | 89,770.1 | 1176.6 |
-| Comp-INT8 (256 KiB variant) | 86.48 | 96.86 | 45.93 | 98.98 | 96.38 | 124.6 | 254.8 | 127.6 |
+| Comp-INT8 (256 KiB reference) | 86.48 | 96.86 | 45.93 | 98.98 | 96.38 | 124.6 | 254.8 | 127.6 |
 | Comp-LDCT-GPTQ4 ★ | 85.43 | 96.57 | 45.92 | 98.95 | 96.28 | 124.6 | 64.0 | 125.3 |
 | ADiT-B † | 80.99 | 94.50 | 53.19 | 99.16 | 95.65 | 21.0 | 2,217,245.2 | 26004.3 |
 | ADiT-S † | 80.83 | 94.86 | 51.57 | 99.16 | 95.78 | 11.9 | 1,662,933.9 | 19499.4 |

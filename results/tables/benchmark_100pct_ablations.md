@@ -94,7 +94,7 @@ All design, mechanism, architecture, post-processing, allocation, and hyper-para
 | variance threshold tau | 0.95 | Adapt-LDCT-GPTQ4 | 63.96 | 81.58 | 82.08 | 81.83 | 94.90 | 49.02 | 95.25 |
 | variance threshold tau | 0.90 | Adapt-LDCT-GPTQ4 | 63.96 | 81.76 | 82.08 | 81.92 | 94.93 | 49.14 | 95.28 |
 | load-time QR | disabled (-noQR) | Comp-LDCT-GPTQ4-noQR | 63.97 | 83.35 | 85.43 | 84.39 | 95.94 | 55.18 | 97.30 |
-| equal-budget INT8 control | 64 KiB (same cap as INT4) | Comp-INT8 ★ | 63.80 | 82.11 | 82.95 | 82.53 | 95.54 | 54.43 | 96.96 |
+| equal-budget INT8 control | 64 KiB (same cap as INT4) | Comp-INT8 | 63.80 | 82.11 | 82.95 | 82.53 | 95.54 | 54.43 | 96.96 |
 | GPTQ damping gamma | 0 | Comp-LDCT-GPTQ4 ★ | 63.97 | 83.36 | 85.17 | 84.27 | 95.90 | 55.22 | 97.35 |
 | GPTQ damping gamma | 1e-4 | Comp-LDCT-GPTQ4 ★ | 63.97 | 83.35 | 85.16 | 84.26 | 95.91 | 55.17 | 97.35 |
 | GPTQ damping gamma | 1e-3 | Comp-LDCT-GPTQ4 ★ | 63.97 | 83.42 | 85.19 | 84.30 | 95.93 | 55.32 | 97.33 |

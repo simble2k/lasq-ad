@@ -584,7 +584,7 @@ def stage9(w, h) -> dict:
     cols = list(out[0])
     w.csv("tables", "stage9_ceiling", h.fmt_rows(out, cols, 4), cols)
     w.md("stage9_ceiling", "Is there room left above the proposed INT4 codec? Quantization ceiling (Stage 9, Dev-27, AUPRO@5)",
-         ["Budget", "Comp-INT8 ★", "Comp-LDCT-RTN4", "Comp-LDCT-GPTQ4 ★", "Comp-FP32 oracle (same columns)",
+         ["Budget", "Comp-INT8", "Comp-LDCT-RTN4", "Comp-LDCT-GPTQ4 ★", "Comp-FP32 oracle (same columns)",
           "Headroom: oracle - GPTQ4 (pp)"],
          [[h.budget_label(r["budget"]), h.r2(r["comp_int8"]), h.r2(r["comp_ldct_rtn4"]), h.r2(r["comp_ldct_gptq4"]),
            h.r2(r["comp_fp32_oracle"]), h.signed(r["headroom_pp"], 3)] for r in out],
@@ -1088,13 +1088,13 @@ def benchmark_100pct(w, h) -> dict:
         ("fp32_oracle_64k", "Comp-FP32 (same-col oracle) @ 64 KiB"),
         ("rp_pca_tight_64k", "RP-PCA-Tight-FP16 @ 64 KiB"),
         ("ldct_rtn4_64k", "Comp-LDCT-RTN4 @ 64 KiB"),
-        ("int8_adaptive_64k", "Comp-INT8 ★ @ 64 KiB"),
+        ("int8_adaptive_64k", "Comp-INT8 @ 64 KiB"),
         ("s2_top_64k", "PCA-LDCT-GPTQ4 @ 64 KiB"),
         ("int8_top_64k", "PCA-INT8 @ 64 KiB"),
         ("raw_rtn4_64k", "Comp-RTN4 @ 64 KiB"),
         ("fp16_top_full", "PCA-FP16 (full rank ref)"),
         ("fp16_minor_full", "Comp-FP16 (full rank, exact dual)"),
-        ("int8_adaptive_full", "Comp-INT8 ★ (full rank)"),
+        ("int8_adaptive_full", "Comp-INT8 (full rank)"),
         ("s2_adaptive_full", "Comp-LDCT-GPTQ4 ★ (full rank)"),
         ("mahalanobis_lw_full", "Mahalanobis-LW (full)"),
         ("mean_only_3k", "MeanOnly (fixed floor)"),
@@ -1116,7 +1116,7 @@ def benchmark_100pct(w, h) -> dict:
     rq_specs = [
         ("Comp-LDCT-GPTQ4 ★", {b: f"s2_adaptive_{b}" for b in rq_budgets}),
         ("Comp-FP32 (same-col oracle)", {b: f"fp32_oracle_{b}" for b in ("16k", "32k", "64k", "128k")}),
-        ("Comp-INT8 ★", {b: f"int8_adaptive_{b}" for b in rq_budgets}),
+        ("Comp-INT8", {b: f"int8_adaptive_{b}" for b in rq_budgets}),
         ("Comp-LDCT-RTN4", {"16k": "ldct_rtn4_16k", "64k": "ldct_rtn4_64k", "full": "ldct_rtn4_full"}),
         ("PCA-LDCT-GPTQ4", {b: f"s2_top_{b}" for b in ("16k", "32k", "64k", "128k", "256k")}),
         ("PCA-INT8", {b: f"int8_top_{b}" for b in ("64k", "128k", "256k")}),
@@ -1181,13 +1181,13 @@ def benchmark_100pct(w, h) -> dict:
              ["Method", "KiB", "MVTec AUPRO@5", "VisA AUPRO@5", "Dev-27 AUPRO@5", "Small-AUPRO@5",
               "Pixel AP", "I-AUROC", "Ours - method (pp)", "95% Boot CI, verdict"],
              sec1_body,
-             ["At 64 KiB, Comp-LDCT-GPTQ4 ★ reaches 84.39 AUPRO@5 (55.07 Pixel AP), WINning vs Comp-INT8 ★ "
+             ["At 64 KiB, Comp-LDCT-GPTQ4 ★ reaches 84.39 AUPRO@5 (55.07 Pixel AP), WINning vs Comp-INT8 "
               "(82.54, +1.85 pp observed / +1.807 pp boot), PCA-LDCT-GPTQ4 (81.87, +2.52 pp / +2.536 pp boot), "
               "Comp-LDCT-RTN4 (83.72, +0.67 pp / +0.677 pp boot), and Comp-RTN4 (78.12, +6.27 pp / +6.258 pp boot), "
               "while staying EQUIV to its unquantized FP32 same-column oracle (84.41).",
               "Against RP-PCA-Tight-FP16 @ 64 KiB (83.72 AUPRO@5, 51.79 Pixel AP), the gap is +0.685 pp "
               "(INCONC on AUPRO@5, +3.28 pp on Pixel AP, 17/6/4 classes W/T/L).",
-              "At full rank, Comp-LDCT-GPTQ4 ★ (158.90 KiB, 10.6x smaller) and Comp-INT8 ★ (313.32 KiB, 5.4x smaller) "
+              "At full rank, Comp-LDCT-GPTQ4 ★ (158.90 KiB, 10.6x smaller) and Comp-INT8 (313.32 KiB, 5.4x smaller) "
               "are both EQUIV to uncompressed PCA-FP16 (1,689.80 KiB, 85.13 AUPRO@5)."]),
             ("2. Rate-quality curve (16 KiB to full rank) and quantization ceiling",
              ["Method", "16 KiB", "32 KiB", "64 KiB", "128 KiB", "256 KiB", "full rank"],
@@ -1469,8 +1469,8 @@ def sota_lowmem(w, h) -> dict:
     for r in rows:
         v[r["dataset"]][r["method_id"]][r["category"]] = {k[:-4]: h.fnum(x) for k, x in r.items() if k.endswith("_pct")}
         mem[r["dataset"]].setdefault(r["method_id"], []).append((int(r["shared_bytes"]), int(r["class_bytes"])))
-    # Only the 64 KiB INT4 bank carries the star here; the 256 KiB INT8 bank is shown as a higher-budget variant.
-    name = lambda m: h.display(SOTA_NAMES[m]) if m == SOTA_OURS else SOTA_NAMES[m] + (" (256 KiB variant)" if m.startswith("ours_") else "")  # noqa: E731
+    # Only the 64 KiB INT4 bank is the proposed model; the 256 KiB INT8 bank is shown as a reference baseline.
+    name = lambda m: h.display(SOTA_NAMES[m]) if m == SOTA_OURS else SOTA_NAMES[m] + (" (256 KiB reference)" if m.startswith("ours_") else "")  # noqa: E731
     pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
     sections, facts, out_rows, contrast_rows = [], {}, [], []
     for ds, label in (("realiad", "Real-IAD, 30 classes (main test)"), ("mvtec_ad", "MVTec AD, 15 classes (development set, not blind)"),

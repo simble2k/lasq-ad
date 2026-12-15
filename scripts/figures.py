@@ -29,7 +29,7 @@ METHOD_COLOR = {  # colour follows the method, never its rank
     "RP-PCA-Tight-FP16": SLOT[5],
 }
 MARKER = {"Comp-LDCT-GPTQ4": "o", "Comp-INT8": "s", "Comp-LDCT-RTN4": "D", "PCA-INT8": "v", "RP-PCA-Tight-FP16": "^"}
-OURS = {"Comp-LDCT-GPTQ4", "Comp-INT8"}
+OURS = {"Comp-LDCT-GPTQ4"}
 
 plt.rcParams.update({
     "font.family": ["Segoe UI", "DejaVu Sans", "sans-serif"],

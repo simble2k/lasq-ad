@@ -1,6 +1,6 @@
 # Blind holdouts (Stage 4, full-frame): AUPRO@5 (%)
 
-| Dataset | PCA-FP16 full | Comp-INT8 ★ full | PCA-INT8 @256 KiB | Comp-INT8 ★ @256 KiB | Comp-RTN4 @64 KiB | Comp-DCT2D-RTN4 @64 KiB |
+| Dataset | PCA-FP16 full | Comp-INT8 full | PCA-INT8 @256 KiB | Comp-INT8 @256 KiB | Comp-RTN4 @64 KiB | Comp-DCT2D-RTN4 @64 KiB |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | MPDD (6 classes) | 87.88 | 87.87 | 82.49 | 88.07 | 79.18 | 86.00 |
 | MVTec LOCO (5 classes) | 42.20 | 42.16 | 40.00 | 42.31 | 35.29 | 42.05 |
