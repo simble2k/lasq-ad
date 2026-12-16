@@ -1,0 +1,256 @@
+{
+ "torch/hub/checkpoints/mobilenet_v2-b0353104.pth": {
+  "url": "https://download.pytorch.org/models/mobilenet_v2-b0353104.pth",
+  "bytes": 14212972,
+  "sha256": "b03531047ffacf1e2488318dcd2aba1126cde36e3bfe1aa5cb07700aeeee9889"
+ },
+ "torch/hub/checkpoints/mobilenet_v2-7ebf99e0.pth": {
+  "url": "https://download.pytorch.org/models/mobilenet_v2-7ebf99e0.pth",
+  "bytes": 14258573,
+  "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f"
+ },
+ "torch/hub/checkpoints/resnet18-f37072fd.pth": {
+  "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+  "bytes": 46830571,
+  "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+ },
+ "torch/hub/checkpoints/dinov2_vitb14_pretrain.pth": {
+  "url": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vitb14/dinov2_vitb14_pretrain.pth",
+  "bytes": 346378731,
+  "sha256": "0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73"
+ },
+ "torch/hub/checkpoints/dinov2_vitb14_reg4_pretrain.pth": {
+  "url": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vitb14/dinov2_vitb14_reg4_pretrain.pth",
+  "bytes": 346393545,
+  "sha256": "73182a088cf94833c94b1666d1c99e02fe87e2007bff57b564fb6206e25dba71"
+ },
+ "efficientad_pretrained_weights.zip": {
+  "url": "https://github.com/open-edge-platform/anomalib/releases/download/efficientad_pretrained_weights/efficientad_pretrained_weights.zip",
+  "bytes": 39960466,
+  "sha256": "c09aeaa2b33f244b3261a5efdaeae8f8284a949470a4c5a526c61275fe62684a"
+ },
+ "../data/imagenette/imagenette2.tgz": {
+  "url": "https://s3.amazonaws.com/fast-ai-imageclas/imagenette2.tgz",
+  "bytes": 1557161267,
+  "sha256": "6cbfac238434d89fe99e651496f0812ebc7a10fa62bd42d6874042bf01de4efd"
+ },
+ "../data/dtd/dtd-r1.0.1.tar.gz": {
+  "url": "https://www.robots.ox.ac.uk/~vgg/data/dtd/download/dtd-r1.0.1.tar.gz",
+  "bytes": 625239812,
+  "sha256": "e42855a52a4950a3b59612834602aa253914755c95b0cff9ead6d07395f8e205"
+ },
+ "timm/vit_base_patch14_reg4_dinov2.lvd142m": {
+  "use": "ours, LocalSubspaceAD-B",
+  "revision": "3b06466a5548c52b8b98822e1390987695fcbf82",
+  "files": {
+   "config.json": {
+    "bytes": 617,
+    "sha256": "e97f09e4eb07acb8218beca463c2f08f240e74a3a623da4a1b9f96e0e8ec4a92"
+   },
+   "model.safetensors": {
+    "bytes": 346344168,
+    "sha256": "c24ecfb4a1d8ca79193f6b9efcffc461872a09ddac43a0931357e4802931a006"
+   }
+  }
+ },
+ "timm/vit_small_patch14_dinov2.lvd142m": {
+  "use": "AnomalyDINO-S",
+  "revision": "4610ca143709d58a633b6397a74412c2c3842454",
+  "files": {
+   "config.json": {
+    "bytes": 615,
+    "sha256": "b651fc1b08edf7d1c15a121cbb3270c802bd87901cfd4860d7ecb286e7d52a05"
+   },
+   "model.safetensors": {
+    "bytes": 88240510,
+    "sha256": "04d27f3400d059fc0cfd7d17dd1909a75bf3ea8fb3eeb48b97cb99e57ee20081"
+   }
+  }
+ },
+ "timm/vit_base_patch14_dinov2.lvd142m": {
+  "use": "AnomalyDINO-B",
+  "revision": "4685c99dabffe5affac90bd99dbffd25801ae58d",
+  "files": {
+   "config.json": {
+    "bytes": 614,
+    "sha256": "01050c8ec1abcd2fb980c33cae05468bde6aa6768dc1f8c8ba38f2e5f828f1a7"
+   },
+   "model.safetensors": {
+    "bytes": 346334872,
+    "sha256": "55cbb5d887b336d430e649c277b85a1429e724871f9d02ac16203235886d8c7b"
+   }
+  }
+ },
+ "timm/vit_base_patch16_dinov3.lvd1689m": {
+  "use": "RAD",
+  "revision": "c6a5fb7d12bbd3cf3b0079253141c3332aaed7da",
+  "files": {
+   "config.json": {
+    "bytes": 669,
+    "sha256": "5ca17ece8677541aa067db570946330ecca4125b713a51e89be9e7ec97395e94"
+   },
+   "model.safetensors": {
+    "bytes": 342579728,
+    "sha256": "1f9ed8a2378d65e24bb710ba522ac9fa7be4e036d7aefb4384ce022833926332"
+   }
+  }
+ },
+ "timm/wide_resnet50_2.tv_in1k": {
+  "use": "PatchCore, SuperSimpleNet",
+  "revision": "343c5fa59ca8a131e0cdf42144a641b36a0387c2",
+  "files": {
+   "config.json": {
+    "bytes": 653,
+    "sha256": "0b2d4388fac4f1e8848476b921a61b80f89325de2a952f7f7109f1c13fe6f46e"
+   },
+   "model.safetensors": {
+    "bytes": 275835296,
+    "sha256": "df6fb6c4824769769de18e14088475fd6ee94236849aa4e5d8022ba9d9a9a16c"
+   }
+  }
+ },
+ "timm/wide_resnet50_2.racm_in1k": {
+  "use": "PatchCore (anomalib default)",
+  "revision": "30f73aceaaa1911830a9795b83ab1908dba18719",
+  "files": {
+   "config.json": {
+    "bytes": 730,
+    "sha256": "44d10627879a5a80aeb460ada0ca52e5b058f0e477243ad2817a12c56b487817"
+   },
+   "model.safetensors": {
+    "bytes": 275835296,
+    "sha256": "03b71d65fb2c73bb0de079a1781009f27a782ec481d2f64ab3bde9b1cdec3000"
+   }
+  }
+ },
+ "timm/resnet18.a1_in1k": {
+  "use": "STFPM-R18",
+  "revision": "491b427b45c94c7fb0e78b5474cc919aff584bbf",
+  "files": {
+   "config.json": {
+    "bytes": 755,
+    "sha256": "a15887d36094642dbffa237f2c7b66101d7f8ab704c45981b9fafb107cd99d28"
+   },
+   "model.safetensors": {
+    "bytes": 46807446,
+    "sha256": "80c49dee3da4822c009c5a7fe591e9223c5a2cfcf95a4067ca4dfb5a7b89c612"
+   }
+  }
+ },
+ "facebook/dinov2-with-registers-giant": {
+  "use": "SubspaceAD (official), LocalSubspaceAD-G",
+  "revision": "8d0d49f77fb8b5dd78842496ff14afe7dd4d85cb",
+  "files": {
+   "config.json": {
+    "bytes": 1002,
+    "sha256": "1140c60f69c16db9074cf46c1a85fff505f9b47591030cf19c01f929e8018aec"
+   },
+   "model.safetensors": {
+    "bytes": 4546030112,
+    "sha256": "c03832d44691e99b62ae28c4dfa2f134853a3614b3756c94f525109cce5a5051"
+   },
+   "preprocessor_config.json": {
+    "bytes": 436,
+    "sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828"
+   }
+  }
+ },
+ "pietrobonazzi/TinyGLASS": {
+  "use": "TinyGLASS released MVTec checkpoints (test-selected!)",
+  "revision": "3ed08a0114721e364307c8ab76f4b8c08aff7589",
+  "files": {
+   ".gitattributes": {
+    "bytes": 1599,
+    "sha256": "ea500599196b8084ebfdd209425c1460564c0da0e5274a06b0724ab14fee3a9f"
+   },
+   "results_mvtec.csv": {
+    "bytes": 1057,
+    "sha256": "ab0e36cad930454ee5e4d0fc827c91dce87f16e2f39917fc195a47a23aa9b0a2"
+   },
+   "results_results.csv": {
+    "bytes": 1057,
+    "sha256": "ab0e36cad930454ee5e4d0fc827c91dce87f16e2f39917fc195a47a23aa9b0a2"
+   },
+   "models/backbone_0/mvtec_bottle/ckpt_best_14.pth": {
+    "bytes": 277628,
+    "sha256": "a597dc7dcd2217b94b5f21b8b09a1d96048344fa46c50e021e51e6f0352a3d76"
+   },
+   "models/backbone_0/mvtec_cable/ckpt_best_49.pth": {
+    "bytes": 277628,
+    "sha256": "888e0932c8565478e7dd3e86190d1b6f69f2850bdd5d2fb6dbdfa644c6f46cc3"
+   },
+   "models/backbone_0/mvtec_capsule/ckpt_best_44.pth": {
+    "bytes": 277628,
+    "sha256": "0136642020bae99fdfd0f67c899d4dcb0aebdf37083b0bc4b5ea84db343ab133"
+   },
+   "models/backbone_0/mvtec_carpet/ckpt_best_24.pth": {
+    "bytes": 277628,
+    "sha256": "05b1029bfbeb12023da6cf814855c42795c813d6572a418265778ea465574919"
+   },
+   "models/backbone_0/mvtec_grid/ckpt_best_124.pth": {
+    "bytes": 277640,
+    "sha256": "ef2e1931a02230de973334c6a43f1a145e4db4b4355ec9f3148016f8bf23844a"
+   },
+   "models/backbone_0/mvtec_hazelnut/ckpt_best_119.pth": {
+    "bytes": 277640,
+    "sha256": "3b9532172a52107b89422c9221a50ca6a19dbb7e98a748b51ea4dc8abfaf1cae"
+   },
+   "models/backbone_0/mvtec_hazelnut/ckpt_best_34.pth": {
+    "bytes": 277628,
+    "sha256": "897f4a57a896c0b26c9a2f918e1982482b9c2ba464445e5b51234aceea79b5fc"
+   },
+   "models/backbone_0/mvtec_leather/ckpt_best_14.pth": {
+    "bytes": 277628,
+    "sha256": "7caa66a5d2a323ac71c9fd10f1996f87f36c6d383e94203eda22dc7dc4c9f36a"
+   },
+   "models/backbone_0/mvtec_metal_nut/ckpt_best_104.pth": {
+    "bytes": 277640,
+    "sha256": "cb7063d5f0b12ebada80bd2a842fecfe9999d3f85c3de0edb4565baa66bc4c76"
+   },
+   "models/backbone_0/mvtec_mms_rpi/ckpt_best_1.pth": {
+    "bytes": 277552,
+    "sha256": "896fba178102fe60fa02590f3980946bb047f7cfec645178c4118c59aea4cda4"
+   },
+   "models/backbone_0/mvtec_mms_rpi/ckpt_best_334.pth": {
+    "bytes": 277640,
+    "sha256": "2e0e7b98f70f43c5a8fe3386c58fe1851b931fc093ddfe32c3a61978d9f445ee"
+   },
+   "models/backbone_0/mvtec_mms_rpi/ckpt_best_7.pth": {
+    "bytes": 277552,
+    "sha256": "8bc724a00e32001659ef7ca1afc57af9db132f44c004ea44c537f7486f4071a1"
+   },
+   "models/backbone_0/mvtec_mms_rpi/network.rpk": {
+    "bytes": 3283604,
+    "sha256": "24113e97f4f2d02ce34a0f148a3e8d401ce5d2f351949ed22d12c35f7e648189"
+   },
+   "models/backbone_0/mvtec_pill/ckpt_best_104.pth": {
+    "bytes": 277640,
+    "sha256": "7f3bab727f68a5bc8f8a714fb68d6ffbc04c51ff009cfa3880f8b3899f737805"
+   },
+   "models/backbone_0/mvtec_screw/ckpt_best_54.pth": {
+    "bytes": 277628,
+    "sha256": "ed82330008b7f9545636ce9110bce2d1e2b1c6ba2d432933bc6bd424902f3b2f"
+   },
+   "models/backbone_0/mvtec_tile/ckpt_best_79.pth": {
+    "bytes": 277628,
+    "sha256": "1db9b4ff03b0ba750d4d4f7ec5f551212565ca77dc9bf5ce858f6e738bc15e65"
+   },
+   "models/backbone_0/mvtec_toothbrush/ckpt_best_144.pth": {
+    "bytes": 277640,
+    "sha256": "f7e1022ba5a0ff19b279987512a7045026c558f296f0cb92a095e52783aaf14c"
+   },
+   "models/backbone_0/mvtec_transistor/ckpt_best_89.pth": {
+    "bytes": 277628,
+    "sha256": "9b3cb69c4f84bcde06a56c75f007ed7da3bee84210b70e21077cb5b195321983"
+   },
+   "models/backbone_0/mvtec_wood/ckpt_best_99.pth": {
+    "bytes": 277628,
+    "sha256": "4c92e344c556ba38a219a809ee84bfd21ccf2a8a2351923a80c62fb9841e4e4a"
+   },
+   "models/backbone_0/mvtec_zipper/ckpt_best_99.pth": {
+    "bytes": 277628,
+    "sha256": "b431dd00ce374cc2137ad9d3376741c5a380c257eae7f3e013461314ebb97fc3"
+   }
+  }
+ }
+}

@@ -31,3 +31,11 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# benchmark/ working folders (competitor code, weights, datasets, runs are fetched or produced locally)
+benchmark/.venv/
+benchmark/third_party/
+benchmark/weights/
+benchmark/data/
+benchmark/results/
+benchmark/PROTOCOL_LOCK.json

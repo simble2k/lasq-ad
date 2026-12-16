@@ -1,0 +1,62 @@
+{
+ "ADiT": {
+  "url": "https://github.com/cnulab/ADiT.git",
+  "commit": "9f63de268c58b002b9c1a639be4fe53fadb40cbd"
+ },
+ "AnomalyDINO": {
+  "url": "https://github.com/dammsi/AnomalyDINO.git",
+  "commit": "dd35b0f1f6ff6146d196fe4efd3457a58ebcb1e0"
+ },
+ "Dinomaly": {
+  "url": "https://github.com/guojiajeremy/Dinomaly.git",
+  "commit": "1f252be03a918789b19848f0ca37166e7c28dada"
+ },
+ "Dinomaly2": {
+  "url": "https://github.com/guojiajeremy/Dinomaly2.git",
+  "commit": "d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17"
+ },
+ "dinov2": {
+  "url": "https://github.com/facebookresearch/dinov2",
+  "commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8"
+ },
+ "EfficientAD": {
+  "url": "https://github.com/nelson1425/EfficientAD.git",
+  "commit": "fcab5146f84ae17597044ad5ddf1656ccf805401"
+ },
+ "INP-Former": {
+  "url": "https://github.com/luow23/INP-Former.git",
+  "commit": "650eb5125edab87a692067585836794aebbefb83"
+ },
+ "moviad": {
+  "url": "https://github.com/AMCO-UniPD/moviad.git",
+  "commit": "02db44f17de0a1c0c68c62e8e914b98227f9e6ed"
+ },
+ "PaSTe": {
+  "url": "https://github.com/AMCO-UniPD/PaSTe.git",
+  "commit": "33007680069cf9f0ece6b34d2687224b0f28f594"
+ },
+ "patchcore-inspection": {
+  "url": "https://github.com/amazon-science/patchcore-inspection.git",
+  "commit": "fcaa92f124fb1ad74a7acf56726decd4b27cbcad"
+ },
+ "Procon": {
+  "url": "https://github.com/jw-chae/Procon.git",
+  "commit": "2af181a543a21c7b34fe13b71b7a9a0246dfd1eb"
+ },
+ "RAD": {
+  "url": "https://github.com/longkukuhi/RAD.git",
+  "commit": "c88851bcb315902e87e039a40275cd8519ec5fdc"
+ },
+ "SubspaceAD": {
+  "url": "https://github.com/CLendering/SubspaceAD.git",
+  "commit": "ef56d5c8ab2f1feb7dda1c93b25cc3f73f0960d7"
+ },
+ "SuperSimpleNet": {
+  "url": "https://github.com/blaz-r/SuperSimpleNet.git",
+  "commit": "98ab4d5fbdcdef528fafbc42e4b5ee15f08f5a7d"
+ },
+ "TinyGLASS": {
+  "url": "https://github.com/ETH-PBL/TinyGLASS.git",
+  "commit": "14bf04ac4d29bb96fdbde928f33318f4c6ea3572"
+ }
+}

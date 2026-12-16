@@ -109,3 +109,14 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 ## Old names
 
 The original names (`B+`, `S2`, `C0`, `C1`, `S1`, `Raw4`, `top_fp16`, `SC203-INT4`, "v3", …) map one-to-one to the new names in [NAMING.md](../NAMING.md). Every per-class row in `results/per_class/` keeps its original label in the `legacy_label` column, and every contrast in `results/tables/statistical_contrasts.csv` keeps its original identifier in `source_contrast_id`.
+
+## Anonymous review copy
+
+For a double-blind submission, do not link this repository. Instead:
+
+1. Make a copy whose `README.md` has the block between `AUTHORS-BEGIN` and `AUTHORS-END` removed.
+2. Mirror it with [anonymous.4open.science](https://anonymous.4open.science), listing as terms to hide: every author name and
+   GitHub handle, the owner of this repository, and the original code base's owner. Check the rendered mirror: this
+   file, `NAMING.md` and `benchmark/README.md` name the original code base, which also has to be hidden.
+3. Put the mirror's URL in the submission; replace it with this repository's URL in the camera-ready version.
+

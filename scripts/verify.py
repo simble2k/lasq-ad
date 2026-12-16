@@ -26,7 +26,8 @@ sys.path.insert(0, str(REPO))
 from sc203.naming import EXCLUDED_ARMS, UnknownLegacyName, parse_legacy  # noqa: E402
 
 LEGACY_TOKENS = re.compile(r"(?<![\w-])(B\+|S1|S2|S3|C0|C1|Raw4|v3|Bplus\w*|top_fp16\w*|SC203-INT[48]\w*|SC203 B\+)(?![\w-])")
-DOCS_WITH_OLD_NAMES_ALLOWED = {"NAMING.md", "docs/PROVENANCE.md", "data/README.md"}
+DOCS_WITH_OLD_NAMES_ALLOWED = {"NAMING.md", "docs/PROVENANCE.md", "data/README.md",
+                               "benchmark/PROTOCOL.md", "benchmark/addons/README.md"}  # frozen protocol (part of the code id) and its deviation log
 README_MAPPING_LINES = ("| **Comp-INT8**", "| **Comp-LDCT-GPTQ4**", "> \"v3\"")
 PROTOCOL_CONSTANTS = {"0.99", "0.01", "0.50", "0.05", "0.20", "0.40", "0.60", "0.95", "1.00"}
 
