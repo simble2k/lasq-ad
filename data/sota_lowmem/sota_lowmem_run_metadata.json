@@ -8,7 +8,19 @@
   "ketqua_phan3_FINAL.zip": "25a8a85cbd83831f2be2201219f6e11efa6f0b4ec166c61150a80424b456eb8f",
   "ketqua_stfpm.zip": "fb89d2e819cd9e1d285b949316c70239f0f2e2f5aea8b11a104e8f43c4ce5e4d"
  },
+ "extra_zips_sha256": {
+  "ketqua_them1.zip": "78525fdfe9f73be4ae61295685cbe223894e7f52eb7b90262472a1bea4430877",
+  "ketqua_them2.zip": "15029487e9b3c9eb522b8238bc79bd73fd5d8cc754a680a29eaf9f75a20500cd",
+  "ketqua_them3.zip": "0cf6708b5d5a207d3838e958a1fe1a012c5fdb41f9d265815fb6b10da04f9b7f",
+  "ketqua_them4.zip": "b09920e6f36a353abaa43f1648c85934fb0b8f553d30d5f1172c70edf800bddc"
+ },
+ "realiad_extra_addon_sha256": [
+  "c957c61c542909338bc3687cae4072088bf656d9d3524d7b7cb6932aa9e87e88"
+ ],
+ "realiad_extra_addon_file_sha256": "c957c61c542909338bc3687cae4072088bf656d9d3524d7b7cb6932aa9e87e88",
  "runs": 802,
+ "seed_runs": 360,
+ "realiad_extra_rows": 240,
  "ablation_rows": 378,
  "gpu_runs": {
   "Tesla T4": 764,

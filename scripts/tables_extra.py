@@ -1405,6 +1405,7 @@ def write_all(w, h, dev: list[dict]) -> dict:
     kolektor_rp_pca(w, h)
     facts["benchmark_100pct"] = benchmark_100pct(w, h)
     facts["sota_lowmem"] = sota_lowmem(w, h)
+    facts["sota_lowmem_extra"] = sota_lowmem_realiad_extra(w, h)
     index(w, h, facts)
     return facts
 
@@ -1566,10 +1567,126 @@ def sota_lowmem(w, h) -> dict:
              "38 of the 802 runs executed on an NVIDIA L4 rather than a Tesla T4; runtimes are therefore not compared.",
              "Published Real-IAD numbers for Dinomaly, INP-Former, EfficientAD-M, ProCon, RAD and ADiT use different preprocessing and "
              "evaluation settings and are not repeated here.",
-             "One seed (seed 0) per method; the protocol planned 3 seeds for stochastic methods contingent on GPU availability."]
+             "Seed 0 only in this table. Seeds 1-2 of the stochastic methods on Real-IAD, and same-feature compression baselines at "
+             "64 KiB, are reported in [sota_lowmem_realiad_extra.md](sota_lowmem_realiad_extra.md)."]
     w.md_sections("sota_lowmem_comparison", "Comparison with low-memory anomaly detection methods (Real-IAD, MVTec AD, VisA)", intro, sections, notes)
     cols = ["dataset", "method", "classes", "aupro_05", "aupro_30", "pixel_ap", "pixel_auroc", "image_auroc", "image_ap", "shared_mib", "class_kib", "total_mib"]
     w.csv("tables", "sota_lowmem_comparison", h.fmt_rows(out_rows, cols, 3), cols)
     ccols = ["dataset", "metric", "method", "ours_minus_method_pp", "ci95_low_pp", "ci95_high_pp", "classes_won", "classes", "p_holm", "verdict"]
     w.csv("tables", "sota_lowmem_contrasts", h.fmt_rows(contrast_rows, ccols, 4), ccols)
+    return facts
+
+
+SOTA_EXTRA_ARMS = {
+    "ours_s2_64k": None, "pca_fp16_top_full": "PCA-FP16 (full rank, not compressed)", "rp_pca_tight_fp16_64k": "RP-PCA-Tight-FP16 @ 64 KiB",
+    "pca_ldct_gptq4_64k": "PCA-LDCT-GPTQ4 @ 64 KiB", "coreset_pq16_64k": "Coreset-PQ16 @ 64 KiB",
+}
+SOTA_SEEDED = ["patchcore_wrn50_1pct", "stfpm_mbv2_official", "patchcore_edge", "padim_edge", "patchcore_lite_paper", "padim_lite",
+               "local_subspace_b"]
+
+
+def sota_lowmem_realiad_extra(w, h) -> dict:
+    """Real-IAD extra runs (2026-12-15): seeds 1-2 of the stochastic methods and same-feature 64 KiB compression baselines
+    (realiad_extra add-on of the harness; every arm scores the same DINOv2-B tokens as the proposed bank)."""
+    ours = h.display(SOTA_NAMES[SOTA_OURS])
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    keys = ("aupro_05", "aupro_30", "pixel_ap", "pixel_auroc", "image_auroc")
+    base: dict = defaultdict(dict)
+    for r in h.read_csv("sota_lowmem/sota_lowmem_per_class.csv"):
+        if r["dataset"] == "realiad":
+            base[r["method_id"]][r["category"]] = {k: h.fnum(r[f"{k}_pct"]) for k in keys}
+    cls = sorted(base[SOTA_OURS])
+    assert len(cls) == 30
+    seeds: dict = defaultdict(lambda: defaultdict(dict))  # method -> seed -> class -> metrics
+    for m in SOTA_SEEDED[:-1]:
+        for c in cls:
+            seeds[m][0][c] = base[m][c]
+    for r in h.read_csv("sota_lowmem/sota_lowmem_seeds_per_class.csv"):
+        seeds[r["method_id"]][int(r["seed"])][r["category"]] = {k: h.fnum(r[f"{k}_pct"]) for k in keys}
+    arms: dict = defaultdict(dict)
+    kib: dict = defaultdict(list)
+    for r in h.read_csv("sota_lowmem/sota_lowmem_realiad_extra_per_class.csv"):
+        met = {k: h.fnum(r[f"{k}_pct"]) for k in keys}
+        if r["config"].startswith("local_subspace_b_s"):
+            seeds["local_subspace_b"][int(r["config"][-1])][r["category"]] = met
+        else:
+            arms[r["config"]][r["category"]] = met
+            kib[r["config"]].append(int(r["bytes"]) / 1024)
+    assert all(sorted(seeds[m][s]) == cls for m in SOTA_SEEDED for s in (0, 1, 2)), "seed runs incomplete"
+    assert sorted(arms) == sorted(SOTA_EXTRA_ARMS) and all(sorted(arms[a]) == cls for a in arms)
+    parity = max(abs(arms[SOTA_OURS][c]["aupro_05"] - base[SOTA_OURS][c]["aupro_05"]) for c in cls)
+    assert parity < 0.01, parity
+    sections, out_rows, contrast_rows, facts = [], [], [], {}
+    o = {c: base[SOTA_OURS][c]["aupro_05"] for c in cls}
+
+    # 1. three seeds
+    avg = {m: {c: h.mean(seeds[m][s][c]["aupro_05"] for s in (0, 1, 2)) for c in cls} for m in SOTA_SEEDED}
+    res = {m: _sota_paired([o[c] - avg[m][c] for c in cls]) for m in SOTA_SEEDED}
+    adj = dict(zip(res, _sota_holm([r[3] for r in res.values()])))
+    body = []
+    for m in sorted(SOTA_SEEDED, key=lambda m: res[m][0]):
+        per = [h.mean(seeds[m][s][c]["aupro_05"] for c in cls) for s in (0, 1, 2)]
+        same = all(seeds[m][s][c] == seeds[m][0][c] for s in (1, 2) for c in cls)
+        d, lo, hi, _, won, ver = res[m]
+        if ver in ("WIN", "LOSS") and adj[m] >= 0.05:
+            ver = "INCONC"
+        sd = (sum((x - h.mean(per)) ** 2 for x in per) / 2) ** 0.5
+        body.append([SOTA_NAMES[m] + (" ‡" if same else ""), *(h.r2(x) for x in per), h.r2(h.mean(per)), h.r2(sd),
+                     h.signed(d), f"[{h.signed(lo)}, {h.signed(hi)}]", f"{won}/30", pv(adj[m]), ver])
+        out_rows.append({"table": "seeds", "method": SOTA_NAMES[m], "seed0": per[0], "seed1": per[1], "seed2": per[2],
+                         "mean": h.mean(per), "sd": sd, "identical_seeds": same})
+        contrast_rows.append({"table": "seeds", "method": SOTA_NAMES[m] + " (3-seed mean)", "ours_minus_method_pp": d, "ci95_low_pp": lo,
+                              "ci95_high_pp": hi, "classes_won": won, "classes": 30, "p_holm": adj[m], "verdict": ver})
+        facts[("seeds", m)] = (d, ver)
+    sections.append((f"Real-IAD, 30 classes: three seeds of the stochastic methods, AUPRO@5 ({ours} is deterministic: "
+                     f"{h.mean(o.values()):.2f})",
+                     ["Method", "seed 0", "seed 1", "seed 2", "3-seed mean", "SD over seeds", f"{ours} minus 3-seed mean (pp)",
+                      "95% bootstrap CI", "classes won", "p (Wilcoxon, Holm)", "verdict"], body,
+                     ["Seed columns are 30-class means; the contrast uses, per class, the mean of the three seeds. Classes are the unit "
+                      "(10,000 bootstrap resamples, Wilcoxon, Holm over the 7 methods); WIN / LOSS need the CI to exclude 0 and "
+                      "p (Holm) < 0.05; EQUIV = CI inside ±0.50 pp.",
+                      "‡ Seeds 1 and 2 give exactly the seed-0 result on every class: the seed does not change this method's result "
+                      "in the harness, so it counts as deterministic, not as three independent seeds.",
+                      "LocalSubspaceAD-B seeds come from the add-on (seed 0 there matches the main-table run within 0.02 pp per class)."]))
+
+    # 2. same-feature compression baselines
+    order = sorted(arms, key=lambda a: -h.mean(arms[a][c]["aupro_05"] for c in cls))
+    body = []
+    for a in order:
+        nm = ours if a == SOTA_OURS else SOTA_EXTRA_ARMS[a]
+        body.append([nm, f"{h.mean(kib[a]):,.1f}", *(h.r2(h.mean(arms[a][c][k] for c in cls)) for k in keys)])
+        out_rows.append({"table": "same_features", "method": nm, "class_kib": h.mean(kib[a]),
+                         **{k: h.mean(arms[a][c][k] for c in cls) for k in keys}})
+    sections.append(("Real-IAD, 30 classes: compression baselines on the same DINOv2-B features",
+                     ["Method", "per class KiB", "AUPRO@5", "AUPRO@30", "Pixel AP", "Pixel AUROC", "I-AUROC"], body,
+                     ["Every arm scores the same DINOv2-B/14 tokens (blocks 5-8, 392+784) with the same scoring code; only the "
+                      "per-class bank differs. PCA-FP16 keeps all top components in FP16 (the uncompressed reference). "
+                      f"{ours} here reproduces the main-table run (max class difference {parity:.4f} pp)."]))
+    for k, kl in (("aupro_05", "AUPRO@5"), ("image_auroc", "I-AUROC")):
+        others = [a for a in order if a != SOTA_OURS]
+        res = {a: _sota_paired([arms[SOTA_OURS][c][k] - arms[a][c][k] for c in cls]) for a in others}
+        adj = dict(zip(res, _sota_holm([r[3] for r in res.values()])))
+        body = []
+        for a in others:
+            d, lo, hi, _, won, ver = res[a]
+            if ver in ("WIN", "LOSS") and adj[a] >= 0.05:
+                ver = "INCONC"
+            body.append([SOTA_EXTRA_ARMS[a], h.signed(d), f"[{h.signed(lo)}, {h.signed(hi)}]", f"{won}/30", pv(adj[a]), ver])
+            contrast_rows.append({"table": f"same_features_{k}", "method": SOTA_EXTRA_ARMS[a], "ours_minus_method_pp": d, "ci95_low_pp": lo,
+                                  "ci95_high_pp": hi, "classes_won": won, "classes": 30, "p_holm": adj[a], "verdict": ver})
+            facts[("same_features", k, a)] = (d, ver)
+        sections.append((f"Real-IAD, same features: {ours} minus each arm, {kl}",
+                         ["Arm", "difference (pp)", "95% bootstrap CI", "classes won", "p (Wilcoxon, Holm)", "verdict"], body,
+                         ["Same test procedure as above; Holm over the 4 arms."]))
+    intro = ["Extra Real-IAD runs added on 2026-12-15, after the seed-0 results of "
+             "[sota_lowmem_comparison.md](sota_lowmem_comparison.md) had been seen. Same harness (code id `dbe3cac3c36a`), splits, "
+             "frame and scoring; four Kaggle notebooks on Tesla T4. Per-class rows: `data/sota_lowmem/sota_lowmem_seeds_per_class.csv` "
+             "and `data/sota_lowmem/sota_lowmem_realiad_extra_per_class.csv`.",
+             "Neither set was planned before Real-IAD was seen; they answer reviewer-style questions (seed variance, and whether "
+             "a simpler codec on the same features would do as well) and do not change the pre-registered primary test."]
+    w.md_sections("sota_lowmem_realiad_extra", "Real-IAD: three seeds and same-feature compression baselines", intro, sections)
+    cols = ["table", "method", "seed0", "seed1", "seed2", "mean", "sd", "identical_seeds", "class_kib", *keys]
+    w.csv("tables", "sota_lowmem_realiad_extra", h.fmt_rows(out_rows, cols, 3), cols)
+    ccols = ["table", "method", "ours_minus_method_pp", "ci95_low_pp", "ci95_high_pp", "classes_won", "classes", "p_holm", "verdict"]
+    w.csv("tables", "sota_lowmem_realiad_extra_contrasts", h.fmt_rows(contrast_rows, ccols, 4), ccols)
     return facts

@@ -99,4 +99,6 @@ data/benchmark_100pct/run_metadata_mvtec_ad.json,kaggle:sc203_100pct_ablation,sc
 data/benchmark_100pct/run_metadata_visa.json,kaggle:sc203_100pct_ablation,sc203_100pct_ablation/run_metadata_visa.json,17c4472dd23af789a5a80eb64f232cd11228475a654b3743ae1e83b65a39d5bd,1113,no (Kaggle T4 run),lf
 data/sota_lowmem/sota_lowmem_per_class.csv,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),5b39862493d0ebe8758c2f718ce252c6654aaab5134de06900fa43ac130e904c,102529,no,lf
 data/sota_lowmem/sota_lowmem_ablation_per_class.csv,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),8a9cb298a32477e51ffa84d525f2e303d3c6ab2f8d66e536914ff04b0a320d61,36754,no,lf
-data/sota_lowmem/sota_lowmem_run_metadata.json,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),b802b0d6fc36451fb95458481dfe82fb75d1f1ecb06220afa8dfbdcec2bed317,1120,no,lf
+data/sota_lowmem/sota_lowmem_run_metadata.json,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),efc074850b3d17305533c8b1b1b0775bd1f907b834d2c20f4e61d41947d5cb26,1764,no,lf
+data/sota_lowmem/sota_lowmem_seeds_per_class.csv,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),4e558698aa89ba9c05ab90ef523a44449e7620e80cf6d60dd63b23738d09aa45,39244,no,lf
+data/sota_lowmem/sota_lowmem_realiad_extra_per_class.csv,bench:sota-lowmem-benchmark@dbe3cac3c36a,results/merged (scripts/export_for_repo.py),be5cb82453bb3238b0d90919f7eaf8c846ffe8cf99d0eb753a14803e1be0fc27,25971,no,lf

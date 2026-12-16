@@ -240,4 +240,4 @@ Real-IAD has now been evaluated, so it can no longer serve as a blind test set f
 - STFPM-MobileNetV2 was re-run across all 57 classes with the official code settings (weight decay 1e-4, epoch selected on a 20% validation split of the normal training images) after part of the Real-IAD results had been observed; the initial run used anomalib's weight decay (1e-3) and the final epoch. On MVTec AD the re-run achieves 92.38 I-AUROC vs. 89.6 published for the same layers (PaSTe), so it does not understate STFPM.
 - 38 of the 802 runs executed on an NVIDIA L4 rather than a Tesla T4; runtimes are therefore not compared.
 - Published Real-IAD numbers for Dinomaly, INP-Former, EfficientAD-M, ProCon, RAD and ADiT use different preprocessing and evaluation settings and are not repeated here.
-- One seed (seed 0) per method; the protocol planned 3 seeds for stochastic methods contingent on GPU availability.
+- Seed 0 only in this table. Seeds 1-2 of the stochastic methods on Real-IAD, and same-feature compression baselines at 64 KiB, are reported in [sota_lowmem_realiad_extra.md](sota_lowmem_realiad_extra.md).

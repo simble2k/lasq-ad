@@ -1,0 +1,13 @@
+table,method,seed0,seed1,seed2,mean,sd,identical_seeds,class_kib,aupro_05,aupro_30,pixel_ap,pixel_auroc,image_auroc
+seeds,LocalSubspaceAD-B (re-implemented),87.086,86.497,86.802,86.795,0.295,False,,,,,,
+seeds,PatchCore WRN50 1%,70.219,70.232,70.249,70.233,0.015,False,,,,,,
+seeds,STFPM-MobileNetV2,64.155,63.863,63.952,63.990,0.149,False,,,,,,
+seeds,PatchCore-Edge,55.513,55.513,55.513,55.513,0.000,True,,,,,,
+seeds,PaDiM-Edge,43.144,42.649,42.827,42.873,0.251,False,,,,,,
+seeds,PatchCore-Lite (paper formula),35.051,35.051,35.051,35.051,0.000,True,,,,,,
+seeds,PaDiM-Lite,19.344,18.566,19.191,19.034,0.412,False,,,,,,
+same_features,"PCA-FP16 (full rank, not compressed)",,,,,,,1691.737,90.192,97.351,43.996,99.108,87.879
+same_features,Comp-LDCT-GPTQ4 ★,,,,,,,63.968,89.158,97.105,40.283,99.063,87.593
+same_features,RP-PCA-Tight-FP16 @ 64 KiB,,,,,,,63.497,88.616,96.846,43.139,98.917,86.317
+same_features,PCA-LDCT-GPTQ4 @ 64 KiB,,,,,,,63.959,86.193,96.109,39.707,98.583,81.229
+same_features,Coreset-PQ16 @ 64 KiB,,,,,,,63.961,48.967,75.975,12.340,91.229,65.228
