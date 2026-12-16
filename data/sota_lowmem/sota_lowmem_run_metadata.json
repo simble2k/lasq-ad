@@ -6,10 +6,21 @@
   "ketqua_phan1.zip": "d44229ea69fef4d8c9929fe638f10b3f71cc4952ad5a33eb5b80b2ab2dc92bde",
   "ketqua_phan2.zip": "20d2e36ee09bacdc8a9ba81e9aa7dfc2f4bd94d116d38ffc09eab4043656ed59",
   "ketqua_phan3_FINAL.zip": "25a8a85cbd83831f2be2201219f6e11efa6f0b4ec166c61150a80424b456eb8f",
-  "ketqua_stfpm.zip": "fb89d2e819cd9e1d285b949316c70239f0f2e2f5aea8b11a104e8f43c4ce5e4d",
-  "ketqua_them2.zip": "15029487e9b3c9eb522b8238bc79bd73fd5d8cc754a680a29eaf9f75a20500cd"
+  "ketqua_stfpm.zip": "fb89d2e819cd9e1d285b949316c70239f0f2e2f5aea8b11a104e8f43c4ce5e4d"
  },
+ "extra_zips_sha256": {
+  "ketqua_them1.zip": "78525fdfe9f73be4ae61295685cbe223894e7f52eb7b90262472a1bea4430877",
+  "ketqua_them2.zip": "15029487e9b3c9eb522b8238bc79bd73fd5d8cc754a680a29eaf9f75a20500cd",
+  "ketqua_them3.zip": "0cf6708b5d5a207d3838e958a1fe1a012c5fdb41f9d265815fb6b10da04f9b7f",
+  "ketqua_them4.zip": "b09920e6f36a353abaa43f1648c85934fb0b8f553d30d5f1172c70edf800bddc"
+ },
+ "realiad_extra_addon_sha256": [
+  "c957c61c542909338bc3687cae4072088bf656d9d3524d7b7cb6932aa9e87e88"
+ ],
+ "realiad_extra_addon_file_sha256": "c957c61c542909338bc3687cae4072088bf656d9d3524d7b7cb6932aa9e87e88",
  "runs": 802,
+ "seed_runs": 360,
+ "realiad_extra_rows": 240,
  "ablation_rows": 378,
  "gpu_runs": {
   "Tesla T4": 764,
@@ -19,13 +30,8 @@
   "3": 235,
   "1": 235,
   "2": 275,
-  "stfpm add-on": 57,
-  "x2 (8-class multi-seed)": 96,
-  "x2_extra (8-class same-feature + local 3-seed)": 64
+  "stfpm add-on": 57
  },
  "protocol": "one model per class, Real-IAD all 5 views, full frame, 256x256 scoring, seed 0; methods list frozen 2026-12-12 before any Real-IAD result",
- "stfpm_note": "stfpm_mbv2_official replaces stfpm_mbv2 (wrong weight decay, last epoch); corrected after part-1 Real-IAD results were seen, settings taken from the official code",
- "extra_addon_sha256": "c957c61c542909338bc3687cae4072088bf656d9d3524d7b7cb6932aa9e87e88",
- "realiad_multiseed_rows": 120,
- "realiad_same_feature_rows": 40
+ "stfpm_note": "stfpm_mbv2_official replaces stfpm_mbv2 (wrong weight decay, last epoch); corrected after part-1 Real-IAD results were seen, settings taken from the official code"
 }

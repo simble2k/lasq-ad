@@ -1,0 +1,16 @@
+table,method,ours_minus_method_pp,ci95_low_pp,ci95_high_pp,classes_won,classes,p_holm,verdict
+seeds,LocalSubspaceAD-B (re-implemented) (3-seed mean),2.3628,0.0897,4.7021,19,30,0.0549,INCONC
+seeds,PatchCore WRN50 1% (3-seed mean),18.9248,15.3131,22.5838,30,30,0.0000,WIN
+seeds,STFPM-MobileNetV2 (3-seed mean),25.1681,21.3719,28.9098,30,30,0.0000,WIN
+seeds,PatchCore-Edge (3-seed mean),33.6453,28.8354,38.3575,30,30,0.0000,WIN
+seeds,PaDiM-Edge (3-seed mean),46.2847,40.9277,51.5553,30,30,0.0000,WIN
+seeds,PatchCore-Lite (paper formula) (3-seed mean),54.1074,48.7957,59.0159,30,30,0.0000,WIN
+seeds,PaDiM-Lite (3-seed mean),70.1240,65.4936,74.4481,30,30,0.0000,WIN
+same_features_aupro_05,"PCA-FP16 (full rank, not compressed)",-1.0337,-1.2647,-0.8210,1,30,0.0000,LOSS
+same_features_aupro_05,RP-PCA-Tight-FP16 @ 64 KiB,0.5417,0.0085,1.1323,16,30,0.2801,INCONC
+same_features_aupro_05,PCA-LDCT-GPTQ4 @ 64 KiB,2.9647,1.3993,4.7297,20,30,0.0075,WIN
+same_features_aupro_05,Coreset-PQ16 @ 64 KiB,40.1910,32.3087,48.4357,30,30,0.0000,WIN
+same_features_image_auroc,"PCA-FP16 (full rank, not compressed)",-0.2868,-0.5764,-0.0026,8,30,0.0099,LOSS
+same_features_image_auroc,RP-PCA-Tight-FP16 @ 64 KiB,1.2753,0.7299,1.8547,26,30,0.0001,WIN
+same_features_image_auroc,PCA-LDCT-GPTQ4 @ 64 KiB,6.3637,4.6737,8.1490,29,30,0.0000,WIN
+same_features_image_auroc,Coreset-PQ16 @ 64 KiB,22.3642,18.3377,26.5701,29,30,0.0000,WIN

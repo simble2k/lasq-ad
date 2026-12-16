@@ -95,5 +95,6 @@ Both are mechanism studies only. They were not run on all classes or on any hold
 | robustness_nbuild, mvtec_fullframe | `robustness/stage3_nbuild.csv`, `robustness/stage8_nbuild_s2_dev27.csv`, `external/mvtec_*` | Stage 3 / 8 / 9 |
 | stage9_ceiling, stage9_pilot, stage9_cross_family | `stage9/*` (team Drive) | Stage 9 |
 | benchmark_100pct_results, benchmark_100pct_ablations | `benchmark_100pct/ablation_100pct_*_detailed.csv`, `benchmark_100pct/{bootstrap_dev27,stats_class_level}_100pct.csv`, `benchmark_100pct/extra_ablation_*.csv` | 100% train, full-frame, Tesla T4 (Kaggle + Drive) |
-| sota_lowmem_comparison | `sota_lowmem/sota_lowmem_{per_class,ablation_per_class,realiad_same_feature_per_class,realiad_multiseed_per_class}.csv` | Low-memory SOTA harness, Tesla T4 / NVIDIA L4 (Kaggle) |
+| sota_lowmem_comparison | `sota_lowmem/sota_lowmem_{per_class,ablation_per_class}.csv` | Low-memory SOTA harness, Tesla T4 / NVIDIA L4 (Kaggle) |
+| sota_lowmem_realiad_extra | `sota_lowmem/sota_lowmem_{seeds_per_class,realiad_extra_per_class}.csv` | Low-memory SOTA harness + `realiad_extra` add-on, Tesla T4 (Kaggle) |
 | subspacead_g_compression | `subspacead_g/subspacead_g_{realiad_per_class,dev27_per_class,dev27_contrasts}.csv` | DINOv2-G/14 672 px compression, Tesla T4 (Colab + Kaggle) |
