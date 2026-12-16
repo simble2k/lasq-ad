@@ -225,10 +225,14 @@ def test_subspacead_g_and_realiad_followup_headlines():
     assert sg_c[("dev27", "Comp-LDCT-GPTQ4_64k_vs_PCA-LDCT-GPTQ4_64k")]["verdict"] == "INCONC"
     assert sg_c[("dev27", "Comp-LDCT-GPTQ4_256k_vs_RTN4_256k")]["verdict"] == "INCONC"
 
-    sf = {r["method"]: r for r in _rows("sota_lowmem_realiad_same_feature")}
-    assert round(float(sf["Comp-LDCT-GPTQ4"]["aupro_05"]), 2) == 89.53
-    assert round(float(sf["PCA-FP16 (full rank)"]["aupro_05"]), 2) == 90.62
-    assert sf["Coreset-PQ16-1NN"]["verdict"] == "WIN"
+    ex = {(r["table"], r["method"]): r for r in _rows("sota_lowmem_realiad_extra")}
+    assert round(float(ex[("same_features", "Comp-LDCT-GPTQ4")]["aupro_05"]), 2) == 89.16
+    assert round(float(ex[("same_features", "PCA-FP16 (full rank, not compressed)")]["aupro_05"]), 2) == 90.19
+    assert ex[("seeds", "PatchCore-Edge")]["identical_seeds"] == "True"
+    exc = {(r["table"], r["method"]): r for r in _rows("sota_lowmem_realiad_extra_contrasts")}
+    assert exc[("same_features_aupro_05", "Coreset-PQ16 @ 64 KiB")]["verdict"] == "WIN"
+    assert exc[("same_features_aupro_05", "PCA-FP16 (full rank, not compressed)")]["verdict"] == "LOSS"
+    assert exc[("seeds", "LocalSubspaceAD-B (re-implemented) (3-seed mean)")]["verdict"] == "INCONC"
 
     lat = {r["method"]: r for r in _rows("latency_vram_same_gpu")}
     assert round(float(lat["Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-B, 392+784)"]["e2e_p50_ms"]), 2) == 61.79

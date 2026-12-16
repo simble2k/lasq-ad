@@ -893,7 +893,7 @@ def write_index(w: Writer) -> None:
               "`ablation_rotation_quantizer.csv`, `rotation_geometry.csv`, `external_all.csv`, `latency_l4_stage3.csv`, "
               "`lossless_coding.csv`, `benchmark_100pct_contrasts.csv`, `benchmark_100pct_sensitivity.csv`, "
               "`benchmark_100pct_cross_backbone.csv`, `sota_lowmem_contrasts.csv`, "
-              "`sota_lowmem_realiad_same_feature.csv`, `sota_lowmem_realiad_multiseed.csv`, "
+              "`sota_lowmem_realiad_extra_contrasts.csv`, "
               "`subspacead_g_contrasts.csv`; per-class rows in `../per_class/`.", ""]
     (w.out / "tables" / "README.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
