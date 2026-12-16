@@ -21,9 +21,13 @@ venv/
 *.tar
 *.tar.gz
 
-# .npz is ignored except for the small parity fixtures used by the tests
+# .npz is ignored except for small parity fixtures and qualitative heatmap bundles
 *.npz
 !tests/fixtures/*.npz
+!assets/heatmaps/bundles/*.npz
+assets/heatmaps/bundles/*.json
+.tmp_realiad/
+ketqua_phan3_FINAL/
 
 # OS & editor files
 .DS_Store

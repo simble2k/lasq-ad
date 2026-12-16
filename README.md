@@ -75,6 +75,23 @@ bound, few build images, statistics) have their own table: start from
 [results/tables/ablations.md](results/tables/ablations.md). The 100 %-train full-frame track is reported separately:
 [results](results/tables/benchmark_100pct_results.md), [ablations](results/tables/benchmark_100pct_ablations.md).
 
+### Qualitative heatmaps (100 %-train full-frame, 256×256)
+
+Side-by-side 256×256 overlays comparing uncompressed `PCA-FP16` (full rank) against `Comp-LDCT-GPTQ4` ★ (`64 KiB`), scaled by the analytical training normal expectation $\mathrm{tr}(Q^\top \Sigma Q)$ on a shared per-row color scale:
+
+- **Top-scoring classes (MVTec AD, VisA, Real-IAD):** [assets/heatmaps/fig_qualitative_main.png](assets/heatmaps/fig_qualitative_main.png)
+- **Failure / challenging cases (`transistor`, `toothbrush`):** [assets/heatmaps/fig_qualitative_failures.png](assets/heatmaps/fig_qualitative_failures.png)
+- **Per-class panels (11 PNGs):** [`assets/heatmaps/panels/`](assets/heatmaps/panels/)
+
+To re-render from the stored bundles on CPU or extract maps from images on a GPU:
+
+```bash
+python scripts/render_heatmaps.py                                  # CPU: bundles/ -> PNGs + panels/
+python experiments/extract_heatmaps.py --dataset mvtec_ad          # GPU: MVTec AD local run
+python experiments/extract_heatmaps.py --dataset visa              # GPU: VisA local run
+python experiments/extract_heatmaps.py --dataset realiad --max-test-samples 120  # GPU: Real-IAD (requires HF_TOKEN)
+```
+
 ## Installation
 
 Python 3.10 or newer. The codec, the tests and the table builder run on CPU.
@@ -160,6 +177,7 @@ Where each data file comes from (commit, archive, SHA-256): [docs/PROVENANCE.md]
 | [`benchmark/`](benchmark/README.md) | Harness of the low-memory comparison (competitor code fetched at pinned commits, not redistributed) |
 | [`data/`](data/README.md) | 109 per-class result files with SHA-256 in `data/MANIFEST.csv` |
 | [`results/`](results/tables/README.md) | Generated tables (Markdown + CSV), figures (PNG + SVG) and per-class rows |
+| [`assets/heatmaps/`](assets/heatmaps/) | Qualitative 256×256 heatmaps, per-class [`panels/`](assets/heatmaps/panels/), and compressed bundles (`scripts/render_heatmaps.py`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |
 | [`examples/`](examples/), [`tests/`](tests/), [`scripts/`](scripts/), [`tools/`](tools/) | CPU demo; tests; table builder and integrity gates; one-off tools that pulled data and parity fixtures from the original code base |
 
