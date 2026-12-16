@@ -1,9 +1,7 @@
-# Kilobyte-Scale Quantized Subspaces for Industrial Anomaly Localization
-
-<!-- TITLE: replace with the final paper title; keep the line below in sync with the paper. -->
+# LASQ-AD: Leakage-Aware Subspace Quantization for Anomaly Detection
 
 Official code, result files and benchmark harness for the paper
-**"Paper title to be announced"** (venue and year to be announced).
+**"LASQ-AD: Leakage-Aware Subspace Quantization for Anomaly Detection"** (venue and year to be announced).
 
 [Paper](#citation) · [Results tables](results/tables/README.md) · [Method](docs/METHOD.md) · [Benchmark harness](benchmark/README.md)
 
@@ -16,7 +14,8 @@ normal looks like shrinks from about 1.7 MB to 64 KiB with almost no loss in acc
 
 The detector (SubspaceAD-style) fits a PCA model to the patch features of defect-free images and flags patches that
 fall outside the normal subspace. The stored subspace is the only per-product cost: 1,700.85 KiB per class in FP16.
-The proposed codec, **Comp-LDCT-GPTQ4** ★, stores it in 16–156 KiB.
+LASQ-AD stores it in 16–156 KiB with the codec **Comp-LDCT-GPTQ4** ★, whose 4-bit rounding is steered by the
+covariance of normal patches so that quantization error does not leak into the anomaly score.
 
 ![Accuracy vs. memory on Dev-27](results/figures/fig1_rate_quality.png)
 
@@ -186,12 +185,11 @@ Real-IAD, MVTec AD and KolektorSDD2 are derived from CC BY-NC-SA data and are me
 
 ## Citation
 
-<!-- Fill in once the paper is accepted. For a double-blind submission, link an anonymised mirror instead of this
-repository (see docs/PROVENANCE.md, "Anonymous review copy"). -->
+<!-- Fill in authors and venue once the paper is accepted. -->
 
 ```bibtex
-@inproceedings{tba2026kilobyte,
-  title     = {Paper title to be announced},
+@inproceedings{lasqad2026,
+  title     = {{LASQ-AD}: Leakage-Aware Subspace Quantization for Anomaly Detection},
   author    = {Authors to be announced},
   booktitle = {Venue to be announced},
   year      = {2026}
