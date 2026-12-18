@@ -105,8 +105,8 @@ def build_tradeoff_figure(tables_dir: Path, out_dir: Path) -> None:
         ("Comp-LDCT-GPTQ4", "LASQ-AD\n(64 KiB)", C_BLUE, "*", 70, (-2, -11, "left", "top")),
         ("Comp-INT8", "Comp-INT8", C_GREEN, "D", 22, (0, 5, "center", "bottom")),
         ("SubspaceAD-G", "SubspaceAD-G", C_PURPLE, "^", 28, (5, 2, "left", "bottom")),
-        ("LocalSubspaceAD-B (re-implemented)", "LocalSubAD-B", C_LIGHT, "s", 20, (-2, -7, "center", "top")),
-        ("AnomalyDINO-S", "AnomalyDINO-S", C_LIGHT, "o", 20, (-5, -7, "right", "top")),
+        ("LocalSubspaceAD-B (re-implemented)", "LocalSubAD-B", C_LIGHT, "s", 20, (-5, 0, "right", "center")),
+        ("AnomalyDINO-S", "AnomalyDINO-S", C_LIGHT, "o", 20, (-5, 0, "right", "center")),
         ("PatchCore WRN50 1%", "PC WRN50 1%", C_ORANGE, "o", 20, (-5, -2, "right", "center")),
         ("STFPM-MobileNetV2", "STFPM-MNV2", C_RED, "v", 22, (5, 0, "left", "center")),
         ("PatchCore-Edge", "PatchCore-Edge", C_ORANGE, "s", 20, (5, -1, "left", "center")),
@@ -183,11 +183,11 @@ def build_tradeoff_figure(tables_dir: Path, out_dir: Path) -> None:
     axR.set_xscale("log")
     axR.set_yscale("log")
     axR.set_xlim(1, 5000)
-    axR.set_ylim(1, 5e4)
+    axR.set_ylim(1, 6e5)  # headroom so the legend sits above every curve
     axR.set_xticks([1, 10, 100, 1000, 5000])
     axR.set_xticklabels(["1", "10", "100", "1k", "5k"])
-    axR.set_yticks([1, 10, 100, 1024, 10240])
-    axR.set_yticklabels(["1 MiB", "10", "100", "1 GiB", "10 GiB"])
+    axR.set_yticks([1, 10, 100, 1024, 10240, 102400])
+    axR.set_yticklabels(["1 MiB", "10 MiB", "100 MiB", "1 GiB", "10 GiB", "100 GiB"])
     axR.xaxis.set_minor_locator(NullLocator())
     axR.yaxis.set_minor_locator(NullLocator())
     axR.set_xlabel("Number of product classes $n$ (log)")
