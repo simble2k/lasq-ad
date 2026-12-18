@@ -28,6 +28,7 @@ venv/
 assets/heatmaps/bundles/*.json
 .tmp_realiad/
 ketqua_phan3_FINAL/
+outputs/
 
 # OS & editor files
 .DS_Store
