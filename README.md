@@ -82,14 +82,18 @@ Side-by-side 256×256 overlays comparing uncompressed `PCA-FP16` (full rank) aga
 - **Top-scoring classes (MVTec AD, VisA, Real-IAD):** [assets/heatmaps/fig_qualitative_main.png](assets/heatmaps/fig_qualitative_main.png)
 - **Failure / challenging cases (`transistor`, `toothbrush`):** [assets/heatmaps/fig_qualitative_failures.png](assets/heatmaps/fig_qualitative_failures.png)
 - **Per-class panels (11 PNGs):** [`assets/heatmaps/panels/`](assets/heatmaps/panels/)
+- **Paper LNCS multi-model figures** (see [`assets/heatmaps/README.md`](assets/heatmaps/README.md) for qualitative figure roles/notation and [`assets/paper_figures/README.md`](assets/paper_figures/README.md) for quantitative LNCS plots):
+  [dataset overview](assets/heatmaps/fig_paper_dataset_overview.png) · [main 6-col](assets/heatmaps/fig_paper_qualitative_main.png) · [main 5-col](assets/heatmaps/fig_paper_qualitative_main_5col.png) · [ablation](assets/heatmaps/fig_paper_qualitative_ablation.png) · [memory trade-off](assets/paper_figures/fig_paper_tradeoff.png) · [budget curve](assets/paper_figures/fig_paper_budget.png) · [SubspaceAD-G compression](assets/paper_figures/fig_paper_subspacead_g.png) · [Real-IAD 30-class](assets/paper_figures/fig_paper_realiad_per_class.png) · [latency & VRAM](assets/paper_figures/fig_paper_latency_vram.png)
 
 To re-render from the stored bundles on CPU or extract maps from images on a GPU:
 
 ```bash
-python scripts/render_heatmaps.py                                  # CPU: bundles/ -> PNGs + panels/
+python scripts/render_heatmaps.py                                  # CPU: 2-model bundles/ -> PNGs + panels/
+python scripts/build_fig_qualitative.py --inputs assets/heatmaps/bundles/paper_qualitative_selected.npz --preset all
 python experiments/extract_heatmaps.py --dataset mvtec_ad          # GPU: MVTec AD local run
 python experiments/extract_heatmaps.py --dataset visa              # GPU: VisA local run
 python experiments/extract_heatmaps.py --dataset realiad --max-test-samples 120  # GPU: Real-IAD (requires HF_TOKEN)
+python experiments/extract_qualitative_pool.py                     # GPU: full 26-class multi-model pool
 ```
 
 ## Installation

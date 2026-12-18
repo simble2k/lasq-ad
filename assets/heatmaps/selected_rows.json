@@ -1,0 +1,28 @@
+{
+  "paper_main": [
+    {"dataset": "mvtec_ad", "category": "leather",        "slot": "best_1",  "group": "success"},
+    {"dataset": "visa",     "category": "cashew",         "slot": "best_1",  "group": "success"},
+    {"dataset": "realiad",  "category": "eraser",         "slot": "best_1",  "group": "success"},
+    {"dataset": "realiad",  "category": "porcelain_doll", "slot": "best_1",  "group": "success"},
+    {"dataset": "mvtec_ad", "category": "transistor",     "slot": "worst_1", "group": "failure"},
+    {"dataset": "visa",     "category": "pcb4",           "slot": "worst_1", "group": "failure"},
+    {"dataset": "realiad",  "category": "toothbrush",     "slot": "worst_1", "group": "failure"}
+  ],
+  "paper_main_5col": [
+    {"dataset": "mvtec_ad", "category": "leather",        "slot": "best_1",  "group": "success"},
+    {"dataset": "visa",     "category": "cashew",         "slot": "best_1",  "group": "success"},
+    {"dataset": "realiad",  "category": "eraser",         "slot": "best_1",  "group": "success"},
+    {"dataset": "realiad",  "category": "porcelain_doll", "slot": "best_1",  "group": "success"},
+    {"dataset": "mvtec_ad", "category": "transistor",     "slot": "worst_1", "group": "failure"},
+    {"dataset": "visa",     "category": "pcb4",           "slot": "worst_1", "group": "failure"},
+    {"dataset": "realiad",  "category": "toothbrush",     "slot": "worst_1", "group": "failure"}
+  ],
+  "ablation": [
+    {"dataset": "mvtec_ad", "category": "cable",      "slot": "contrast_ablation", "group": "success"},
+    {"dataset": "mvtec_ad", "category": "screw",      "slot": "contrast_ablation", "group": "success"},
+    {"dataset": "visa",     "category": "pcb4",       "slot": "contrast_ablation", "group": "success"},
+    {"dataset": "visa",     "category": "chewinggum", "slot": "contrast_int8",     "group": "failure"},
+    {"dataset": "realiad",  "category": "switch",     "slot": "contrast_ablation", "group": "success"},
+    {"dataset": "realiad",  "category": "regulator",  "slot": "contrast_ablation", "group": "success"}
+  ]
+}

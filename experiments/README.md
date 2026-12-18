@@ -16,6 +16,8 @@ Platform-agnostic experiment runners that reproduce the 100%-train ablation stud
 | [`run_subspacead_g_realiad.py`](run_subspacead_g_realiad.py) | `SubspaceAD-G` compression runner for Real-IAD (12 arms, `float16` memmap exact-histogram evaluation, `< 2.5 GB` peak RAM). |
 | [`evaluate_realiad_subspacead_g.py`](evaluate_realiad_subspacead_g.py) | Consolidates Real-IAD class checkpoints and runs class-level bootstrap + Wilcoxon signed-rank + Holm tests. |
 | [`benchmark_latency_vram.py`](benchmark_latency_vram.py) | Controlled single-device end-to-end latency, class-switch, and peak VRAM profiler (reproduces `latency_vram_same_gpu.md`). |
+| [`extract_heatmaps.py`](extract_heatmaps.py) | Extracts 2-model (`PCA-FP16` vs. `Comp-LDCT-GPTQ4`) 256×256 qualitative bundles for 11 selected classes. |
+| [`extract_qualitative_pool.py`](extract_qualitative_pool.py) | Extracts the full 26-class × 8-slot multi-model qualitative pool (6 DINOv2-B codecs + `PatchCore-Edge` + Stage 2 `SubspaceAD-G` on 8 flagship classes). |
 
 ## Commands
 
@@ -30,6 +32,11 @@ python -m experiments.run_subspacead_g --dataset all --out-dir ./outputs/subspac
 
 # 3. Single-device end-to-end latency & peak VRAM benchmark (100 images, batch = 1)
 python -m experiments.benchmark_latency_vram --out-dir ./outputs/latency_vram
+
+# 4. Multi-model qualitative pool extraction (GPU) -> interactive HTML gallery & LNCS figures (CPU)
+python experiments/extract_qualitative_pool.py --out-dir ./outputs/qualitative_pool
+python scripts/build_qualitative_gallery.py --inputs ./outputs/qualitative_pool
+python scripts/build_fig_qualitative.py --inputs assets/heatmaps/bundles/paper_qualitative_selected.npz --preset all
 ```
 
 Every runner also supports `--smoke-test` for fast synthetic CPU verification without downloading datasets or backbone weights.
