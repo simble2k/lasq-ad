@@ -33,7 +33,8 @@ Consolidated benchmark results on 100% of the official normal train splits (3,62
 | Comp-LDCT-GPTQ4 ★ | 78.28 (16) | 82.59 (32) | 84.39 (64) | 85.03 (126) | 85.13 (159) | 85.13 (159) |
 | Comp-FP32 (same-col oracle) | 77.51 (102) | 82.38 (228) | 84.41 (486) | 85.02 (983) |  |  |
 | Comp-INT8 | 68.03 (16) | 78.02 (31) | 82.54 (64) | 84.41 (127) | 85.00 (252) | 85.12 (313) |
-| Comp-LDCT-RTN4 | 69.93 (16) |  | 83.72 (64) |  |  | 84.74 (159) |
+| Comp-LDCT-RTN4 | 69.93 (16) | 80.64 (32) | 83.72 (64) | 84.60 (126) |  | 84.74 (159) |
+| Comp-RTN4 | 38.25 (16) | 62.82 (32) | 78.12 (64) | 83.25 (126) |  | 83.72 (159) |
 | PCA-LDCT-GPTQ4 | 69.42 (16) | 77.93 (32) | 81.87 (64) | 83.72 (127) | 84.29 (255) |  |
 | PCA-INT8 |  |  | 78.68 (64) | 82.33 (127) | 84.11 (255) |  |
 | RP-PCA-Tight-FP16 | 79.78 (16) | 82.51 (32) | 83.72 (63) | 84.55 (127) | 85.02 (255) |  |
@@ -94,4 +95,4 @@ Consolidated benchmark results on 100% of the official normal train splits (3,62
 
 ## Notes
 
-- Machine-readable CSVs: `benchmark_100pct_results.csv` (all 88 Kaggle arms), `benchmark_100pct_contrasts.csv`, `benchmark_100pct_cross_backbone.csv`, and `../per_class/benchmark_100pct_per_class.csv`.
+- Machine-readable CSVs: `benchmark_100pct_results.csv` (all 92 Kaggle arms), `benchmark_100pct_contrasts.csv`, `benchmark_100pct_cross_backbone.csv`, and `../per_class/benchmark_100pct_per_class.csv`.
