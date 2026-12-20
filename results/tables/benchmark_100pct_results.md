@@ -36,7 +36,7 @@ Consolidated benchmark results on 100% of the official normal train splits (3,62
 | Comp-LDCT-RTN4 | 69.93 (16) |  | 83.72 (64) |  |  | 84.74 (159) |
 | PCA-LDCT-GPTQ4 | 69.42 (16) | 77.93 (32) | 81.87 (64) | 83.72 (127) | 84.29 (255) |  |
 | PCA-INT8 |  |  | 78.68 (64) | 82.33 (127) | 84.11 (255) |  |
-| RP-PCA-Tight-FP16 |  |  | 83.72 (63) | 84.55 (127) | 85.02 (255) |  |
+| RP-PCA-Tight-FP16 | 79.78 (16) | 82.51 (32) | 83.72 (63) | 84.55 (127) | 85.02 (255) |  |
 | PCA-FP16 |  |  |  |  |  | 85.13 (1690) |
 | Quantization headroom (oracle - GPTQ4) | -0.77 pp | -0.21 pp | +0.02 pp | -0.01 pp |  |  |
 
@@ -94,4 +94,4 @@ Consolidated benchmark results on 100% of the official normal train splits (3,62
 
 ## Notes
 
-- Machine-readable CSVs: `benchmark_100pct_results.csv` (all 86 Kaggle arms), `benchmark_100pct_contrasts.csv`, `benchmark_100pct_cross_backbone.csv`, and `../per_class/benchmark_100pct_per_class.csv`.
+- Machine-readable CSVs: `benchmark_100pct_results.csv` (all 88 Kaggle arms), `benchmark_100pct_contrasts.csv`, `benchmark_100pct_cross_backbone.csv`, and `../per_class/benchmark_100pct_per_class.csv`.

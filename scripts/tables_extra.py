@@ -836,15 +836,16 @@ def kolektor_rp_pca(w, h) -> None:
 def benchmark_100pct(w, h) -> dict:
     """Consolidated 100%-train full-frame benchmark results + ablations (Dev-27, 256x256, Tesla T4).
 
-    Combines the complete Kaggle 86-arm ablation/baseline/bootstrap suite with the companion Drive
+    Combines the complete Kaggle 88-arm ablation/baseline/bootstrap suite with the companion Drive
     sensitivity (tau, gamma, row order, no-QR) and cross-backbone (DINOv2-S/14, CLIP, WRN50) runs
     into two compact Markdown reports (`benchmark_100pct_results.md`, `benchmark_100pct_ablations.md`)
     plus tidy machine-readable CSVs.
     """
-    # ---- 1) Load Kaggle 86-arm detailed per-class CSVs
+    # ---- 1) Load Kaggle 88-arm detailed per-class CSVs
     k_srcs = [
         ("benchmark_100pct/ablation_100pct_mvtec_ad_detailed.csv", "mvtec_ad"),
         ("benchmark_100pct/ablation_100pct_visa_detailed.csv", "visa"),
+        ("benchmark_100pct/rppca_16_32_dev27_per_class.csv", None),
     ]
     k_raw: list[dict] = []
     per_class: list[dict] = []
@@ -852,7 +853,10 @@ def benchmark_100pct(w, h) -> dict:
     m3_total = 0
     for rel, expected_ds in k_srcs:
         for r in h.read_csv(rel):
-            assert r["dataset"] == expected_ds, f"unexpected dataset {r['dataset']!r} in {rel}"
+            if expected_ds is not None:
+                assert r["dataset"] == expected_ds, f"unexpected dataset {r['dataset']!r} in {rel}"
+            else:
+                assert r["dataset"] in ("mvtec_ad", "visa"), f"unexpected dataset {r['dataset']!r} in {rel}"
             arm_raw = r["arm"]
             p = h.parse_legacy(arm_raw, backbone=r["backbone"])
             m3_val = h.fnum(r.get("m3_bound_holds"))
@@ -1122,7 +1126,7 @@ def benchmark_100pct(w, h) -> dict:
         ("Comp-LDCT-RTN4", {"16k": "ldct_rtn4_16k", "64k": "ldct_rtn4_64k", "full": "ldct_rtn4_full"}),
         ("PCA-LDCT-GPTQ4", {b: f"s2_top_{b}" for b in ("16k", "32k", "64k", "128k", "256k")}),
         ("PCA-INT8", {b: f"int8_top_{b}" for b in ("64k", "128k", "256k")}),
-        ("RP-PCA-Tight-FP16", {b: f"rp_pca_tight_{b}" for b in ("64k", "128k", "256k")}),
+        ("RP-PCA-Tight-FP16", {b: f"rp_pca_tight_{b}" for b in ("16k", "32k", "64k", "128k", "256k")}),
         ("PCA-FP16", {"full": "fp16_top_full"}),
     ]
     sec2_body = []
@@ -1217,7 +1221,7 @@ def benchmark_100pct(w, h) -> dict:
               "feature layer that lifts uncompressed PCA-FP16 (+0.70 pp) and every codec alike; blocks 5-8 "
               "were retained to preserve the pre-locked blind holdout protocol."]),
         ],
-        ["Machine-readable CSVs: `benchmark_100pct_results.csv` (all 86 Kaggle arms), "
+        ["Machine-readable CSVs: `benchmark_100pct_results.csv` (all 88 Kaggle arms), "
          "`benchmark_100pct_contrasts.csv`, `benchmark_100pct_cross_backbone.csv`, and "
          "`../per_class/benchmark_100pct_per_class.csv`."],
     )

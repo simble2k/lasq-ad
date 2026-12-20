@@ -178,13 +178,15 @@ def test_benchmark_100pct_kaggle_full_suite_headlines():
         (r["method"], r["budget"], r["scales"], r["blocks"], r["variant"]): r
         for r in _rows("benchmark_100pct_results")
     }
-    assert len(res) == 86
+    assert len(res) == 88
     assert all(r["n_mvtec"] == "15" and r["n_visa"] == "12" for r in res.values())
     assert round(float(res[("Comp-LDCT-GPTQ4", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 84.39
     assert round(float(res[("Comp-LDCT-GPTQ4", "full", "392+784", "5-8", "")]["aupro5"]), 2) == 85.13
     assert round(float(res[("PCA-FP16", "full", "392+784", "5-8", "")]["aupro5"]), 2) == 85.13
     assert round(float(res[("Comp-FP32", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 84.41
     assert round(float(res[("Comp-INT8", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 82.54
+    assert round(float(res[("RP-PCA-Tight-FP16", "16k", "392+784", "5-8", "")]["aupro5"]), 2) == 79.78
+    assert float(res[("RP-PCA-Tight-FP16", "32k", "392+784", "5-8", "")]["aupro5"]) == 82.505
     assert round(float(res[("RP-PCA-Tight-FP16", "64k", "392+784", "5-8", "")]["aupro5"]), 2) == 83.72
     assert round(float(res[("Comp-LDCT-GPTQ4", "64k", "392+784", "5-9", "")]["aupro5"]), 2) == 85.30
     assert round(float(res[("Comp-LDCT-GPTQ4", "64k", "392+518", "5-8", "")]["aupro5"]), 2) == 82.71
