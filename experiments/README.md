@@ -16,6 +16,9 @@ Platform-agnostic experiment runners that reproduce the 100%-train ablation stud
 | [`run_subspacead_g_realiad.py`](run_subspacead_g_realiad.py) | `SubspaceAD-G` compression runner for Real-IAD (12 arms, `float16` memmap exact-histogram evaluation, `< 2.5 GB` peak RAM). |
 | [`evaluate_realiad_subspacead_g.py`](evaluate_realiad_subspacead_g.py) | Consolidates Real-IAD class checkpoints and runs class-level bootstrap + Wilcoxon signed-rank + Holm tests. |
 | [`benchmark_latency_vram.py`](benchmark_latency_vram.py) | Controlled single-device end-to-end latency, class-switch, and peak VRAM profiler (reproduces `latency_vram_same_gpu.md`). |
+| [`run_bits_rotations_dev27.py`](run_bits_rotations_dev27.py) | Dev-27 100%-train bit-width (2/3/4-bit) and orthogonal pre-rotation (DCT-II vs. Block-Hadamard-256 vs. 3-seed Haar) ablation runner (reproduces `bits_rotations_dev27.md`). |
+| [`run_realiad_gptq4_vs_rtn4.py`](run_realiad_gptq4_vs_rtn4.py) | 30-class Real-IAD paired `Comp-LDCT-GPTQ4` vs. `Comp-LDCT-RTN4` vs. same-column FP32 oracle runner at 64 KiB and 16 KiB (reproduces `realiad_gptq4_vs_rtn4.md`). |
+| [`benchmark_systems_t4.py`](benchmark_systems_t4.py) | Unified single-T4 inference, class-switch (including `RP-PCA-Tight-FP16` and QR on/off), decoded bank VRAM, and offline per-class build time/RAM profiler (reproduces `systems_benchmark_t4.md`). |
 | [`extract_heatmaps.py`](extract_heatmaps.py) | Extracts 2-model (`PCA-FP16` vs. `Comp-LDCT-GPTQ4`) 256×256 qualitative bundles for 11 selected classes. |
 | [`extract_qualitative_pool.py`](extract_qualitative_pool.py) | Extracts the full 26-class × 8-slot multi-model qualitative pool (6 DINOv2-B codecs + `PatchCore-Edge` + Stage 2 `SubspaceAD-G` on 8 flagship classes). |
 
@@ -32,6 +35,15 @@ python -m experiments.run_subspacead_g --dataset all --out-dir ./outputs/subspac
 
 # 3. Single-device end-to-end latency & peak VRAM benchmark (100 images, batch = 1)
 python -m experiments.benchmark_latency_vram --out-dir ./outputs/latency_vram
+
+# 3b. Unified T4 systems & offline build benchmark (incl. RP-PCA-Tight-FP16 switch & QR cost)
+python experiments/benchmark_systems_t4.py              # add --quick --mock-encoder for CPU dry-run
+
+# 3c. Dev-27 bit-width (2/3/4-bit) & orthogonal rotation (DCT-II / Hadamard-256 / 3-seed Haar) ablation
+python experiments/run_bits_rotations_dev27.py --dataset all
+
+# 3d. 30-class Real-IAD paired GPTQ4 vs. RTN4 vs. FP32 oracle ablation at 64 KiB and 16 KiB
+python experiments/run_realiad_gptq4_vs_rtn4.py
 
 # 4. Multi-model qualitative pool extraction (GPU) -> interactive HTML gallery & LNCS figures (CPU)
 python experiments/extract_qualitative_pool.py --out-dir ./outputs/qualitative_pool

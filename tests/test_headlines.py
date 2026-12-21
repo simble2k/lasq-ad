@@ -243,3 +243,43 @@ def test_subspacead_g_and_realiad_followup_headlines():
     lat = {r["method"]: r for r in _rows("latency_vram_same_gpu")}
     assert round(float(lat["Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-B, 392+784)"]["e2e_p50_ms"]), 2) == 61.79
     assert round(float(lat["Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-S, 392+784)"]["e2e_p50_ms"]), 2) == 29.96
+
+
+def test_tier3_bits_rotations_realiad_gptq_and_tier4_systems_headlines():
+    br = {(r["method"], r["budget"], r["variant"]): r for r in _rows("bits_rotations_dev27")}
+    assert len(br) == 19
+    assert round(float(br[("Comp-LDCT-GPTQ4", "64k", "")]["aupro5"]), 2) == 84.39
+    assert round(float(br[("Comp-LDCT-GPTQ3", "64k", "")]["aupro5"]), 2) == 84.38
+    assert round(float(br[("Comp-LDCT-RTN3", "64k", "")]["aupro5"]), 2) == 78.98
+    assert round(float(br[("Comp-LDCT-GPTQ2", "64k", "")]["aupro5"]), 2) == 83.88
+    assert round(float(br[("Comp-LDCT-RTN2", "64k", "")]["aupro5"]), 2) == 66.19
+    assert round(float(br[("Comp-LDCT-GPTQ3", "16k", "")]["aupro5"]), 2) == 79.80
+    assert round(float(br[("Comp-LDCT-GPTQ2", "16k", "")]["aupro5"]), 2) == 80.80
+    assert round(float(br[("Comp-Had256-GPTQ4", "64k", "")]["aupro5"]), 2) == 84.38
+    assert all(r["bound_holds_classes"] == "27/27" for r in br.values())
+    brc = {r["contrast"]: r for r in _rows("bits_rotations_dev27_contrasts")}
+    assert brc["lasq4_minus_b3_ldct_gptq_64k"]["verdict"] == "EQUIV"
+    assert brc["lasq4_minus_rot_had256_gptq4_64k"]["verdict"] == "EQUIV"
+    assert brc["lasq4_minus_rot_rand0_gptq4_64k"]["verdict"] == "EQUIV"
+
+    rg = {(r["method"], r["budget"]): r for r in _rows("realiad_gptq4_vs_rtn4")}
+    assert len(rg) == 6
+    assert round(float(rg[("Comp-LDCT-GPTQ4", "64k")]["aupro_05"]), 2) == 89.15
+    assert round(float(rg[("Comp-LDCT-RTN4", "64k")]["aupro_05"]), 2) == 88.76
+    assert round(float(rg[("Comp-FP32", "64k")]["aupro_05"]), 2) == 89.24
+    assert round(float(rg[("Comp-LDCT-GPTQ4", "16k")]["aupro_05"]), 2) == 81.90
+    assert round(float(rg[("Comp-LDCT-RTN4", "16k")]["aupro_05"]), 2) == 73.89
+    rgc = {r["contrast"]: r for r in _rows("realiad_gptq4_vs_rtn4_contrasts")}
+    assert rgc["64k_gptq_minus_oracle"]["verdict"] == "EQUIV"
+    assert rgc["64k_gptq_minus_rtn"]["verdict"] == "INCONC"
+    assert rgc["16k_gptq_minus_rtn"]["verdict"] == "WIN"
+
+    st = {r["method"]: r for r in _rows("systems_benchmark_t4")}
+    assert round(float(st["Comp-LDCT-GPTQ4, 64 KiB (with QR)"]["switch_p50_ms"]), 2) == 2.76
+    assert round(float(st["Comp-LDCT-GPTQ4-noQR, 64 KiB (no QR)"]["switch_p50_ms"]), 2) == 1.80
+    assert round(float(st["RP-PCA-Tight-FP16, 64 KiB"]["switch_p50_ms"]), 2) == 55.25
+    assert round(float(st["RP-PCA-Tight-FP16, 64 KiB"]["decoded_bank_vram_kib"]), 1) == 1842.2
+
+    ob = {r["name"]: r for r in _rows("offline_build_t4")}
+    assert round(float(ob["Comp-LDCT-GPTQ4 (eigendec. + DCT + GPTQ4)"]["wall_time_ms"]), 2) == 870.98
+    assert round(float(ob["RP-PCA-Tight-FP16 (binary search + RP QR)"]["wall_time_ms"]), 2) == 2154.18

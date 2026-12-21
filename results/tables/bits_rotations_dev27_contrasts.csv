@@ -1,0 +1,6 @@
+contrast,method_a,budget_a,method_b,budget_b,variant_b,n_classes,diff_pp,ci95_lo,ci95_hi,classes_won,p_holm,verdict
+lasq4_minus_b3_ldct_gptq_64k,Comp-LDCT-GPTQ4,64k,Comp-LDCT-GPTQ3,64k,,27,0.0150,-0.2480,0.2633,13,1.0000,EQUIV
+lasq4_minus_b2_ldct_gptq_64k,Comp-LDCT-GPTQ4,64k,Comp-LDCT-GPTQ2,64k,,27,0.5079,-0.2536,1.1895,18,0.2083,INCONC
+lasq4_minus_b4_ldct_rtn_64k,Comp-LDCT-GPTQ4,64k,Comp-LDCT-RTN4,64k,,27,0.6507,0.1882,1.1822,20,0.0933,INCONC
+lasq4_minus_rot_had256_gptq4_64k,Comp-LDCT-GPTQ4,64k,Comp-Had256-GPTQ4,64k,,27,0.0007,-0.0942,0.0996,12,1.0000,EQUIV
+lasq4_minus_rot_rand0_gptq4_64k,Comp-LDCT-GPTQ4,64k,Comp-Haar-GPTQ4,64k,seed 0,27,0.0206,-0.1023,0.1415,14,1.0000,EQUIV

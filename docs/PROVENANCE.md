@@ -38,7 +38,7 @@ The original repository also locks 12 core files by SHA-256 (`data/protocol/stag
 
 ## Data (`data/`)
 
-109 files, from seven sources.
+116 files, from eight sources.
 
 **83 files from the original Git repository.** They were selected from its three MANIFEST files (`sc203_bplus/results/MANIFEST.csv`, `stage7_v3_optim/MANIFEST.csv`, `stage8_paper_closure/MANIFEST.csv`).
 - `tools/collect_data.py` read them from the Git object store of commit `83e9a29`.
@@ -95,6 +95,12 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 - `subspacead_g_realiad_per_class.csv`: 360 rows (30/30 Real-IAD classes × 12 arms), consolidated from 19 Google Colab T4 checkpoints in `SC203_FINAL_MODEL/14_subspacead_g_realiad` (`1lVaAHhXaj3hcZmAVv6G6VfXax4C-diC5`) and 11 Kaggle T4×2 checkpoints (`sc203_realiad_kaggle_half_results.zip` + `sc203_realiad_kaggle_final_results.zip`).
 - `subspacead_g_dev27_per_class.csv` and `subspacead_g_dev27_contrasts.csv`: 540 per-class rows (15 MVTec AD + 12 VisA × 20 arms) and 15 paired image-cluster bootstrap contrasts exported from `sc203_subspacead_g_results_export.zip` (Drive file ID `1KAeIm_BE4aJR7rwKmtqoUlfV0rAvt15K`).
 - `subspacead_g_run_metadata.json`: model settings and SHA-256 digests of the source archives (provenance only).
+
+**7 follow-up Kaggle Tesla T4 / T4×2 files (`data/benchmark_100pct/`, `data/sota_lowmem/`, `data/efficiency/`).** Post-hoc reviewer ablations and unified systems profiling (all scripts in `experiments/`):
+- `benchmark_100pct/rppca_16_32_dev27_per_class.csv` (54 rows: `RP-PCA-Tight-FP16` @ 16/32 KiB) and `benchmark_100pct/rtn4_32_128_dev27_per_class.csv` (108 rows: `Comp-LDCT-RTN4` & `Comp-RTN4` @ 32/128 KiB), extending the 100%-train Dev-27 track from 86 to 92 arms.
+- `benchmark_100pct/bits_rotations_dev27_per_class.csv` (513 rows: 27 Dev-27 classes × 19 arms) and `bits_rotations_dev27_summary.json`: post-hoc 2/3/4-bit quantization and orthogonal rotation (DCT-II, Block-Hadamard-256, 3-seed Haar) sweep (`experiments/run_bits_rotations_dev27.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
+- `sota_lowmem/realiad_gptq4_vs_rtn4_per_class.csv` (180 rows: 30 Real-IAD classes × 6 arms) and `realiad_gptq4_vs_rtn4_summary.json`: paired 30-class Real-IAD ablation of `Comp-LDCT-GPTQ4` vs. `Comp-LDCT-RTN4` vs. `Comp-FP32` oracle at 64 KiB and 16 KiB (`experiments/run_realiad_gptq4_vs_rtn4.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
+- `efficiency/systems_benchmark_t4.json`: unified Tesla T4 inference, class-switch (including QR on/off and `RP-PCA-Tight-FP16`), decoded GPU bank VRAM, and offline per-class build cost (`experiments/benchmark_systems_t4.py`, Kaggle T4, PyTorch 2.11.0+cu130).
 
 `.gitattributes` keeps Git from changing any byte in `data/`. `data/MANIFEST.csv` has these columns:
 - `path`: the file in this repository
