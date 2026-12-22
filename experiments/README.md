@@ -19,6 +19,9 @@ Platform-agnostic experiment runners that reproduce the 100%-train ablation stud
 | [`run_bits_rotations_dev27.py`](run_bits_rotations_dev27.py) | Dev-27 100%-train bit-width (2/3/4-bit) and orthogonal pre-rotation (DCT-II vs. Block-Hadamard-256 vs. 3-seed Haar) ablation runner (reproduces `bits_rotations_dev27.md`). |
 | [`run_realiad_gptq4_vs_rtn4.py`](run_realiad_gptq4_vs_rtn4.py) | 30-class Real-IAD paired `Comp-LDCT-GPTQ4` vs. `Comp-LDCT-RTN4` vs. same-column FP32 oracle runner at 64 KiB and 16 KiB (reproduces `realiad_gptq4_vs_rtn4.md`). |
 | [`benchmark_systems_t4.py`](benchmark_systems_t4.py) | Unified single-T4 inference, class-switch (including `RP-PCA-Tight-FP16` and QR on/off), decoded bank VRAM, and offline per-class build time/RAM profiler (reproduces `systems_benchmark_t4.md`). |
+| [`run_gptq_optimality_dev27.py`](run_gptq_optimality_dev27.py) | Dev-27 100%-train stronger byte-matched RTN baselines, 10-pass exact coordinate descent, projected Hessian vs. full $C_s$, 16 KiB damping/off-diagonal/RTN controls, 16 KiB oracle-surpass spectral decomposition, and low-sample ($N \in \{10, 20, 50\}$) stability runner (reproduces `gptq_optimality_dev27.md`). |
+| [`benchmark_cpu_multisku_systems.py`](benchmark_cpu_multisku_systems.py) | CPU 1T/4T codec & DINOv2-B/S forward latency, 1,000-SKU catalog resident footprint & rapid 200-class switching (CPU-4T and GPU), and CPU-4T pure offline encode cost benchmark (reproduces `systems_cpu_multisku.md`). |
+| [`run_realiad_followup.py`](run_realiad_followup.py) | Follow-up 30-class Real-IAD runner covering `DINOv2-S/14` (full complement & 16 KiB), `DINOv2-B/14` stronger RTN + 2/3/4-bit at 16/64 KiB, and optional `DINOv2-G/14` 64 KiB RTN control (T4 x2 auto-parallel / T4 x1). |
 | [`extract_heatmaps.py`](extract_heatmaps.py) | Extracts 2-model (`PCA-FP16` vs. `Comp-LDCT-GPTQ4`) 256×256 qualitative bundles for 11 selected classes. |
 | [`extract_qualitative_pool.py`](extract_qualitative_pool.py) | Extracts the full 26-class × 8-slot multi-model qualitative pool (6 DINOv2-B codecs + `PatchCore-Edge` + Stage 2 `SubspaceAD-G` on 8 flagship classes). |
 
@@ -44,6 +47,15 @@ python experiments/run_bits_rotations_dev27.py --dataset all
 
 # 3d. 30-class Real-IAD paired GPTQ4 vs. RTN4 vs. FP32 oracle ablation at 64 KiB and 16 KiB
 python experiments/run_realiad_gptq4_vs_rtn4.py
+
+# 3e. Dev-27 stronger RTN, 10-pass CD, projected Hessian, 16 KiB oracle mechanism & low-N stability
+python experiments/run_gptq_optimality_dev27.py
+
+# 3f. CPU 1T/4T latency, 1,000-SKU catalog scaling & CPU-4T offline encode cost
+python experiments/benchmark_cpu_multisku_systems.py    # add --quick --mock-encoder for fast dry-run
+
+# 3g. Real-IAD 30-class DINOv2-S/14 & DINOv2-B/14 stronger RTN / bit-width follow-up
+python experiments/run_realiad_followup.py              # add --self-test for synthetic CPU check
 
 # 4. Multi-model qualitative pool extraction (GPU) -> interactive HTML gallery & LNCS figures (CPU)
 python experiments/extract_qualitative_pool.py --out-dir ./outputs/qualitative_pool

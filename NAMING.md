@@ -34,15 +34,15 @@ Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default
 
 | Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Comp-LDCT-GPTQ4 ★** | yes | Comp | LDCT | GPTQ4 | PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Proposed model for 16-156 KiB. | S2, SC203-INT4, SC203 S2 (GPTQ INT4), SC203_S2_64, lock_v2: S2, "v3" / "v3 (ours)" in the 10 Dec 2026 mentor slides | `H_lambda_0.5` (Hessian off-diagonal x0.5), `H_lambda_1.0_S2`, `S1_plus_S2` (MSE-clip scales + GPTQ), `S2_gptq4`, `S2_gptq_int4`, `S2_gptq`, `S2`, `b4_ldct_gptq`, `gptq_h_diag` (Hessian=diag), `gptq_h_identity` (Hessian=I), `gptq_h_interp05` (Hessian off-diagonal x0.5), `lasq_gptq4`, `minor_S2`, `no_qr` (no load-time QR), `s2_minor`, `s2` |
+| **Comp-LDCT-GPTQ4 ★** | yes | Comp | LDCT | GPTQ4 | PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Proposed model for 16-156 KiB. | S2, SC203-INT4, SC203 S2 (GPTQ INT4), SC203_S2_64, lock_v2: S2, "v3" / "v3 (ours)" in the 10 Dec 2026 mentor slides | `H_lambda_0.5` (Hessian off-diagonal x0.5), `H_lambda_1.0_S2`, `S1_plus_S2` (MSE-clip scales + GPTQ), `S2_gptq4`, `S2_gptq_int4`, `S2_gptq`, `S2`, `b4_gptq`, `b4_ldct_gptq`, `gptq_h_diag` (Hessian=diag), `gptq_h_identity` (Hessian=I), `gptq_h_interp05` (Hessian off-diagonal x0.5), `gptq`, `lasq_gptq4`, `minor_S2`, `no_qr` (no load-time QR), `s2_minor`, `s2` |
 
 ### Ablation of the proposed pipeline
 
 | Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Comp-LDCT-RTN4** | yes | Comp | LDCT | RTN4 | Same rotation as the proposed INT4 model but plain round-to-nearest (isolates the GPTQ gain). | C1, SC203-INT4-LeftRTN, C1 left-DCT INT4, "v3-RTN" in the mentor slides | `C1_dctL4`, `C1_left_dct_rtn`, `C1_rtn`, `C1`, `H_lambda_0.0_C1`, `b4_ldct_rtn`, `int4_dct_left`, `ldct_rtn4`, `minor_C1` |
+| **Comp-LDCT-RTN4** | yes | Comp | LDCT | RTN4 | Same rotation as the proposed INT4 model but plain round-to-nearest (isolates the GPTQ gain). | C1, SC203-INT4-LeftRTN, C1 left-DCT INT4, "v3-RTN" in the mentor slides | `C1_dctL4`, `C1_left_dct_rtn`, `C1_rtn`, `C1`, `H_lambda_0.0_C1`, `b4_ldct_rtn`, `b4_rtn_asym` (asymmetric min-max), `b4_rtn_group64` (group-64 scales), `b4_rtn_peak`, `int4_dct_left`, `ldct_rtn4`, `minor_C1`, `rtn` |
 | **Comp-DCT2D-RTN4** | yes | Comp | DCT2D | RTN4 | First INT4 codec of the project: 2D DCT + round-to-nearest. | C0, SC203 v3, SC203-INT4-RTN, v3 DCT-INT4, adaptive-2D-DCT-INT4, SC203 v3 C0 (2D-DCT INT4) | `C0_2ddct_int4`, `C0_dct4`, `C0`, `dct2d_rtn4`, `dct2d_rtn_C0`, `int4_dct_2d` |
-| **Comp-LDCT-Clip4** | yes | Comp | LDCT | Clip4 | Left DCT + per-column MSE-optimal clipping, round-to-nearest (isolates scale search from GPTQ). | S1, SC203-INT4-MSEClip, S1 clip INT4 | `S1_clip4`, `S1_diagH_clip` (diag(H)-weighted clip), `S1_mse_clip`, `S1_mseclip`, `S1`, `ldct_clip4_diagw` (diag(H)-weighted clip), `ldct_clip4` |
+| **Comp-LDCT-Clip4** | yes | Comp | LDCT | Clip4 | Left DCT + per-column MSE-optimal clipping, round-to-nearest (isolates scale search from GPTQ). | S1, SC203-INT4-MSEClip, S1 clip INT4 | `S1_clip4`, `S1_diagH_clip` (diag(H)-weighted clip), `S1_mse_clip`, `S1_mseclip`, `S1`, `b4_rtn_diaghclip` (diag(H)-weighted 56-grid clip), `b4_rtn_mseclip` (56-grid MSE-clip), `ldct_clip4_diagw` (diag(H)-weighted clip), `ldct_clip4` |
 | **Comp-RTN4** | yes | Comp | none | RTN4 | No rotation, round-to-nearest INT4 (shows why the rotation is needed). | Raw4, Raw INT4 (minor), SC203-INT4-Raw | `int4_raw`, `minor_raw_rtn`, `raw_rtn4`, `raw_rtn` |
 | **Comp-GPTQ4** | yes | Comp | none | GPTQ4 | GPTQ INT4 without any rotation. | - | `raw_gptq4`, `raw_gptq` |
 | **Comp-DCT2D-GPTQ4** | yes | Comp | DCT2D | GPTQ4 | GPTQ INT4 after a 2D DCT. | - | `dct2d_gptq4`, `dct2d_gptq` |
@@ -51,10 +51,10 @@ Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default
 | **Comp-Haar-GPTQ4** | results only | Comp | Haar | GPTQ4 | Random Haar-orthogonal left rotation + GPTQ 4-bit (3-seed rotation control vs. deterministic DCT-II). | - | `rot_rand0_gptq4` (seed 0), `rot_rand1_gptq4` (seed 1), `rot_rand2_gptq4` (seed 2) |
 | **Comp-Had256-GPTQ4** | results only | Comp | Had256 | GPTQ4 | Block-diagonal 256x256 Walsh-Hadamard left rotation (I_3 x H_256 / 16) + GPTQ 4-bit. | - | `rot_had256_gptq4` |
 | **Comp-Had256-RTN4** | results only | Comp | Had256 | RTN4 | Block-diagonal 256x256 Walsh-Hadamard left rotation + round-to-nearest 4-bit. | - | `rot_had256_rtn4` |
-| **Comp-LDCT-GPTQ3** | results only | Comp | LDCT | GPTQ3 | Left DCT + symmetric 3-bit GPTQ (-3..3, exact bit-packed byte cap). | - | `b3_ldct_gptq` |
-| **Comp-LDCT-RTN3** | results only | Comp | LDCT | RTN3 | Left DCT + symmetric 3-bit round-to-nearest (-3..3, exact bit-packed byte cap). | - | `b3_ldct_rtn` |
-| **Comp-LDCT-GPTQ2** | results only | Comp | LDCT | GPTQ2 | Left DCT + 2-bit mid-riser symmetric GPTQ ({-1.5, -0.5, +0.5, +1.5}, exact bit-packed byte cap). | - | `b2_ldct_gptq` |
-| **Comp-LDCT-RTN2** | results only | Comp | LDCT | RTN2 | Left DCT + 2-bit mid-riser symmetric round-to-nearest (exact bit-packed byte cap). | - | `b2_ldct_rtn` |
+| **Comp-LDCT-GPTQ3** | results only | Comp | LDCT | GPTQ3 | Left DCT + symmetric 3-bit GPTQ (-3..3, exact bit-packed byte cap). | - | `b3_gptq_cd10` (+ 10-pass CD), `b3_gptq`, `b3_ldct_gptq` |
+| **Comp-LDCT-RTN3** | results only | Comp | LDCT | RTN3 | Left DCT + symmetric 3-bit round-to-nearest (-3..3, exact bit-packed byte cap). | - | `b3_ldct_rtn`, `b3_rtn_asym` (asymmetric min-max), `b3_rtn_cd10` (+ 10-pass CD), `b3_rtn_diaghclip` (diag(H)-weighted 56-grid clip), `b3_rtn_group64` (group-64 scales), `b3_rtn_mseclip` (56-grid MSE-clip), `b3_rtn_peak` |
+| **Comp-LDCT-GPTQ2** | results only | Comp | LDCT | GPTQ2 | Left DCT + 2-bit mid-riser symmetric GPTQ ({-1.5, -0.5, +0.5, +1.5}, exact bit-packed byte cap). | - | `b2_gptq_cd10` (+ 10-pass CD), `b2_gptq`, `b2_ldct_gptq` |
+| **Comp-LDCT-RTN2** | results only | Comp | LDCT | RTN2 | Left DCT + 2-bit mid-riser symmetric round-to-nearest (exact bit-packed byte cap). | - | `b2_ldct_rtn`, `b2_rtn_cd10` (+ 10-pass CD), `b2_rtn_peak` |
 | **Comp-LDCT-GPTQ4-EigW** | results only | Comp | LDCT | GPTQ4 | Proposed INT4 model with eigenvalue (Ledoit-Wolf) weighted complement scoring. | Eigen-weighted minor, SC203-INT4-WeightedLW, A4 | `S2_weighted_minor_lw`, `lw_minor` |
 
 ### Stage 9 mechanism study (does not replace the proposed model)
@@ -62,8 +62,8 @@ Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default
 | Name | Code here | Stores | Rotation | Quantizer | What it is | Old names (docs, slides) | Labels in the raw data |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Comp-LDCT-DPLO4** | results only | Comp | LDCT | DPLO4 | Starts from the Comp-LDCT-GPTQ4 codes and moves individual INT4 codes to minimise the post-QR leakage objective directly (Direct Post-QR Leakage Optimisation). Mechanism study only. | S3, S3_DPLO, SC203-INT4-DPLO | `S3_DPLO_GPTQ_sw2`, `S3_DPLO_locked` (locked Pilot-8 configuration), `S3_DPLO`, `S3`, `minor_S3_DPLO` |
-| **Comp-LDCT-ProjGPTQ4** | results only | Comp | LDCT | ProjGPTQ4 | One GPTQ pass with the projected Hessian P_perp Sigma P_perp (P_perp projects off the stored subspace): same bytes and encode time as Comp-LDCT-GPTQ4. Pilot-8 classes only. | Projected_S2, SC203-INT4-Proj | `Projected_S2` |
-| **Comp-LDCT-CD4** | results only | Comp | LDCT | CD4 | Equal-compute coordinate-descent control for Comp-LDCT-DPLO4. | CD_Surrogate, SC203-INT4-CDSur | `CD_Surrogate`, `minor_CD_Surrogate` |
+| **Comp-LDCT-ProjGPTQ4** | results only | Comp | LDCT | ProjGPTQ4 | One GPTQ pass with the projected Hessian P_perp Sigma P_perp (P_perp projects off the stored subspace): same bytes and encode time as Comp-LDCT-GPTQ4. Pilot-8 classes only. | Projected_S2, SC203-INT4-Proj | `Projected_S2`, `b4_gptq_projh` |
+| **Comp-LDCT-CD4** | results only | Comp | LDCT | CD4 | Equal-compute coordinate-descent control for Comp-LDCT-DPLO4. | CD_Surrogate, SC203-INT4-CDSur | `CD_Surrogate`, `b4_gptq_cd10` (GPTQ init, 10 sweeps), `b4_rtn_cd10` (RTN init, 10 sweeps), `minor_CD_Surrogate` |
 
 ### Internal control / reference
 
@@ -71,7 +71,7 @@ Budget, input scales (392+784 by default), backbone (DINOv2-B/14-reg4 by default
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Comp-INT8** | yes | Comp | none | INT8 | PCA complement basis, per-column INT8 + FP16 scale, QR at load. Higher-budget INT8 reference baseline (<= 256 KiB). | SC203 B+, B+, B0, SC203-INT8, SC203-BPlus-256KiB, adaptive-INT8, SC203 B+ (INT8) | `B0`, `B1` (no load-time QR), `Bplus_int8`, `Bplus`, `int8_adaptive`, `int8` |
 | **Comp-FP16** | yes | Comp | none | FP16 | PCA complement basis stored in FP16 (no quantization). | - | `fp16_minor`, `minor_fp16`, `twoscale_fp16_adaptive` |
-| **Comp-FP32** | results only | Comp | none | FP32 | Oracle: the same complement columns as the compressed bank, unquantized FP32. | FP32 minor, same cols | `fp32_full`, `fp32_matched`, `fp32_oracle`, `fp32_sM_minor256`, `fp32_sM_minor`, `fp32_same_rank`, `minor_fp32_same_rank`, `oracle_fp32_b2cols` (2-bit column count), `oracle_fp32_b3cols` (3-bit column count), `oracle_fp32` |
+| **Comp-FP32** | results only | Comp | none | FP32 | Oracle: the same complement columns as the compressed bank, unquantized FP32. | FP32 minor, same cols | `fp32_full`, `fp32_matched`, `fp32_oracle`, `fp32_sM_minor256`, `fp32_sM_minor`, `fp32_same_rank`, `minor_fp32_same_rank`, `oracle_fp32_b2cols` (2-bit column count), `oracle_fp32_b3cols` (3-bit column count), `oracle_fp32_contig` (contiguous complement), `oracle_fp32_strided` (strided complement), `oracle_fp32`, `oracle` |
 | **Adapt-INT8** | yes | Adapt | none | INT8 | Comp-INT8 recipe with the adaptive side rule, on non-DINOv2 backbones (may store the PCA side). | - | - |
 | **Adapt-LDCT-RTN4** | yes | Adapt | LDCT | RTN4 | Comp-LDCT-RTN4 recipe with the adaptive side rule, on non-DINOv2 backbones. | - | `adaptive_C1` |
 | **Adapt-LDCT-GPTQ4** | yes | Adapt | LDCT | GPTQ4 | Comp-LDCT-GPTQ4 recipe with the adaptive side rule, on non-DINOv2 backbones. | - | `adaptive_S2`, `s2_adaptive` |

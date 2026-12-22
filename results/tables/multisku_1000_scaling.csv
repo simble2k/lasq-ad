@@ -1,0 +1,5 @@
+method,n_skus,n_switches,single_kib,total_serialized_mib,rss_delta_mib,cpu_4t_wall_s,cpu_4t_switches_per_s,gpu_wall_s,gpu_switches_per_s
+"Comp-LDCT-GPTQ4, 64 KiB (with QR)",1000,200,63.960,62.470,0.000,3.695,54.130,0.917,217.990
+"Comp-INT8, 256 KiB",1000,200,254.800,248.830,191.130,6.149,32.520,1.038,192.690
+"RP-PCA-Tight-FP16, 64 KiB",1000,200,63.560,62.070,0.000,13.134,15.230,10.942,18.280
+PCA-FP16 (uncompressed),1000,200,1563.540,1526.890,1279.410,16.929,11.810,2.097,95.360

@@ -283,3 +283,46 @@ def test_tier3_bits_rotations_realiad_gptq_and_tier4_systems_headlines():
     ob = {r["name"]: r for r in _rows("offline_build_t4")}
     assert round(float(ob["Comp-LDCT-GPTQ4 (eigendec. + DCT + GPTQ4)"]["wall_time_ms"]), 2) == 870.98
     assert round(float(ob["RP-PCA-Tight-FP16 (binary search + RP QR)"]["wall_time_ms"]), 2) == 2154.18
+
+
+def test_tier5_gptq_optimality_and_cpu_multisku_headlines():
+    opt = {r["arm_id"]: r for r in _rows("gptq_optimality_dev27")}
+    assert len(opt) == 41
+    assert round(float(opt["b4_gptq_64k"]["aupro5"]), 2) == 84.39
+    assert round(float(opt["b4_gptq_16k"]["aupro5"]), 2) == 78.28
+    assert round(float(opt["b4_rtn_mseclip_16k"]["aupro5"]), 2) == 73.16
+    assert round(float(opt["b4_rtn_group64_16k"]["aupro5"]), 2) == 72.59
+    assert round(float(opt["b4_gptq_cd10_16k"]["aupro5"]), 2) == 78.37
+    assert round(float(opt["b4_gptq_projh_64k"]["aupro5"]), 2) == 84.41
+    assert round(float(opt["oracle_fp32_strided_16k"]["aupro5"]), 2) == 81.43
+    assert round(float(opt["b3_rtn_peak_16k"]["aupro5"]), 2) == 56.94
+    assert round(float(opt["b2_rtn_peak_16k"]["aupro5"]), 2) == 46.44
+
+    oc = {(r["family"], r["contrast"]): r for r in _rows("gptq_optimality_dev27_contrasts")}
+    assert oc[("paired_strong_rtn_16k4", "gptq16k_minus_rtn_mseclip")]["verdict"] == "WIN"
+    assert oc[("paired_strong_rtn_16k4", "gptq16k_minus_rtn_group64")]["verdict"] == "WIN"
+    assert oc[("paired_strong_rtn_64k3", "gptq3b_minus_rtn_mseclip")]["verdict"] == "WIN"
+    assert oc[("paired_cd_optimality", "cd10_minus_gptq_16k4")]["verdict"] == "EQUIV"
+    assert oc[("paired_cd_optimality", "gptq_minus_rtncd10_64k2")]["verdict"] == "WIN"
+    assert oc[("paired_projh_and_oracle", "fullh_minus_projh_64k")]["verdict"] == "EQUIV"
+    assert oc[("paired_projh_and_oracle", "strided_minus_contig_or16k")]["verdict"] == "WIN"
+    assert oc[("paired_projh_and_oracle", "gptq16k_minus_contig_or16k")]["verdict"] == "WIN"
+
+    ln = {(int(r["train_n"]), r["variant"]): r for r in _rows("gptq_optimality_dev27_lown")}
+    assert round(float(ln[(10, "Comp-LDCT-GPTQ4 (64 KiB)")]["aupro5_mean"]), 2) == 83.13
+    assert round(float(ln[(10, "Comp-FP32 oracle (64 KiB cols)")]["aupro5_mean"]), 2) == 83.12
+
+    cpu = {(r["component"], int(r["threads"]), r["method"]): r for r in _rows("systems_cpu_multisku")}
+    assert round(float(cpu[("codec", 4, "Comp-LDCT-GPTQ4, 64 KiB (with QR)")]["switch_p50_ms"]), 2) == 9.59
+    assert round(float(cpu[("codec", 4, "Comp-LDCT-GPTQ4, 64 KiB (with QR)")]["scoring_or_fwd_p50_ms"]), 2) == 7.55
+    assert round(float(cpu[("backbone", 4, "DINOv2-B/14 (FP32, 392+784 px)")]["scoring_or_fwd_p50_ms"]), 1) == 4633.0
+    assert round(float(cpu[("backbone", 4, "DINOv2-S/14 (FP32, 392+784 px)")]["scoring_or_fwd_p50_ms"]), 1) == 1673.9
+
+    msku = {r["method"]: r for r in _rows("multisku_1000_scaling")}
+    assert round(float(msku["Comp-LDCT-GPTQ4, 64 KiB (with QR)"]["total_serialized_mib"]), 2) == 62.47
+    assert round(float(msku["Comp-LDCT-GPTQ4, 64 KiB (with QR)"]["gpu_switches_per_s"]), 1) == 218.0
+    assert round(float(msku["RP-PCA-Tight-FP16, 64 KiB"]["gpu_switches_per_s"]), 1) == 18.3
+
+    enc = {(r["budget"], r["method"]): r for r in _rows("offline_encode_cpu")}
+    assert round(float(enc[("64kib", "Comp-LDCT-GPTQ4 (1-pass)")]["encode_p50_ms"]), 2) == 366.46
+    assert round(float(enc[("64kib", "RP-PCA-Tight-FP16")]["encode_p50_ms"]), 2) == 2070.86
