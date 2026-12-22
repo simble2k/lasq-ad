@@ -1,0 +1,15 @@
+component,threads,method,file_kib,decoded_ram_kib,switch_p50_ms,switch_p95_ms,scoring_or_fwd_p50_ms,scoring_or_fwd_p95_ms
+codec,1,"Comp-LDCT-GPTQ4, 64 KiB (with QR)",63.960,486.000,9.992,10.250,11.829,12.919
+codec,1,"Comp-LDCT-GPTQ4-noQR, 64 KiB (no QR)",63.970,486.000,7.457,8.151,10.356,10.911
+codec,1,"Comp-INT8, 256 KiB",254.800,1008.000,7.887,8.274,17.848,18.454
+codec,1,PCA-FP16 (uncompressed),1563.540,3126.000,34.022,45.684,68.613,71.205
+codec,1,"RP-PCA-Tight-FP16, 64 KiB",63.560,1842.240,39.225,39.985,24.715,25.872
+codec,4,"Comp-LDCT-GPTQ4, 64 KiB (with QR)",63.960,486.000,9.594,11.334,7.553,7.834
+codec,4,"Comp-LDCT-GPTQ4-noQR, 64 KiB (no QR)",63.970,486.000,4.991,5.780,7.774,8.094
+codec,4,"Comp-INT8, 256 KiB",254.800,1008.000,18.607,19.027,12.037,12.649
+codec,4,PCA-FP16 (uncompressed),1563.540,3126.000,46.178,48.113,36.943,38.110
+codec,4,"RP-PCA-Tight-FP16, 64 KiB",63.560,1842.240,48.658,50.535,14.623,15.309
+backbone,1,"DINOv2-B/14 (FP32, 392+784 px)",,,,,9390.482,9397.045
+backbone,4,"DINOv2-B/14 (FP32, 392+784 px)",,,,,4633.009,4728.936
+backbone,1,"DINOv2-S/14 (FP32, 392+784 px)",,,,,3252.377,3293.100
+backbone,4,"DINOv2-S/14 (FP32, 392+784 px)",,,,,1673.853,1700.469

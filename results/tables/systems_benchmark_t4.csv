@@ -1,0 +1,6 @@
+method,file_kib,decoded_bank_vram_kib,switch_p50_ms,switch_p95_ms,backbone_p50_ms,scoring_p50_ms,total_p50_ms,peak_gpu_mib
+"Comp-LDCT-GPTQ4, 64 KiB (with QR)",63.960,486.000,2.760,2.866,54.012,1.221,55.376,221.950
+"Comp-LDCT-GPTQ4-noQR, 64 KiB (no QR)",63.970,486.000,1.804,1.914,54.479,1.201,55.731,221.950
+"Comp-INT8, 256 KiB",254.800,1008.000,3.030,3.126,55.357,1.226,56.638,222.460
+PCA-FP16 (uncompressed),1563.540,3126.000,8.024,8.107,56.153,2.364,58.557,225.250
+"RP-PCA-Tight-FP16, 64 KiB",63.560,1842.240,55.251,63.664,56.631,1.450,58.153,223.270

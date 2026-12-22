@@ -26,7 +26,7 @@ All design, mechanism, architecture, post-processing, allocation, and hyper-para
 | full rank | Comp-LDCT-RTN4 | 158.90 | 84.74 | 84.62 | 54.26 | 97.36 | 1.490 | 27/27 |
 | full rank | Comp-LDCT-GPTQ4 ★ | 158.90 | 85.13 | 85.11 | 54.63 | 97.36 | 1.061 | 27/27 |
 
-- Theorem M3 bound holds in 1,350/1,350 class x bank x scale evaluations across the entire Kaggle 100%-train suite.
+- Theorem M3 bound holds in 1,458/1,458 class x bank x scale evaluations across the entire Kaggle 100%-train suite.
 - Both off-diagonal covariance terms in the GPTQ Hessian and left DCT rotation are essential: setting Hessian = I or diag(H) collapses GPTQ4 back to Comp-LDCT-RTN4 (83.72 vs 84.39 at 64 KiB), while removing rotation drops 16 KiB AUPRO@5 from 78.28 to 38.25.
 
 ## 2. Input resolution sweep (64 KiB vs full-rank PCA-FP16)

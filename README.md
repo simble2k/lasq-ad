@@ -71,9 +71,15 @@ classes (equal-dataset macro). Statistics: bootstrap with a ±0.50 pp equivalenc
 | Little left for a better 4-bit quantizer | The unquantized oracle with the same columns is at most 0.18 pp above from 16 to 128 KiB ([table](results/tables/stage9_ceiling.md)) |
 
 Every design choice and the usual reviewer questions (heads, DINOv2 blocks, damping, τ, blur, byte split, QR, error
-bound, few build images, statistics) have their own table: start from
-[results/tables/ablations.md](results/tables/ablations.md). The 100 %-train full-frame track is reported separately:
-[results](results/tables/benchmark_100pct_results.md), [ablations](results/tables/benchmark_100pct_ablations.md).
+bound, bit-width, rotation family, few build images, statistics) have their own table: start from
+[results/tables/ablations.md](results/tables/ablations.md). The 100 %-train full-frame track and follow-up studies are
+reported separately:
+[results](results/tables/benchmark_100pct_results.md), [ablations](results/tables/benchmark_100pct_ablations.md),
+[bit-width & rotations](results/tables/bits_rotations_dev27.md),
+[Real-IAD GPTQ vs. RTN](results/tables/realiad_gptq4_vs_rtn4.md),
+[unified T4 systems & build cost](results/tables/systems_benchmark_t4.md),
+[GPTQ optimality, stronger RTN & low-N stability](results/tables/gptq_optimality_dev27.md),
+[CPU latency & 1,000-SKU scaling](results/tables/systems_cpu_multisku.md).
 
 ### Qualitative heatmaps (100 %-train full-frame, 256×256)
 
@@ -167,7 +173,10 @@ python -m pytest                       # codec parity with the original code, me
 | 100 %-train full-frame track | [benchmark_100pct_results](results/tables/benchmark_100pct_results.md) | `python -m experiments.run_ablation_100pct` ([experiments/README.md](experiments/README.md)) |
 | Low-memory comparison on Real-IAD, MVTec AD, VisA | [sota_lowmem_comparison](results/tables/sota_lowmem_comparison.md), [sota_lowmem_realiad_extra](results/tables/sota_lowmem_realiad_extra.md) | `benchmark/` harness, `code_id dbe3cac3c36a` ([benchmark/README.md](benchmark/README.md)) |
 | SubspaceAD-G compression (57 classes) | [subspacead_g_compression](results/tables/subspacead_g_compression.md) | `python -m experiments.run_subspacead_g --dataset all` |
-| Same-GPU latency and VRAM | [latency_vram_same_gpu](results/tables/latency_vram_same_gpu.md) | `python -m experiments.benchmark_latency_vram` |
+| Same-GPU latency and VRAM | [latency_vram_same_gpu](results/tables/latency_vram_same_gpu.md), [systems_benchmark_t4](results/tables/systems_benchmark_t4.md) | `python -m experiments.benchmark_latency_vram` / `python experiments/benchmark_systems_t4.py` |
+| Bit-width, rotation & Real-IAD GPTQ follow-ups | [bits_rotations_dev27](results/tables/bits_rotations_dev27.md), [realiad_gptq4_vs_rtn4](results/tables/realiad_gptq4_vs_rtn4.md) | `python experiments/run_bits_rotations_dev27.py` / `python experiments/run_realiad_gptq4_vs_rtn4.py` |
+| GPTQ optimality, stronger RTN, oracle mechanism & low-N | [gptq_optimality_dev27](results/tables/gptq_optimality_dev27.md) | `python experiments/run_gptq_optimality_dev27.py` |
+| CPU latency, 1,000-SKU scaling & CPU encode cost | [systems_cpu_multisku](results/tables/systems_cpu_multisku.md) | `python experiments/benchmark_cpu_multisku_systems.py` |
 
 Where each data file comes from (commit, archive, SHA-256): [docs/PROVENANCE.md](docs/PROVENANCE.md) and
 [data/MANIFEST.csv](data/MANIFEST.csv).
@@ -179,7 +188,7 @@ Where each data file comes from (commit, archive, SHA-256): [docs/PROVENANCE.md]
 | [`sc203/`](sc203/) | The codec and detector: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank and QR loader (`bank.py`), scoring (`scoring.py`), metrics (`metrics.py`), class-level statistics (`stats.py`), feature extractors (`features.py`), method names (`naming.py`) |
 | [`experiments/`](experiments/README.md) | GPU runners: 100 %-train ablation suite, SubspaceAD-G compression, latency/VRAM profiler, dataset loaders, same-feature baselines |
 | [`benchmark/`](benchmark/README.md) | Harness of the low-memory comparison (competitor code fetched at pinned commits, not redistributed) |
-| [`data/`](data/README.md) | 109 per-class result files with SHA-256 in `data/MANIFEST.csv` |
+| [`data/`](data/README.md) | 119 per-class result files with SHA-256 in `data/MANIFEST.csv` |
 | [`results/`](results/tables/README.md) | Generated tables (Markdown + CSV), figures (PNG + SVG) and per-class rows |
 | [`assets/heatmaps/`](assets/heatmaps/) | Qualitative 256×256 heatmaps, per-class [`panels/`](assets/heatmaps/panels/), and compressed bundles (`scripts/render_heatmaps.py`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |

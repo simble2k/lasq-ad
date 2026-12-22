@@ -1,0 +1,276 @@
+{
+  "quick": false,
+  "mock_encoder": false,
+  "elapsed_min": 4.28,
+  "env": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "gpu": "Tesla T4"
+  },
+  "table12_latency_vram": {
+    "lasq_64k_qr": {
+      "kib": 63.96,
+      "cols_per_scale": [
+        80,
+        80
+      ],
+      "decoded_bank_vram_kib": 486.0,
+      "switch": {
+        "median_ms": 2.76,
+        "p95_ms": 2.866,
+        "mean_ms": 2.761,
+        "iqr_ms": 0.087
+      },
+      "backbone": {
+        "median_ms": 54.012,
+        "p95_ms": 55.161,
+        "mean_ms": 54.117,
+        "iqr_ms": 0.701
+      },
+      "scoring": {
+        "median_ms": 1.221,
+        "p95_ms": 1.577,
+        "mean_ms": 1.274,
+        "iqr_ms": 0.12
+      },
+      "total": {
+        "median_ms": 55.376,
+        "p95_ms": 56.379,
+        "mean_ms": 55.391,
+        "iqr_ms": 0.672
+      },
+      "peak_gpu_mib": 221.95
+    },
+    "lasq_64k_no_qr": {
+      "kib": 63.97,
+      "cols_per_scale": [
+        80,
+        80
+      ],
+      "decoded_bank_vram_kib": 486.0,
+      "switch": {
+        "median_ms": 1.804,
+        "p95_ms": 1.914,
+        "mean_ms": 1.818,
+        "iqr_ms": 0.061
+      },
+      "backbone": {
+        "median_ms": 54.479,
+        "p95_ms": 55.45,
+        "mean_ms": 54.516,
+        "iqr_ms": 0.567
+      },
+      "scoring": {
+        "median_ms": 1.201,
+        "p95_ms": 1.42,
+        "mean_ms": 1.252,
+        "iqr_ms": 0.063
+      },
+      "total": {
+        "median_ms": 55.731,
+        "p95_ms": 56.802,
+        "mean_ms": 55.768,
+        "iqr_ms": 0.601
+      },
+      "peak_gpu_mib": 221.95
+    },
+    "comp_int8_256k": {
+      "kib": 254.8,
+      "cols_per_scale": [
+        167,
+        167
+      ],
+      "decoded_bank_vram_kib": 1008.0,
+      "switch": {
+        "median_ms": 3.03,
+        "p95_ms": 3.126,
+        "mean_ms": 3.04,
+        "iqr_ms": 0.093
+      },
+      "backbone": {
+        "median_ms": 55.357,
+        "p95_ms": 56.259,
+        "mean_ms": 55.392,
+        "iqr_ms": 0.46
+      },
+      "scoring": {
+        "median_ms": 1.226,
+        "p95_ms": 1.564,
+        "mean_ms": 1.282,
+        "iqr_ms": 0.123
+      },
+      "total": {
+        "median_ms": 56.638,
+        "p95_ms": 57.724,
+        "mean_ms": 56.674,
+        "iqr_ms": 0.514
+      },
+      "peak_gpu_mib": 222.46
+    },
+    "pca_fp16": {
+      "kib": 1563.54,
+      "cols_per_scale": [
+        533,
+        507
+      ],
+      "decoded_bank_vram_kib": 3126.0,
+      "switch": {
+        "median_ms": 8.024,
+        "p95_ms": 8.107,
+        "mean_ms": 8.017,
+        "iqr_ms": 0.076
+      },
+      "backbone": {
+        "median_ms": 56.153,
+        "p95_ms": 57.263,
+        "mean_ms": 56.181,
+        "iqr_ms": 0.721
+      },
+      "scoring": {
+        "median_ms": 2.364,
+        "p95_ms": 2.595,
+        "mean_ms": 2.396,
+        "iqr_ms": 0.067
+      },
+      "total": {
+        "median_ms": 58.557,
+        "p95_ms": 59.638,
+        "mean_ms": 58.577,
+        "iqr_ms": 0.781
+      },
+      "peak_gpu_mib": 225.25
+    },
+    "rp_pca_tight_64k": {
+      "kib": 63.56,
+      "d_rp_per_scale": [
+        286,
+        286
+      ],
+      "cols_per_scale": [
+        53,
+        58
+      ],
+      "sides_per_scale": [
+        "minor",
+        "minor"
+      ],
+      "reload_max_P_diff": 0.0,
+      "decoded_bank_vram_kib": 1842.24,
+      "switch": {
+        "median_ms": 55.251,
+        "p95_ms": 63.664,
+        "mean_ms": 56.316,
+        "iqr_ms": 2.613
+      },
+      "backbone": {
+        "median_ms": 56.631,
+        "p95_ms": 58.195,
+        "mean_ms": 56.869,
+        "iqr_ms": 1.031
+      },
+      "scoring": {
+        "median_ms": 1.45,
+        "p95_ms": 1.662,
+        "mean_ms": 1.482,
+        "iqr_ms": 0.065
+      },
+      "total": {
+        "median_ms": 58.153,
+        "p95_ms": 59.742,
+        "mean_ms": 58.352,
+        "iqr_ms": 1.045
+      },
+      "peak_gpu_mib": 223.27
+    }
+  },
+  "offline_build": {
+    "stage_a_streaming_extraction": {
+      "N_200": {
+        "n_images": 200,
+        "elapsed_s": 15.845,
+        "ms_per_image": 79.22,
+        "py_peak_mib": 0.03,
+        "rss_before_mib": 1869.21,
+        "rss_after_mib": 1870.26,
+        "peak_gpu_mib": 906.84
+      },
+      "N_600": {
+        "n_images": 600,
+        "elapsed_s": 49.033,
+        "ms_per_image": 81.72,
+        "py_peak_mib": 0.03,
+        "rss_before_mib": 1870.26,
+        "rss_after_mib": 1870.26,
+        "peak_gpu_mib": 895.38
+      },
+      "N_1200": {
+        "n_images": 1200,
+        "elapsed_s": 105.138,
+        "ms_per_image": 87.62,
+        "py_peak_mib": 0.03,
+        "rss_before_mib": 1870.26,
+        "rss_after_mib": 1870.26,
+        "peak_gpu_mib": 896.13
+      }
+    },
+    "stage_b_codec_encoding": {
+      "eigendecomp_2scales_cpu_f64": {
+        "median_ms": 122.788,
+        "p95_ms": 132.867,
+        "mean_ms": 124.208,
+        "iqr_ms": 3.05,
+        "py_peak_mib": 0.0,
+        "peak_gpu_mib": 404.28
+      },
+      "encode_lasq_gptq4_64k_only": {
+        "median_ms": 750.03,
+        "p95_ms": 786.251,
+        "mean_ms": 751.489,
+        "iqr_ms": 12.853,
+        "py_peak_mib": 0.26,
+        "peak_gpu_mib": 404.28
+      },
+      "encode_ldct_rtn4_64k_only": {
+        "median_ms": 53.6,
+        "p95_ms": 55.882,
+        "mean_ms": 53.851,
+        "iqr_ms": 1.819,
+        "py_peak_mib": 0.21,
+        "peak_gpu_mib": 404.28
+      },
+      "encode_comp_int8_256k_only": {
+        "median_ms": 12.054,
+        "p95_ms": 12.827,
+        "mean_ms": 12.079,
+        "iqr_ms": 0.513,
+        "py_peak_mib": 0.86,
+        "peak_gpu_mib": 404.28
+      },
+      "encode_pca_fp16_only": {
+        "median_ms": 69.314,
+        "p95_ms": 72.383,
+        "mean_ms": 69.955,
+        "iqr_ms": 2.023,
+        "py_peak_mib": 8.29,
+        "peak_gpu_mib": 404.28
+      },
+      "full_codec_lasq_gptq4_64k": {
+        "median_ms": 870.975,
+        "p95_ms": 896.48,
+        "mean_ms": 872.101,
+        "iqr_ms": 6.489,
+        "py_peak_mib": 0.26,
+        "peak_gpu_mib": 404.28
+      },
+      "full_codec_rp_pca_tight_64k": {
+        "median_ms": 2154.181,
+        "p95_ms": 2177.872,
+        "mean_ms": 2153.437,
+        "iqr_ms": 19.733,
+        "py_peak_mib": 2.21,
+        "peak_gpu_mib": 455.54
+      }
+    },
+    "process_hwm_mib": 1931.45
+  }
+}

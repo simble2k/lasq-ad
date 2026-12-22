@@ -1,0 +1,11 @@
+stage,name,wall_time_ms,ms_per_image,iqr_ms,py_peak_mib,host_rss_mib,peak_gpu_mib
+Stage A (streaming extraction),N = 200 images (MVTec-scale),15845.000,79.220,,0.030,1870.260,906.840
+Stage A (streaming extraction),N = 600 images (VisA-scale),49033.000,81.720,,0.030,1870.260,895.380
+Stage A (streaming extraction),"N = 1,200 images (Real-IAD-scale)",105138.000,87.620,,0.030,1870.260,896.130
+Stage B (pure codec encoding),"Eigendecomp. only (FP64, 2 scales)",122.788,,3.050,0.000,,404.280
+Stage B (pure codec encoding),Comp-LDCT-GPTQ4 (eigendec. + DCT + GPTQ4),870.975,,6.489,0.260,,404.280
+Stage B (pure codec encoding),Comp-LDCT-GPTQ4 encode only,750.030,,12.853,0.260,,404.280
+Stage B (pure codec encoding),Comp-LDCT-RTN4 encode only,53.600,,1.819,0.210,,404.280
+Stage B (pure codec encoding),Comp-INT8 encode only,12.054,,0.513,0.860,,404.280
+Stage B (pure codec encoding),PCA-FP16 encode only,69.314,,2.023,8.290,,404.280
+Stage B (pure codec encoding),RP-PCA-Tight-FP16 (binary search + RP QR),2154.181,,19.733,2.210,,455.540

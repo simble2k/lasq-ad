@@ -107,6 +107,20 @@ METHODS: tuple[Method, ...] = (
        "Right-only DCT (mixes columns, not features) + round-to-nearest; tests which axis matters."),
     _m("Comp-Haar-RTN4", "ablation", "Comp", "Haar", "RTN", 4,
        "Random Haar-orthogonal left rotation + round-to-nearest; shows any left rotation spreads outliers."),
+    _m("Comp-Haar-GPTQ4", "ablation", "Comp", "Haar", "GPTQ", 4,
+       "Random Haar-orthogonal left rotation + GPTQ 4-bit (3-seed rotation control vs. deterministic DCT-II)."),
+    _m("Comp-Had256-GPTQ4", "ablation", "Comp", "Had256", "GPTQ", 4,
+       "Block-diagonal 256x256 Walsh-Hadamard left rotation (I_3 x H_256 / 16) + GPTQ 4-bit."),
+    _m("Comp-Had256-RTN4", "ablation", "Comp", "Had256", "RTN", 4,
+       "Block-diagonal 256x256 Walsh-Hadamard left rotation + round-to-nearest 4-bit."),
+    _m("Comp-LDCT-GPTQ3", "ablation", "Comp", "LDCT", "GPTQ", 3,
+       "Left DCT + symmetric 3-bit GPTQ (-3..3, exact bit-packed byte cap)."),
+    _m("Comp-LDCT-RTN3", "ablation", "Comp", "LDCT", "RTN", 3,
+       "Left DCT + symmetric 3-bit round-to-nearest (-3..3, exact bit-packed byte cap)."),
+    _m("Comp-LDCT-GPTQ2", "ablation", "Comp", "LDCT", "GPTQ", 2,
+       "Left DCT + 2-bit mid-riser symmetric GPTQ ({-1.5, -0.5, +0.5, +1.5}, exact bit-packed byte cap)."),
+    _m("Comp-LDCT-RTN2", "ablation", "Comp", "LDCT", "RTN", 2,
+       "Left DCT + 2-bit mid-riser symmetric round-to-nearest (exact bit-packed byte cap)."),
     _m("Comp-LDCT-GPTQ4-EigW", "ablation", "Comp", "LDCT", "GPTQ", 4,
        "Proposed INT4 model with eigenvalue (Ledoit-Wolf) weighted complement scoring.",
        "Eigen-weighted minor", "SC203-INT4-WeightedLW", "A4"),
@@ -204,11 +218,19 @@ ARM_TO_METHOD: dict[str, str] = {
     "int8_adaptive": "Comp-INT8",
     "S2": "Comp-LDCT-GPTQ4", "S2_gptq_int4": "Comp-LDCT-GPTQ4", "S2_gptq4": "Comp-LDCT-GPTQ4",
     "H_lambda_1.0_S2": "Comp-LDCT-GPTQ4", "minor_S2": "Comp-LDCT-GPTQ4", "s2_minor": "Comp-LDCT-GPTQ4",
-    "s2": "Comp-LDCT-GPTQ4",
+    "s2": "Comp-LDCT-GPTQ4", "b4_ldct_gptq": "Comp-LDCT-GPTQ4", "lasq_gptq4": "Comp-LDCT-GPTQ4",
+    "b4_gptq": "Comp-LDCT-GPTQ4", "gptq": "Comp-LDCT-GPTQ4",
     # ablations
     "C1": "Comp-LDCT-RTN4", "C1_left_dct_rtn": "Comp-LDCT-RTN4", "C1_dctL4": "Comp-LDCT-RTN4",
     "H_lambda_0.0_C1": "Comp-LDCT-RTN4", "int4_dct_left": "Comp-LDCT-RTN4", "minor_C1": "Comp-LDCT-RTN4",
-    "ldct_rtn4": "Comp-LDCT-RTN4",
+    "ldct_rtn4": "Comp-LDCT-RTN4", "b4_ldct_rtn": "Comp-LDCT-RTN4",
+    "b4_rtn_peak": "Comp-LDCT-RTN4", "rtn": "Comp-LDCT-RTN4",
+    "b3_ldct_gptq": "Comp-LDCT-GPTQ3", "b3_ldct_rtn": "Comp-LDCT-RTN3",
+    "b3_gptq": "Comp-LDCT-GPTQ3", "b3_rtn_peak": "Comp-LDCT-RTN3",
+    "b2_ldct_gptq": "Comp-LDCT-GPTQ2", "b2_ldct_rtn": "Comp-LDCT-RTN2",
+    "b2_gptq": "Comp-LDCT-GPTQ2", "b2_rtn_peak": "Comp-LDCT-RTN2",
+    "b4_gptq_projh": "Comp-LDCT-ProjGPTQ4",
+    "rot_had256_gptq4": "Comp-Had256-GPTQ4", "rot_had256_rtn4": "Comp-Had256-RTN4",
     "C0": "Comp-DCT2D-RTN4", "C0_2ddct_int4": "Comp-DCT2D-RTN4", "C0_dct4": "Comp-DCT2D-RTN4",
     "dct2d_rtn_C0": "Comp-DCT2D-RTN4", "int4_dct_2d": "Comp-DCT2D-RTN4", "dct2d_rtn4": "Comp-DCT2D-RTN4",
     "S1": "Comp-LDCT-Clip4", "S1_mse_clip": "Comp-LDCT-Clip4", "S1_clip4": "Comp-LDCT-Clip4",
@@ -221,7 +243,7 @@ ARM_TO_METHOD: dict[str, str] = {
     # controls
     "twoscale_fp16_adaptive": "Comp-FP16", "minor_fp16": "Comp-FP16", "fp16_minor": "Comp-FP16",
     "fp32_matched": "Comp-FP32", "minor_fp32_same_rank": "Comp-FP32", "fp32_same_rank": "Comp-FP32",
-    "fp32_sM_minor256": "Comp-FP32", "fp32_oracle": "Comp-FP32",
+    "fp32_sM_minor256": "Comp-FP32", "fp32_oracle": "Comp-FP32", "oracle_fp32": "Comp-FP32", "oracle": "Comp-FP32",
     "adaptive_C1": "Adapt-LDCT-RTN4", "adaptive_S2": "Adapt-LDCT-GPTQ4", "s2_adaptive": "Adapt-LDCT-GPTQ4",
     "fp32_full": "Comp-FP32", "fp32_sM_minor": "Comp-FP32", "fp32_sT_top": "PCA-FP32",
     # Stage 9 labels
@@ -258,6 +280,31 @@ ARM_VARIANTS: dict[str, tuple[str, str]] = {
     "gptq_h_diag": ("Comp-LDCT-GPTQ4", "Hessian=diag"),
     "S1_plus_S2": ("Comp-LDCT-GPTQ4", "MSE-clip scales + GPTQ"),
     "S3_DPLO_locked": ("Comp-LDCT-DPLO4", "locked Pilot-8 configuration"),
+    "oracle_fp32_b3cols": ("Comp-FP32", "3-bit column count"),
+    "oracle_fp32_b2cols": ("Comp-FP32", "2-bit column count"),
+    "rot_rand0_gptq4": ("Comp-Haar-GPTQ4", "seed 0"),
+    "rot_rand1_gptq4": ("Comp-Haar-GPTQ4", "seed 1"),
+    "rot_rand2_gptq4": ("Comp-Haar-GPTQ4", "seed 2"),
+    "rot_rand0_rtn4": ("Comp-Haar-RTN4", "seed 0"),
+    "rot_rand1_rtn4": ("Comp-Haar-RTN4", "seed 1"),
+    "rot_rand2_rtn4": ("Comp-Haar-RTN4", "seed 2"),
+    # Tier 5 Dev-27 GPTQ optimality, stronger RTN, CD-10, and oracle mechanism arms
+    "b4_rtn_mseclip": ("Comp-LDCT-Clip4", "56-grid MSE-clip"),
+    "b4_rtn_diaghclip": ("Comp-LDCT-Clip4", "diag(H)-weighted 56-grid clip"),
+    "b4_rtn_asym": ("Comp-LDCT-RTN4", "asymmetric min-max"),
+    "b4_rtn_group64": ("Comp-LDCT-RTN4", "group-64 scales"),
+    "b3_rtn_mseclip": ("Comp-LDCT-RTN3", "56-grid MSE-clip"),
+    "b3_rtn_diaghclip": ("Comp-LDCT-RTN3", "diag(H)-weighted 56-grid clip"),
+    "b3_rtn_asym": ("Comp-LDCT-RTN3", "asymmetric min-max"),
+    "b3_rtn_group64": ("Comp-LDCT-RTN3", "group-64 scales"),
+    "b4_gptq_cd10": ("Comp-LDCT-CD4", "GPTQ init, 10 sweeps"),
+    "b4_rtn_cd10": ("Comp-LDCT-CD4", "RTN init, 10 sweeps"),
+    "b3_gptq_cd10": ("Comp-LDCT-GPTQ3", "+ 10-pass CD"),
+    "b3_rtn_cd10": ("Comp-LDCT-RTN3", "+ 10-pass CD"),
+    "b2_gptq_cd10": ("Comp-LDCT-GPTQ2", "+ 10-pass CD"),
+    "b2_rtn_cd10": ("Comp-LDCT-RTN2", "+ 10-pass CD"),
+    "oracle_fp32_contig": ("Comp-FP32", "contiguous complement"),
+    "oracle_fp32_strided": ("Comp-FP32", "strided complement"),
 }
 
 # Stage 9 DPLO solver / stability variants (prefix DPLO_)
@@ -306,6 +353,18 @@ _BLOCK_PREFIX = {
     "blk_early_1_4_": "1-4", "blk_midplus_5_9_": "5-9", "blk_late_8_11_": "8-11",
 }
 _RES_PREFIX_RE = re.compile(r"^res_(\d+(?:_\d+)?)_(.*)$")
+_LOWN_PREFIX_RE = re.compile(r"^lown_N(\d+)_s(\d+)_(.*)$")
+_TIER5_16K_SENS_RE = re.compile(r"^b4_gptq_16k_(g(?:0|1|1e1|1e3|1e4)|off(?:025|050|075))$")
+_TIER5_SENS_LABELS = {
+    "g0": "damping gamma=0",
+    "g1e4": "damping gamma=1e-4",
+    "g1e3": "damping gamma=1e-3",
+    "g1e1": "damping gamma=0.1",
+    "g1": "damping gamma=1.0",
+    "off025": "Hessian off-diagonal x0.25",
+    "off050": "Hessian off-diagonal x0.50",
+    "off075": "Hessian off-diagonal x0.75",
+}
 _S2_100PCT_VARIANT_RE = re.compile(r"^s2_(\d+k)_(.+)$")
 _S2_100PCT_VARIANTS = {
     "fusion_20_80": "fusion 0.2/0.8", "fusion_30_70": "fusion 0.3/0.7",
@@ -395,6 +454,18 @@ def _parse(arm: str, backbone: str | None) -> Parsed:
             return Parsed("Comp-LDCT-GPTQ4", budget=b_tok, scales=tail.split("_")[1], **attrs)
         if tail in _S2_100PCT_VARIANTS:
             return Parsed("Comp-LDCT-GPTQ4", budget=b_tok, variant=_S2_100PCT_VARIANTS[tail], **attrs)
+
+    lown_m = _LOWN_PREFIX_RE.match(stem)
+    if lown_m:
+        n_val, seed_val, tail = lown_m.groups()
+        sub = _parse(tail, backbone)
+        tag_v = f"low-N (N={n_val}, seed {seed_val})"
+        var = f"{sub.variant}; {tag_v}" if sub.variant else tag_v
+        return Parsed(sub.method, sub.budget, sub.scales, sub.backbone, sub.blocks, var, sub.qr)
+
+    t5_sens = _TIER5_16K_SENS_RE.match(stem)
+    if t5_sens:
+        return Parsed("Comp-LDCT-GPTQ4", budget="16k", variant=_TIER5_SENS_LABELS[t5_sens.group(1)], **attrs)
 
     tag = _TAG_RE.match(stem)
     if tag:

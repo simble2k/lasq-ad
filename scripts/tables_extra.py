@@ -778,6 +778,40 @@ def index(w, h, facts: dict) -> None:
          f"DINOv2-S/14 full complement fits in {h.r2(s14_comp['kib'])} KiB ({h.r2(s14_comp['aupro5'])} vs "
          f"{h.r2(s14_fp16['aupro5'])} PCA-FP16), while CLIP and WideResNet-50 prefer the PCA side at 64 KiB.",
          "benchmark_100pct_results.md"),
+        ("Bit-width (2/3/4-bit) & orthogonal rotation choice?",
+         f"At 64 KiB, 4-bit GPTQ ({h.r2(facts['bits_rot']['b4_gptq_64k'])}) is EQUIV to 3-bit GPTQ "
+         f"({h.r2(facts['bits_rot']['b3_gptq_64k'])}), Block-Hadamard-256 ({h.r2(facts['bits_rot']['had_gptq_64k'])}), "
+         f"and 3-seed Haar ({h.r2(facts['bits_rot']['haar_gptq_mean'])}) while keeping ||Delta||_2 < 1 on 27/27 classes; "
+         f"at 16 KiB, 3-bit ({h.r2(facts['bits_rot']['b3_gptq_16k'])}) and 2-bit ({h.r2(facts['bits_rot']['b2_gptq_16k'])}) "
+         f"gain columns at higher leakage.",
+         "bits_rotations_dev27.md"),
+        ("Does GPTQ vs RTN hold on blind Real-IAD (30 classes)?",
+         f"At 64 KiB, Comp-LDCT-GPTQ4 ({h.r2(facts['realiad_gptq']['gptq_64k'])}) is EQUIV to its FP32 oracle "
+         f"({h.r2(facts['realiad_gptq']['oracle_64k'])}) and cuts normal energy from 1.75x to 1.11x; at 16 KiB it "
+         f"WINs over Comp-LDCT-RTN4 by +8.00 pp ({h.r2(facts['realiad_gptq']['gptq_16k'])} vs "
+         f"{h.r2(facts['realiad_gptq']['rtn_16k'])}, 29/30 classes).",
+         "realiad_gptq4_vs_rtn4.md"),
+        ("Unified T4 class-switch, decoded VRAM & offline build cost?",
+         f"On one Tesla T4, Comp-LDCT-GPTQ4 switches in {h.r2(facts['sys_t4']['lasq_switch'])} ms "
+         f"({h.r2(facts['sys_t4']['lasq_noqr_switch'])} ms without QR) vs {h.r2(facts['sys_t4']['rppca_switch'])} ms "
+         f"(20x slower) and 1,842.2 vs 486.0 KiB decoded VRAM for RP-PCA-Tight-FP16; pure codec encoding adds "
+         f"{h.r2(facts['sys_t4']['lasq_encode_ms'])} ms vs 15.85-105.14 s streaming extraction.",
+         "systems_benchmark_t4.md"),
+        ("Stronger RTN, 10-pass CD, projected Hessian, 16 KiB oracle surpass & low-N?",
+         f"On Dev-27 (100% train), 1-pass GPTQ WINs against MSE-clip, diag(H)-clip, asymmetric, and group-64 RTN "
+         f"by +4.85 to +8.05 pp at 16 KiB 4-bit and +1.85 to +5.15 pp at 64 KiB 3-bit, is EQUIV to 10-pass CD "
+         f"({h.r2(facts['t5_opt']['gptq_16k'])} vs {h.r2(facts['t5_opt']['cd10_16k'])}), EQUIV to projected Hessian "
+         f"at 64 KiB ({h.r2(facts['t5_opt']['projh_64k'])}), surpasses the contiguous 16 KiB FP32 oracle via mild "
+         f"leakage into dropped complement directions (strided oracle {h.r2(facts['t5_opt']['strided_16k'])}), and "
+         f"matches the 64 KiB oracle down to N=10 ({h.r2(facts['t5_opt']['lown_n10_gptq64'])} vs "
+         f"{h.r2(facts['t5_opt']['lown_n10_oracle64'])}).",
+         "gptq_optimality_dev27.md"),
+        ("CPU latency, 1,000-SKU catalog scaling & CPU offline encode cost?",
+         f"On CPU (4 threads), Comp-LDCT-GPTQ4 switches in {h.r2(facts['t5_cpu']['cpu4_switch'])} ms and scores in "
+         f"{h.r2(facts['t5_cpu']['cpu4_score'])} ms (4.8x/4.9x faster than PCA-FP16); across 1,000 SKUs it uses "
+         f"62.47 MiB vs 1,526.89 MiB and switches at {h.r2(facts['t5_cpu']['cpu4_sw_s'], 1)} sw/s on CPU and "
+         f"{h.r2(facts['t5_cpu']['gpu_sw_s'], 1)} sw/s on T4 (11.9x faster than RP-PCA-Tight-FP16).",
+         "systems_cpu_multisku.md"),
     ]
 
     w.md_sections(
@@ -836,15 +870,17 @@ def kolektor_rp_pca(w, h) -> None:
 def benchmark_100pct(w, h) -> dict:
     """Consolidated 100%-train full-frame benchmark results + ablations (Dev-27, 256x256, Tesla T4).
 
-    Combines the complete Kaggle 86-arm ablation/baseline/bootstrap suite with the companion Drive
+    Combines the complete Kaggle 92-arm ablation/baseline/bootstrap suite with the companion Drive
     sensitivity (tau, gamma, row order, no-QR) and cross-backbone (DINOv2-S/14, CLIP, WRN50) runs
     into two compact Markdown reports (`benchmark_100pct_results.md`, `benchmark_100pct_ablations.md`)
     plus tidy machine-readable CSVs.
     """
-    # ---- 1) Load Kaggle 86-arm detailed per-class CSVs
+    # ---- 1) Load Kaggle 92-arm detailed per-class CSVs
     k_srcs = [
         ("benchmark_100pct/ablation_100pct_mvtec_ad_detailed.csv", "mvtec_ad"),
         ("benchmark_100pct/ablation_100pct_visa_detailed.csv", "visa"),
+        ("benchmark_100pct/rppca_16_32_dev27_per_class.csv", None),
+        ("benchmark_100pct/rtn4_32_128_dev27_per_class.csv", None),
     ]
     k_raw: list[dict] = []
     per_class: list[dict] = []
@@ -852,7 +888,10 @@ def benchmark_100pct(w, h) -> dict:
     m3_total = 0
     for rel, expected_ds in k_srcs:
         for r in h.read_csv(rel):
-            assert r["dataset"] == expected_ds, f"unexpected dataset {r['dataset']!r} in {rel}"
+            if expected_ds is not None:
+                assert r["dataset"] == expected_ds, f"unexpected dataset {r['dataset']!r} in {rel}"
+            else:
+                assert r["dataset"] in ("mvtec_ad", "visa"), f"unexpected dataset {r['dataset']!r} in {rel}"
             arm_raw = r["arm"]
             p = h.parse_legacy(arm_raw, backbone=r["backbone"])
             m3_val = h.fnum(r.get("m3_bound_holds"))
@@ -1119,10 +1158,11 @@ def benchmark_100pct(w, h) -> dict:
         ("Comp-LDCT-GPTQ4 ★", {b: f"s2_adaptive_{b}" for b in rq_budgets}),
         ("Comp-FP32 (same-col oracle)", {b: f"fp32_oracle_{b}" for b in ("16k", "32k", "64k", "128k")}),
         ("Comp-INT8", {b: f"int8_adaptive_{b}" for b in rq_budgets}),
-        ("Comp-LDCT-RTN4", {"16k": "ldct_rtn4_16k", "64k": "ldct_rtn4_64k", "full": "ldct_rtn4_full"}),
+        ("Comp-LDCT-RTN4", {"16k": "ldct_rtn4_16k", "32k": "ldct_rtn4_32k", "64k": "ldct_rtn4_64k", "128k": "ldct_rtn4_128k", "full": "ldct_rtn4_full"}),
+        ("Comp-RTN4", {"16k": "raw_rtn4_16k", "32k": "raw_rtn4_32k", "64k": "raw_rtn4_64k", "128k": "raw_rtn4_128k", "full": "raw_rtn4_full"}),
         ("PCA-LDCT-GPTQ4", {b: f"s2_top_{b}" for b in ("16k", "32k", "64k", "128k", "256k")}),
         ("PCA-INT8", {b: f"int8_top_{b}" for b in ("64k", "128k", "256k")}),
-        ("RP-PCA-Tight-FP16", {b: f"rp_pca_tight_{b}" for b in ("64k", "128k", "256k")}),
+        ("RP-PCA-Tight-FP16", {b: f"rp_pca_tight_{b}" for b in ("16k", "32k", "64k", "128k", "256k")}),
         ("PCA-FP16", {"full": "fp16_top_full"}),
     ]
     sec2_body = []
@@ -1217,7 +1257,7 @@ def benchmark_100pct(w, h) -> dict:
               "feature layer that lifts uncompressed PCA-FP16 (+0.70 pp) and every codec alike; blocks 5-8 "
               "were retained to preserve the pre-locked blind holdout protocol."]),
         ],
-        ["Machine-readable CSVs: `benchmark_100pct_results.csv` (all 86 Kaggle arms), "
+        ["Machine-readable CSVs: `benchmark_100pct_results.csv` (all 92 Kaggle arms), "
          "`benchmark_100pct_contrasts.csv`, `benchmark_100pct_cross_backbone.csv`, and "
          "`../per_class/benchmark_100pct_per_class.csv`."],
     )
@@ -1410,6 +1450,11 @@ def write_all(w, h, dev: list[dict]) -> dict:
     facts["sota_lowmem_extra"] = sota_lowmem_realiad_extra(w, h)
     facts["subspacead_g"] = subspacead_g_compression(w, h)
     facts["latency_vram_same_gpu"] = latency_vram_same_gpu(w, h)
+    facts["bits_rot"] = bits_rotations_dev27(w, h)
+    facts["realiad_gptq"] = realiad_gptq4_vs_rtn4(w, h)
+    facts["sys_t4"] = systems_benchmark_t4(w, h)
+    facts["t5_opt"] = gptq_optimality_dev27(w, h)
+    facts["t5_cpu"] = systems_cpu_multisku(w, h)
     index(w, h, facts)
     return facts
 
@@ -1972,3 +2017,789 @@ def sota_lowmem_realiad_extra(w, h) -> dict:
     ccols = ["table", "method", "ours_minus_method_pp", "ci95_low_pp", "ci95_high_pp", "classes_won", "classes", "p_holm", "verdict"]
     w.csv("tables", "sota_lowmem_realiad_extra_contrasts", h.fmt_rows(contrast_rows, ccols, 4), ccols)
     return facts
+
+
+# ============================================================================ follow-up ablations & systems (T4)
+
+BITS_ROT_ORDER = [
+    ("bits_64k", "b4_ldct_gptq_64k", "Comp-LDCT-GPTQ4 ★ (4-bit GPTQ, 64 KiB)"),
+    ("bits_64k", "b4_ldct_rtn_64k", "Comp-LDCT-RTN4 (4-bit RTN, 64 KiB)"),
+    ("bits_64k", "b3_ldct_gptq_64k", "Comp-LDCT-GPTQ3 (3-bit GPTQ, 64 KiB)"),
+    ("bits_64k", "b3_ldct_rtn_64k", "Comp-LDCT-RTN3 (3-bit RTN, 64 KiB)"),
+    ("bits_64k", "b2_ldct_gptq_64k", "Comp-LDCT-GPTQ2 (2-bit GPTQ, 64 KiB)"),
+    ("bits_64k", "b2_ldct_rtn_64k", "Comp-LDCT-RTN2 (2-bit RTN, 64 KiB)"),
+    ("bits_64k", "oracle_fp32_b3cols_64k", "Comp-FP32 oracle (3-bit column count)"),
+    ("bits_64k", "oracle_fp32_b2cols_64k", "Comp-FP32 oracle (2-bit column count)"),
+    ("bits_16k", "b4_ldct_gptq_16k", "Comp-LDCT-GPTQ4 ★ (4-bit GPTQ, 16 KiB)"),
+    ("bits_16k", "b3_ldct_gptq_16k", "Comp-LDCT-GPTQ3 (3-bit GPTQ, 16 KiB)"),
+    ("bits_16k", "b2_ldct_gptq_16k", "Comp-LDCT-GPTQ2 (2-bit GPTQ, 16 KiB)"),
+    ("rot_64k", "rot_had256_gptq4_64k", "Comp-Had256-GPTQ4 (Block-Hadamard-256 + GPTQ4)"),
+    ("rot_64k", "rot_had256_rtn4_64k", "Comp-Had256-RTN4 (Block-Hadamard-256 + RTN4)"),
+    ("rot_64k", "rot_rand0_gptq4_64k", "Comp-Haar-GPTQ4 (Random orth. seed 0 + GPTQ4)"),
+    ("rot_64k", "rot_rand1_gptq4_64k", "Comp-Haar-GPTQ4 (Random orth. seed 1 + GPTQ4)"),
+    ("rot_64k", "rot_rand2_gptq4_64k", "Comp-Haar-GPTQ4 (Random orth. seed 2 + GPTQ4)"),
+    ("rot_64k", "rot_rand0_rtn4_64k", "Comp-Haar-RTN4 (Random orth. seed 0 + RTN4)"),
+    ("rot_64k", "rot_rand1_rtn4_64k", "Comp-Haar-RTN4 (Random orth. seed 1 + RTN4)"),
+    ("rot_64k", "rot_rand2_rtn4_64k", "Comp-Haar-RTN4 (Random orth. seed 2 + RTN4)"),
+]
+
+BITS_ROT_CONTRASTS = [
+    ("lasq4_minus_b3_ldct_gptq_64k", "b4_ldct_gptq_64k", "b3_ldct_gptq_64k", "Comp-LDCT-GPTQ3 @ 64 KiB"),
+    ("lasq4_minus_b2_ldct_gptq_64k", "b4_ldct_gptq_64k", "b2_ldct_gptq_64k", "Comp-LDCT-GPTQ2 @ 64 KiB"),
+    ("lasq4_minus_b4_ldct_rtn_64k", "b4_ldct_gptq_64k", "b4_ldct_rtn_64k", "Comp-LDCT-RTN4 @ 64 KiB"),
+    ("lasq4_minus_rot_had256_gptq4_64k", "b4_ldct_gptq_64k", "rot_had256_gptq4_64k", "Comp-Had256-GPTQ4 @ 64 KiB"),
+    ("lasq4_minus_rot_rand0_gptq4_64k", "b4_ldct_gptq_64k", "rot_rand0_gptq4_64k", "Comp-Haar-GPTQ4 (seed 0) @ 64 KiB"),
+]
+
+
+def bits_rotations_dev27(w, h) -> dict:
+    """Post-hoc Dev-27 100%-train bit-width (2/3/4-bit) and orthogonal rotation (DCT-II / Hadamard-256 / 3-seed Haar) ablation."""
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    raw = h.read_csv("benchmark_100pct/bits_rotations_dev27_per_class.csv")
+    meta = h.read_json("benchmark_100pct/bits_rotations_dev27_summary.json")
+    by_arm: dict[str, list[dict]] = defaultdict(list)
+    by_cls: dict[str, dict[tuple[str, str], float]] = defaultdict(dict)
+    for r in raw:
+        by_arm[r["arm"]].append(r)
+        by_cls[r["arm"]][(r["dataset"], r["cls"])] = h.fnum(r["aupro_05_pct"])
+    assert len(raw) == 27 * 19, len(raw)
+
+    csv_rows = []
+    sec_bodies: dict[str, list[list[str]]] = defaultdict(list)
+    macro_map: dict[str, dict] = {}
+    for grp, arm, label in BITS_ROT_ORDER:
+        rs = by_arm[arm]
+        assert len(rs) == 27, (arm, len(rs))
+        p = h.parse_legacy(arm)
+        mv = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "mvtec_ad")
+        vi = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "visa")
+        au5 = 0.5 * (mv + vi)
+        kib = h.eq_macro(rs, "kib")
+        c392 = h.mean(h.fnum(x["cols_392"]) for x in rs)
+        c784 = h.mean(h.fnum(x["cols_784"]) for x in rs)
+        au30 = h.eq_macro(rs, "aupro_30_pct")
+        sm5 = h.eq_macro(rs, "small_aupro_05_pct")
+        pap = h.eq_macro(rs, "pixel_ap_pct")
+        ia = h.eq_macro(rs, "image_auroc_pct")
+        ratio = h.eq_macro(rs, "build_energy_ratio")
+        dnorm = h.eq_macro(rs, "delta_spec_norm")
+        smin = h.eq_macro(rs, "sigma_min_uhat")
+        lt1 = sum(int(x["prop1_delta_lt_1"]) for x in rs)
+        holds = sum(int(x["prop1_bound_holds"]) for x in rs)
+        assert abs(au5 - meta["means"][arm]["aupro_05_pct"]["dev27_macro"]) < 1e-2, (arm, au5, meta["means"][arm]["aupro_05_pct"])
+        rec = {
+            "group": grp, "method": p.label, "budget": p.budget, "variant": p.variant,
+            "kib": kib, "cols_392": c392, "cols_784": c784, "mvtec_aupro5": mv, "visa_aupro5": vi,
+            "aupro5": au5, "aupro30": au30, "small_aupro5": sm5, "pixel_ap": pap, "image_auroc": ia,
+            "energy_ratio": ratio, "delta_spec_norm": dnorm, "sigma_min_uhat": smin,
+            "weyl_lt1_classes": f"{lt1}/27", "bound_holds_classes": f"{holds}/27",
+        }
+        macro_map[arm] = rec
+        csv_rows.append(rec)
+        sec_bodies[grp].append([
+            label, h.r2(kib, 1), f"{c392:.0f}/{c784:.0f}", h.r2(au5), h.r2(pap), h.r2(ia),
+            f"{ratio:.2f}x", h.r2(dnorm, 3), f"{lt1}/27", f"{holds}/27",
+        ])
+
+    # 3-seed random orthogonal summaries
+    haar_gptq_vals = [macro_map[f"rot_rand{s}_gptq4_64k"]["aupro5"] for s in (0, 1, 2)]
+    haar_rtn_vals = [macro_map[f"rot_rand{s}_rtn4_64k"]["aupro5"] for s in (0, 1, 2)]
+    haar_gptq_mean = h.mean(haar_gptq_vals)
+    haar_gptq_sd = (sum((x - haar_gptq_mean) ** 2 for x in haar_gptq_vals) / 2) ** 0.5
+    haar_rtn_mean = h.mean(haar_rtn_vals)
+    haar_rtn_sd = (sum((x - haar_rtn_mean) ** 2 for x in haar_rtn_vals) / 2) ** 0.5
+
+    # Paired contrasts (class-level bootstrap + Wilcoxon + Holm across the 5 contrasts)
+    cls_keys = sorted(by_cls["b4_ldct_gptq_64k"])
+    res = {cid: _sota_paired([by_cls[a][c] - by_cls[b][c] for c in cls_keys]) for cid, a, b, _ in BITS_ROT_CONTRASTS}
+    adj = dict(zip(res, _sota_holm([r[3] for r in res.values()])))
+    con_rows, con_body = [], []
+    for cid, a, b, lbl in BITS_ROT_CONTRASTS:
+        d, lo, hi, _, won, ver = res[cid]
+        if ver in ("WIN", "LOSS") and adj[cid] >= 0.05:
+            ver = "INCONC"
+        pa, pb = h.parse_legacy(a), h.parse_legacy(b)
+        con_rows.append({
+            "contrast": cid, "method_a": pa.label, "budget_a": pa.budget, "method_b": pb.label,
+            "budget_b": pb.budget, "variant_b": pb.variant, "n_classes": 27,
+            "diff_pp": d, "ci95_lo": lo, "ci95_hi": hi, "classes_won": won, "p_holm": adj[cid], "verdict": ver,
+        })
+        con_body.append([
+            f"Comp-LDCT-GPTQ4 ★ @ 64 KiB minus {lbl}", h.signed(d), f"[{h.signed(lo)}, {h.signed(hi)}]",
+            f"{won}/27", pv(adj[cid]), ver,
+        ])
+
+    hdr = ["Method", "KiB", "Cols (392/784)", "AUPRO@5", "Pixel AP", "I-AUROC", "Ratio", "||Delta||_2", "||Delta||_2<1", "Bound holds"]
+    intro = [
+        "Post-hoc Dev-27 100%-train full-frame (256x256, Tesla T4x2) ablation sweeping quantization bit-width "
+        "(4-bit symmetric {-7..7}, 3-bit symmetric {-3..3}, 2-bit mid-riser {-1.5,-0.5,+0.5,+1.5} with exact "
+        "bit-packed byte caps) and pre-quantization orthogonal rotations (Left DCT-II, Block-Hadamard-256, and "
+        "3-seed Haar random orthogonal matrices).",
+        "Source: `data/benchmark_100pct/bits_rotations_dev27_per_class.csv` (19 arms x 27 classes = 513 rows); "
+        "runner: `experiments/run_bits_rotations_dev27.py`.",
+    ]
+    sections = [
+        ("1. Bit-width vs. column-count at 64 KiB (Left-DCT, complement side)", hdr, sec_bodies["bits_64k"],
+         ["Parity check vs. `benchmark_100pct_results.md`: 4-bit GPTQ 84.39 vs. 84.39 (+0.00 pp), 4-bit RTN 83.72 vs. 83.72 (-0.00 pp).",
+          "At 64 KiB, GPTQ prevents severe collapse as bit-width drops (+5.40 pp at 3 bits, +17.69 pp at 2 bits over RTN), "
+          "while 4-bit stays EQUIV to 3-bit (+0.01 pp) with byte-aligned packing and ||Delta||_2 = 0.272 < 1 on 27/27 classes.",
+          "At 2 bits, ||Delta||_2 exceeds 1 on all 27 classes (0/27 satisfy Weyl's sufficient condition), though the exact "
+          "sigma_min(U_hat) bound still holds on 27/27 classes."]),
+        ("2. Bit-width at 16 KiB (Left-DCT, GPTQ)", hdr, sec_bodies["bits_16k"],
+         ["At an extreme 16 KiB budget, 3-bit (79.80%) and 2-bit (80.80%) GPTQ recover +1.52 and +2.52 pp over 4-bit (78.28%) "
+          "by keeping 1.3x / 2.0x more columns, at the cost of higher normal-energy leakage (2.25x / 3.64x) and losing "
+          "byte alignment (3-bit) or the ||Delta||_2 < 1 Weyl guarantee (2-bit)."]),
+        ("3. Pre-quantization orthogonal rotation at 64 KiB (4-bit, 80/80 cols)", hdr, sec_bodies["rot_64k"],
+         [f"3-seed Haar random orthogonal summary: GPTQ4 = {haar_gptq_mean:.2f} +/- {haar_gptq_sd:.2f}% AUPRO@5; "
+          f"RTN4 = {haar_rtn_mean:.2f} +/- {haar_rtn_sd:.2f}% AUPRO@5.",
+          "Left DCT-II (84.39%) is EQUIV to Block-Hadamard-256 (84.38%) and Haar random orthogonal matrices (84.32 +/- 0.07%) "
+          "while remaining global for any D, deterministic across platforms, and zero-byte."]),
+        ("4. Paired Wilcoxon + Holm contrasts (Comp-LDCT-GPTQ4 ★ @ 64 KiB minus row, 27 classes)",
+         ["Contrast", "Delta (pp)", "95% bootstrap CI", "classes won", "p (Wilcoxon, Holm)", "verdict (+/-0.50 pp)"],
+         con_body,
+         ["Class-level bootstrap (10,000 resamples, seed 0) + two-sided paired Wilcoxon with Holm adjustment over the 5 contrasts."]),
+    ]
+    w.md_sections("bits_rotations_dev27", "Bit-width (2/3/4-bit) and orthogonal rotation ablations on Dev-27 (100% train)", intro, sections)
+    cols = ["group", "method", "budget", "variant", "kib", "cols_392", "cols_784", "mvtec_aupro5", "visa_aupro5",
+            "aupro5", "aupro30", "small_aupro5", "pixel_ap", "image_auroc", "energy_ratio", "delta_spec_norm",
+            "sigma_min_uhat", "weyl_lt1_classes", "bound_holds_classes"]
+    w.csv("tables", "bits_rotations_dev27", h.fmt_rows(csv_rows, cols, 3), cols)
+    ccols = ["contrast", "method_a", "budget_a", "method_b", "budget_b", "variant_b", "n_classes",
+             "diff_pp", "ci95_lo", "ci95_hi", "classes_won", "p_holm", "verdict"]
+    w.csv("tables", "bits_rotations_dev27_contrasts", h.fmt_rows(con_rows, ccols, 4), ccols)
+    return {
+        "b4_gptq_64k": macro_map["b4_ldct_gptq_64k"]["aupro5"],
+        "b3_gptq_64k": macro_map["b3_ldct_gptq_64k"]["aupro5"],
+        "b2_gptq_64k": macro_map["b2_ldct_gptq_64k"]["aupro5"],
+        "b3_gptq_16k": macro_map["b3_ldct_gptq_16k"]["aupro5"],
+        "b2_gptq_16k": macro_map["b2_ldct_gptq_16k"]["aupro5"],
+        "had_gptq_64k": macro_map["rot_had256_gptq4_64k"]["aupro5"],
+        "haar_gptq_mean": haar_gptq_mean,
+    }
+
+
+REALIAD_GPTQ_ORDER = [
+    ("lasq_gptq4_64k", "Comp-LDCT-GPTQ4 ★ @ 64 KiB"),
+    ("oracle_fp32_64k", "Comp-FP32 oracle (80 cols/scale)"),
+    ("ldct_rtn4_64k", "Comp-LDCT-RTN4 @ 64 KiB"),
+    ("lasq_gptq4_16k", "Comp-LDCT-GPTQ4 ★ @ 16 KiB"),
+    ("oracle_fp32_16k", "Comp-FP32 oracle (16 cols/scale)"),
+    ("ldct_rtn4_16k", "Comp-LDCT-RTN4 @ 16 KiB"),
+]
+REALIAD_GPTQ_CONTRASTS = [
+    ("64k_gptq_minus_rtn", "lasq_gptq4_64k", "ldct_rtn4_64k", "Comp-LDCT-GPTQ4 ★ minus Comp-LDCT-RTN4 @ 64 KiB"),
+    ("64k_gptq_minus_oracle", "lasq_gptq4_64k", "oracle_fp32_64k", "Comp-LDCT-GPTQ4 ★ minus Comp-FP32 oracle @ 64 KiB"),
+    ("16k_gptq_minus_rtn", "lasq_gptq4_16k", "ldct_rtn4_16k", "Comp-LDCT-GPTQ4 ★ minus Comp-LDCT-RTN4 @ 16 KiB"),
+    ("16k_gptq_minus_oracle", "lasq_gptq4_16k", "oracle_fp32_16k", "Comp-LDCT-GPTQ4 ★ minus Comp-FP32 oracle @ 16 KiB"),
+]
+
+
+def realiad_gptq4_vs_rtn4(w, h) -> dict:
+    """Post-hoc 30-class Real-IAD paired ablation: Comp-LDCT-GPTQ4 vs. Comp-LDCT-RTN4 vs. FP32 oracle at 64 & 16 KiB."""
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    raw = h.read_csv("sota_lowmem/realiad_gptq4_vs_rtn4_per_class.csv")
+    meta = h.read_json("sota_lowmem/realiad_gptq4_vs_rtn4_summary.json")
+    by_arm: dict[str, dict[str, dict]] = defaultdict(dict)
+    for r in raw:
+        by_arm[r["arm"]][r["cls"]] = r
+    cls = sorted(by_arm["lasq_gptq4_64k"])
+    assert len(cls) == 30 and len(raw) == 180, (len(cls), len(raw))
+
+    csv_rows, body = [], []
+    means: dict[str, float] = {}
+    for arm, label in REALIAD_GPTQ_ORDER:
+        rs = [by_arm[arm][c] for c in cls]
+        p = h.parse_legacy(arm)
+        kib = h.mean(h.fnum(x["kib"]) for x in rs)
+        au5 = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs)
+        au30 = h.mean(h.fnum(x["aupro_30_pct"]) for x in rs)
+        pap = h.mean(h.fnum(x["pixel_ap_pct"]) for x in rs)
+        ia = h.mean(h.fnum(x["image_auroc_pct"]) for x in rs)
+        ratio = h.mean(h.fnum(x["build_energy_ratio"]) for x in rs)
+        assert abs(au5 - meta["means"][arm]["aupro_05_pct"]) < 1e-2, (arm, au5, meta["means"][arm]["aupro_05_pct"])
+        means[arm] = au5
+        csv_rows.append({
+            "method": p.label, "budget": p.budget, "n_classes": 30, "kib": kib,
+            "aupro_05": au5, "aupro_30": au30, "pixel_ap": pap, "image_auroc": ia, "energy_ratio": ratio,
+        })
+        body.append([label, h.r2(kib, 1), h.r2(au5), h.r2(au30), h.r2(pap), h.r2(ia), f"{ratio:.2f}x"])
+
+    res = {
+        cid: _sota_paired([h.fnum(by_arm[a][c]["aupro_05_pct"]) - h.fnum(by_arm[b][c]["aupro_05_pct"]) for c in cls])
+        for cid, a, b, _ in REALIAD_GPTQ_CONTRASTS
+    }
+    adj = dict(zip(res, _sota_holm([r[3] for r in res.values()])))
+    con_rows, con_body = [], []
+    for cid, a, b, lbl in REALIAD_GPTQ_CONTRASTS:
+        d, lo, hi, _, won, ver = res[cid]
+        if ver in ("WIN", "LOSS") and adj[cid] >= 0.05:
+            ver = "INCONC"
+        pa, pb = h.parse_legacy(a), h.parse_legacy(b)
+        con_rows.append({
+            "contrast": cid, "method_a": pa.label, "budget_a": pa.budget, "method_b": pb.label,
+            "budget_b": pb.budget, "n_classes": 30, "diff_pp": d, "ci95_lo": lo, "ci95_hi": hi,
+            "classes_won": won, "p_holm": adj[cid], "verdict": ver,
+        })
+        con_body.append([lbl, h.signed(d), f"[{h.signed(lo)}, {h.signed(hi)}]", f"{won}/30", pv(adj[cid]), ver])
+
+    intro = [
+        "Post-hoc 30-class Real-IAD paired ablation isolating GPTQ vs. plain rounding (`Comp-LDCT-RTN4`) and the "
+        "unquantized same-column FP32 oracle (`Comp-FP32`) at both 64 KiB (80 cols/scale) and 16 KiB (16 cols/scale) "
+        "on identical DINOv2-B/14 (392+784 px, blocks 5-8) tokens.",
+        "Source: `data/sota_lowmem/realiad_gptq4_vs_rtn4_per_class.csv` (30 classes x 6 arms = 180 rows, Kaggle T4x2); "
+        "runner: `experiments/run_realiad_gptq4_vs_rtn4.py`.",
+    ]
+    sections = [
+        ("1. Real-IAD 30-class means (all 5 camera views pooled per class)",
+         ["Method", "KiB", "AUPRO@5", "AUPRO@30", "Pixel AP", "I-AUROC", "Normal-energy ratio"], body,
+         ["64 KiB parity vs. `sota_lowmem_comparison.md`: 89.15 vs. 89.16 AUPRO@5 (-0.01 pp), 40.14 vs. 40.28 Pixel AP (-0.14 pp), "
+          "87.56 vs. 87.59 I-AUROC (-0.03 pp); small offset comes from single-pass FP16 224x224 map buffering shared identically across all 6 arms.",
+          "FP32 oracles store FP16 means (483.0 KiB at 80 cols, 99.0 KiB at 16 cols)."]),
+        ("2. Paired contrasts on AUPRO@5 (class-level bootstrap + Wilcoxon + Holm across 4 contrasts)",
+         ["Contrast", "Delta (pp)", "95% bootstrap CI", "classes won", "p (Wilcoxon, Holm)", "verdict (+/-0.50 pp)"],
+         con_body,
+         ["At 64 KiB, Comp-LDCT-GPTQ4 ★ is EQUIV to its 80-column FP32 oracle (-0.09 pp) and cuts 85% of excess normal "
+          "energy over Comp-LDCT-RTN4 (ratio 1.75x -> 1.11x; +0.39 pp, 19/30 classes, Holm p = 0.1153 -> INCONC).",
+          "At 16 KiB, Comp-LDCT-RTN4 collapses to 73.89% (ratio 2.89x), while Comp-LDCT-GPTQ4 ★ retains 81.90% — a "
+          "+8.00 pp WIN (29/30 classes, Holm p < 0.0001; +4.38 pp Pixel AP, +3.24 pp I-AUROC)."]),
+    ]
+    w.md_sections("realiad_gptq4_vs_rtn4", "Real-IAD (30 classes): paired GPTQ4 vs. RTN4 vs. FP32 oracle at 64 and 16 KiB", intro, sections)
+    cols = ["method", "budget", "n_classes", "kib", "aupro_05", "aupro_30", "pixel_ap", "image_auroc", "energy_ratio"]
+    w.csv("tables", "realiad_gptq4_vs_rtn4", h.fmt_rows(csv_rows, cols, 3), cols)
+    ccols = ["contrast", "method_a", "budget_a", "method_b", "budget_b", "n_classes",
+             "diff_pp", "ci95_lo", "ci95_hi", "classes_won", "p_holm", "verdict"]
+    w.csv("tables", "realiad_gptq4_vs_rtn4_contrasts", h.fmt_rows(con_rows, ccols, 4), ccols)
+    return {
+        "gptq_64k": means["lasq_gptq4_64k"], "rtn_64k": means["ldct_rtn4_64k"], "oracle_64k": means["oracle_fp32_64k"],
+        "gptq_16k": means["lasq_gptq4_16k"], "rtn_16k": means["ldct_rtn4_16k"], "oracle_16k": means["oracle_fp32_16k"],
+    }
+
+
+SYS_T4_ORDER = [
+    ("lasq_64k_qr", "Comp-LDCT-GPTQ4 ★, 64 KiB (with QR)"),
+    ("lasq_64k_no_qr", "Comp-LDCT-GPTQ4-noQR, 64 KiB (no QR)"),
+    ("comp_int8_256k", "Comp-INT8, 256 KiB"),
+    ("pca_fp16", "PCA-FP16 (uncompressed)"),
+    ("rp_pca_tight_64k", "RP-PCA-Tight-FP16, 64 KiB"),
+]
+BUILD_STAGE_B_ORDER = [
+    ("eigendecomp_2scales_cpu_f64", "Eigendecomp. only (FP64, 2 scales)"),
+    ("full_codec_lasq_gptq4_64k", "Comp-LDCT-GPTQ4 ★ (eigendec. + DCT + GPTQ4)"),
+    ("encode_lasq_gptq4_64k_only", "Comp-LDCT-GPTQ4 ★ encode only"),
+    ("encode_ldct_rtn4_64k_only", "Comp-LDCT-RTN4 encode only"),
+    ("encode_comp_int8_256k_only", "Comp-INT8 encode only"),
+    ("encode_pca_fp16_only", "PCA-FP16 encode only"),
+    ("full_codec_rp_pca_tight_64k", "RP-PCA-Tight-FP16 (binary search + RP QR)"),
+]
+
+
+def systems_benchmark_t4(w, h) -> dict:
+    """Unified single-T4 latency / decoded VRAM / RP-PCA-Tight switch + offline per-class build benchmark."""
+    d = h.read_json("efficiency/systems_benchmark_t4.json")
+    t12 = d["table12_latency_vram"]
+    ob = d["offline_build"]
+
+    lat_rows, lat_body = [], []
+    for key, label in SYS_T4_ORDER:
+        m = t12[key]
+        rec = {
+            "method": label.replace(" ★", ""),
+            "file_kib": m["kib"],
+            "decoded_bank_vram_kib": m["decoded_bank_vram_kib"],
+            "switch_p50_ms": m["switch"]["median_ms"],
+            "switch_p95_ms": m["switch"]["p95_ms"],
+            "backbone_p50_ms": m["backbone"]["median_ms"],
+            "scoring_p50_ms": m["scoring"]["median_ms"],
+            "total_p50_ms": m["total"]["median_ms"],
+            "peak_gpu_mib": m["peak_gpu_mib"],
+        }
+        lat_rows.append(rec)
+        lat_body.append([
+            label, f"{rec['file_kib']:,.1f}", f"{rec['decoded_bank_vram_kib']:,.1f}",
+            h.r2(rec["switch_p50_ms"]), h.r2(rec["backbone_p50_ms"]), h.r2(rec["scoring_p50_ms"]),
+            h.r2(rec["total_p50_ms"]), h.r2(rec["peak_gpu_mib"], 1),
+        ])
+
+    build_rows, sta_body, stb_body = [], [], []
+    for n_key, scale_lbl in (("N_200", "N = 200 images (MVTec-scale)"),
+                             ("N_600", "N = 600 images (VisA-scale)"),
+                             ("N_1200", "N = 1,200 images (Real-IAD-scale)")):
+        m = ob["stage_a_streaming_extraction"][n_key]
+        build_rows.append({
+            "stage": "Stage A (streaming extraction)", "name": scale_lbl,
+            "wall_time_ms": m["elapsed_s"] * 1000.0, "ms_per_image": m["ms_per_image"],
+            "iqr_ms": math.nan, "py_peak_mib": m["py_peak_mib"],
+            "host_rss_mib": m["rss_after_mib"], "peak_gpu_mib": m["peak_gpu_mib"],
+        })
+        sta_body.append([
+            scale_lbl, f"{m['elapsed_s']:.2f} s ({m['ms_per_image']:.2f} ms/img)",
+            h.r2(m["py_peak_mib"]), f"{m['rss_after_mib']:,.1f}", h.r2(m["peak_gpu_mib"], 1),
+        ])
+    for key, label in BUILD_STAGE_B_ORDER:
+        m = ob["stage_b_codec_encoding"][key]
+        build_rows.append({
+            "stage": "Stage B (pure codec encoding)", "name": label.replace(" ★", ""),
+            "wall_time_ms": m["median_ms"], "ms_per_image": math.nan,
+            "iqr_ms": m["iqr_ms"], "py_peak_mib": m["py_peak_mib"],
+            "host_rss_mib": math.nan, "peak_gpu_mib": m["peak_gpu_mib"],
+        })
+        stb_body.append([
+            label, f"{m['median_ms']:,.2f} ms", h.r2(m["iqr_ms"]),
+            h.r2(m["py_peak_mib"]), h.r2(m["peak_gpu_mib"], 1),
+        ])
+
+    intro = [
+        f"Controlled single-device Tesla T4 systems benchmark (PyTorch {d['env']['torch']}, Python {d['env']['python']}, "
+        "DINOv2-B/14 at 392+784 px, synthetic class calibrated to Dev-27 median spectra) profiling (1) unified "
+        "inference, class-switch latency, and decoded GPU bank memory across all five DINOv2-B codecs—including "
+        "QR on/off and `RP-PCA-Tight-FP16`—and (2) offline per-class build time and memory.",
+        "Source: `data/efficiency/systems_benchmark_t4.json`; runner: `experiments/benchmark_systems_t4.py`. "
+        "Earlier cross-backbone T4 timings (DINOv2-S and DINOv2-G) remain in [latency_vram_same_gpu.md](latency_vram_same_gpu.md).",
+    ]
+    sections = [
+        ("1. Unified Tesla T4 inference, class switch, and decoded bank VRAM (batch = 1, 60 timed iters, 25 cold reloads)",
+         ["Method", "File (KiB)", "Decoded VRAM (KiB)", "Switch p50 (ms)", "Backbone p50 (ms)",
+          "Scoring p50 (ms)", "Total p50 (ms)", "Peak GPU (MiB)"],
+         lat_body,
+         ["Load-time QR adds only 0.96 ms per class switch (2.76 vs. 1.80 ms) at zero extra bytes.",
+          "RP-PCA-Tight-FP16 omits its ~968 KiB projection matrix from the serialized file and regenerates it via "
+          "seeded float64 QR at load time, making class switching 20x slower (55.25 vs. 2.76 ms) and decoded GPU "
+          "bank memory 3.8x larger (1,842.2 vs. 486.0 KiB) than Comp-LDCT-GPTQ4 ★."]),
+        ("2. Offline per-class build cost — Stage A: streaming DINOv2-B extraction + online covariance (batch = 8)",
+         ["Class size", "Wall time", "Py heap peak (MiB)", "Host RSS (MiB)", "Peak GPU (MiB)"],
+         sta_body,
+         ["Host RSS remains flat at ~1.87 GiB (1,870.3 MiB) from N = 200 to N = 1,200 images thanks to single-pass "
+          "online covariance accumulation (`experiments/streaming_pca.py`)."]),
+        ("3. Offline per-class build cost — Stage B: pure codec encoding (2 scales, D = 768, median over 10 runs)",
+         ["Stage / Codec", "Median time", "IQR (ms)", "Py heap peak (MiB)", "Peak GPU (MiB)"],
+         stb_body,
+         ["Full Comp-LDCT-GPTQ4 ★ encoding (eigendecomp + DCT + GPTQ4) takes 870.98 ms (< 6% of N = 200 build time "
+          "and < 0.9% of N = 1,200 build time), 2.5x faster than RP-PCA-Tight-FP16 (2,154.18 ms)."]),
+    ]
+    w.md_sections("systems_benchmark_t4", "Unified Tesla T4 latency, decoded VRAM, and offline build cost (DINOv2-B/14)", intro, sections)
+    lcols = ["method", "file_kib", "decoded_bank_vram_kib", "switch_p50_ms", "switch_p95_ms",
+             "backbone_p50_ms", "scoring_p50_ms", "total_p50_ms", "peak_gpu_mib"]
+    w.csv("tables", "systems_benchmark_t4", h.fmt_rows(lat_rows, lcols, 3), lcols)
+    bcols = ["stage", "name", "wall_time_ms", "ms_per_image", "iqr_ms", "py_peak_mib", "host_rss_mib", "peak_gpu_mib"]
+    w.csv("tables", "offline_build_t4", h.fmt_rows(build_rows, bcols, 3), bcols)
+    return {
+        "lasq_switch": t12["lasq_64k_qr"]["switch"]["median_ms"],
+        "lasq_noqr_switch": t12["lasq_64k_no_qr"]["switch"]["median_ms"],
+        "rppca_switch": t12["rp_pca_tight_64k"]["switch"]["median_ms"],
+        "lasq_encode_ms": ob["stage_b_codec_encoding"]["full_codec_lasq_gptq4_64k"]["median_ms"],
+    }
+
+
+# ============================================================================ Tier 5 follow-up ablations & CPU systems
+
+T5_OPT_SECTIONS = [
+    ("group_a_strong_rtn", [
+        ("b4_gptq_64k", "Comp-LDCT-GPTQ4 ★ (64 KiB, 4-bit)"),
+        ("b4_rtn_peak_64k", "Comp-LDCT-RTN4 peak (64 KiB, 4-bit)"),
+        ("b4_rtn_mseclip_64k", "Comp-LDCT-Clip4 56-grid MSE-clip (64 KiB, 4-bit)"),
+        ("b4_rtn_group64_64k", "Comp-LDCT-RTN4 group-64 scales (64 KiB, 4-bit)"),
+        ("b4_gptq_16k", "Comp-LDCT-GPTQ4 ★ (16 KiB, 4-bit)"),
+        ("b4_rtn_peak_16k", "Comp-LDCT-RTN4 peak (16 KiB, 4-bit)"),
+        ("b4_rtn_mseclip_16k", "Comp-LDCT-Clip4 56-grid MSE-clip (16 KiB, 4-bit)"),
+        ("b4_rtn_diaghclip_16k", "Comp-LDCT-Clip4 diag(H)-weighted clip (16 KiB, 4-bit)"),
+        ("b4_rtn_asym_16k", "Comp-LDCT-RTN4 asymmetric min-max (16 KiB, 4-bit)"),
+        ("b4_rtn_group64_16k", "Comp-LDCT-RTN4 group-64 scales (16 KiB, 4-bit)"),
+        ("b3_gptq_64k", "Comp-LDCT-GPTQ3 (64 KiB, 3-bit)"),
+        ("b3_rtn_peak_64k", "Comp-LDCT-RTN3 peak (64 KiB, 3-bit)"),
+        ("b3_rtn_mseclip_64k", "Comp-LDCT-RTN3 56-grid MSE-clip (64 KiB, 3-bit)"),
+        ("b3_rtn_diaghclip_64k", "Comp-LDCT-RTN3 diag(H)-weighted clip (64 KiB, 3-bit)"),
+        ("b3_rtn_asym_64k", "Comp-LDCT-RTN3 asymmetric min-max (64 KiB, 3-bit)"),
+        ("b3_rtn_group64_64k", "Comp-LDCT-RTN3 group-64 scales (64 KiB, 3-bit)"),
+    ]),
+    ("group_b_cd10", [
+        ("b4_gptq_16k", "Comp-LDCT-GPTQ4 ★ 1-pass (16 KiB, 4-bit)"),
+        ("b4_gptq_cd10_16k", "Comp-LDCT-CD4 GPTQ init + 10 sweeps (16 KiB, 4-bit)"),
+        ("b4_rtn_cd10_16k", "Comp-LDCT-CD4 RTN init + 10 sweeps (16 KiB, 4-bit)"),
+        ("b4_rtn_peak_16k", "Comp-LDCT-RTN4 peak (16 KiB, 4-bit)"),
+        ("b3_gptq_64k", "Comp-LDCT-GPTQ3 1-pass (64 KiB, 3-bit)"),
+        ("b3_gptq_cd10_64k", "Comp-LDCT-GPTQ3 + 10-pass CD (64 KiB, 3-bit)"),
+        ("b3_rtn_cd10_64k", "Comp-LDCT-RTN3 + 10-pass CD (64 KiB, 3-bit)"),
+        ("b3_rtn_peak_64k", "Comp-LDCT-RTN3 peak (64 KiB, 3-bit)"),
+        ("b2_gptq_64k", "Comp-LDCT-GPTQ2 1-pass (64 KiB, 2-bit)"),
+        ("b2_gptq_cd10_64k", "Comp-LDCT-GPTQ2 + 10-pass CD (64 KiB, 2-bit)"),
+        ("b2_rtn_cd10_64k", "Comp-LDCT-RTN2 + 10-pass CD (64 KiB, 2-bit)"),
+        ("b2_rtn_peak_64k", "Comp-LDCT-RTN2 peak (64 KiB, 2-bit)"),
+    ]),
+    ("group_cd_hess_sens_bits16", [
+        ("b4_gptq_64k", "Comp-LDCT-GPTQ4 ★ full damped C_s (64 KiB)"),
+        ("b4_gptq_projh_64k", "Comp-LDCT-ProjGPTQ4 projected Hessian (64 KiB)"),
+        ("b4_gptq_16k", "Comp-LDCT-GPTQ4 ★ full damped C_s (16 KiB)"),
+        ("b4_gptq_projh_16k", "Comp-LDCT-ProjGPTQ4 projected Hessian (16 KiB)"),
+        ("b4_gptq_16k_g0", "Comp-LDCT-GPTQ4 gamma=0 (16 KiB)"),
+        ("b4_gptq_16k_g1e4", "Comp-LDCT-GPTQ4 gamma=1e-4 (16 KiB)"),
+        ("b4_gptq_16k_g1e3", "Comp-LDCT-GPTQ4 gamma=1e-3 (16 KiB)"),
+        ("b4_gptq_16k_g1e1", "Comp-LDCT-GPTQ4 gamma=0.1 (16 KiB)"),
+        ("b4_gptq_16k_g1", "Comp-LDCT-GPTQ4 gamma=1.0 (16 KiB)"),
+        ("b4_gptq_16k_off025", "Comp-LDCT-GPTQ4 off-diag x0.25 (16 KiB)"),
+        ("b4_gptq_16k_off050", "Comp-LDCT-GPTQ4 off-diag x0.50 (16 KiB)"),
+        ("b4_gptq_16k_off075", "Comp-LDCT-GPTQ4 off-diag x0.75 (16 KiB)"),
+        ("b3_gptq_16k", "Comp-LDCT-GPTQ3 (16 KiB, 3-bit)"),
+        ("b3_rtn_peak_16k", "Comp-LDCT-RTN3 peak (16 KiB, 3-bit)"),
+        ("b2_gptq_16k", "Comp-LDCT-GPTQ2 (16 KiB, 2-bit)"),
+        ("b2_rtn_peak_16k", "Comp-LDCT-RTN2 peak (16 KiB, 2-bit)"),
+    ]),
+]
+
+T5_ORACLE_ORDER = [
+    ("oracle_fp32_contig_16k", "Comp-FP32 contiguous oracle (16 cols/scale)"),
+    ("oracle_fp32_strided_16k", "Comp-FP32 strided oracle (16 cols/scale)"),
+    ("b4_gptq_16k", "Comp-LDCT-GPTQ4 ★ (16 KiB)"),
+    ("b4_gptq_cd10_16k", "Comp-LDCT-CD4 GPTQ+CD10 (16 KiB)"),
+    ("b4_rtn_peak_16k", "Comp-LDCT-RTN4 peak (16 KiB)"),
+    ("oracle_fp32_contig_64k", "Comp-FP32 contiguous oracle (80 cols/scale)"),
+    ("b4_gptq_64k", "Comp-LDCT-GPTQ4 ★ (64 KiB)"),
+    ("b4_rtn_peak_64k", "Comp-LDCT-RTN4 peak (64 KiB)"),
+]
+
+T5_LOWN_VARIANTS = [
+    ("oracle_64k", "Comp-FP32 oracle (64 KiB cols)"),
+    ("gptq_64k", "Comp-LDCT-GPTQ4 ★ (64 KiB)"),
+    ("rtn_64k", "Comp-LDCT-RTN4 (64 KiB)"),
+    ("gptq_16k", "Comp-LDCT-GPTQ4 ★ (16 KiB)"),
+    ("rtn_16k", "Comp-LDCT-RTN4 (16 KiB)"),
+]
+
+T5_PAIRED_FAMILIES = [
+    ("paired_strong_rtn_16k4", "16 KiB 4-bit: GPTQ vs. stronger byte-matched RTN baselines"),
+    ("paired_strong_rtn_64k3", "64 KiB 3-bit: GPTQ vs. stronger byte-matched RTN baselines"),
+    ("paired_cd_optimality", "1-pass GPTQ vs. 10-pass exact coordinate descent"),
+    ("paired_projh_and_oracle", "Projected Hessian vs. full C_s and 16 KiB oracle mechanism"),
+]
+
+
+def gptq_optimality_dev27(w, h) -> dict:
+    """Dev-27 100%-train GPTQ optimality, stronger RTN, projected Hessian, 16 KiB oracle mechanism & low-N stability."""
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    raw = h.read_csv("benchmark_100pct/gptq_optimality_dev27_per_class.csv")
+    meta = h.read_json("benchmark_100pct/gptq_optimality_dev27_summary.json")
+    assert len(raw) == 27 * 86, len(raw)
+
+    by_arm: dict[str, list[dict]] = defaultdict(list)
+    for r in raw:
+        by_arm[r["arm"]].append(r)
+
+    main_arms = sorted(a for a in by_arm if not a.startswith("lown_"))
+    assert len(main_arms) == 41, len(main_arms)
+
+    agg: dict[str, dict] = {}
+    csv_rows = []
+    for arm in main_arms:
+        rs = by_arm[arm]
+        assert len(rs) == 27, (arm, len(rs))
+        p = h.parse_legacy(arm)
+        mv = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "mvtec_ad")
+        vi = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "visa")
+        au5 = 0.5 * (mv + vi)
+        assert abs(au5 - meta["means"][arm]["aupro_05_pct"]["dev27_macro"]) < 1e-2, arm
+        rec = {
+            "group": rs[0]["group"], "arm_id": arm, "method": p.label, "budget": p.budget, "variant": p.variant,
+            "bits": int(rs[0]["bits"]), "kib": h.eq_macro(rs, "kib"),
+            "cols_392": h.mean(h.fnum(x["cols_392"]) for x in rs),
+            "cols_784": h.mean(h.fnum(x["cols_784"]) for x in rs),
+            "mvtec_aupro5": mv, "visa_aupro5": vi, "aupro5": au5,
+            "aupro30": h.eq_macro(rs, "aupro_30_pct"),
+            "pixel_ap": h.eq_macro(rs, "pixel_ap_pct"),
+            "image_auroc": h.eq_macro(rs, "image_auroc_pct"),
+            "obj_h_gamma": h.eq_macro(rs, "obj_h_gamma"),
+            "energy_ratio": h.eq_macro(rs, "build_energy_ratio"),
+            "sigma_min_uhat": h.eq_macro(rs, "sigma_min_uhat"),
+            "encode_ms": h.eq_macro(rs, "encode_ms"),
+            "mass_kept_pct": 100.0 * h.eq_macro(rs, "mass_kept_frac"),
+            "mass_dropped_comp_pct": 100.0 * h.eq_macro(rs, "mass_dropped_comp_frac"),
+            "mass_principal_pct": 100.0 * h.eq_macro(rs, "mass_principal_frac"),
+            "energy_kept_pct": 100.0 * h.eq_macro(rs, "energy_kept_frac"),
+            "energy_dropped_comp_pct": 100.0 * h.eq_macro(rs, "energy_dropped_comp_frac"),
+            "energy_principal_pct": 100.0 * h.eq_macro(rs, "energy_principal_frac"),
+            "pixel_snr": h.eq_macro(rs, "pixel_snr"),
+        }
+        agg[arm] = rec
+        csv_rows.append(rec)
+
+    def _main_row(arm: str, label: str) -> list[str]:
+        m = agg[arm]
+        return [
+            label, h.r2(m["kib"], 1), f"{m['cols_392']:.0f}/{m['cols_784']:.0f}",
+            h.r2(m["aupro5"]), h.r2(m["pixel_ap"]), h.r2(m["image_auroc"]),
+            h.r2(m["obj_h_gamma"], 3), f"{m['energy_ratio']:.2f}x", h.r2(m["sigma_min_uhat"], 3),
+            h.r2(m["encode_ms"], 1),
+        ]
+
+    sec_bodies = {k: [_main_row(a, lbl) for a, lbl in items] for k, items in T5_OPT_SECTIONS}
+
+    oracle_body = []
+    for arm, label in T5_ORACLE_ORDER:
+        m = agg[arm]
+        oracle_body.append([
+            label, h.r2(m["kib"], 1), f"{m['cols_392']:.0f}/{m['cols_784']:.0f}",
+            h.r2(m["aupro5"]), h.r2(m["pixel_ap"]), f"{m['energy_ratio']:.2f}x",
+            f"{m['mass_kept_pct']:.1f}% / {m['mass_dropped_comp_pct']:.1f}% / {m['mass_principal_pct']:.2f}%",
+            f"{m['energy_kept_pct']:.1f}% / {m['energy_dropped_comp_pct']:.1f}% / {m['energy_principal_pct']:.1f}%",
+            h.r2(m["pixel_snr"]),
+        ])
+
+    lown_rows, lown_body = [], []
+    for n_key in ("N10", "N20", "N50"):
+        n_num = int(n_key[1:])
+        for v_key, v_lbl in T5_LOWN_VARIANTS:
+            sm = meta["lown_3seed_summary"][n_key][v_key]
+            # Cross-check against per_class.csv across seeds 0, 1, 2
+            seed_vals = []
+            for sd in (0, 1, 2):
+                rs = by_arm[f"lown_{n_key}_s{sd}_{v_key}"]
+                mv = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "mvtec_ad")
+                vi = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "visa")
+                seed_vals.append(0.5 * (mv + vi))
+            assert abs(h.mean(seed_vals) - sm["aupro5_mean"]) < 1e-2, (n_key, v_key)
+            lown_rows.append({
+                "train_n": n_num, "variant": v_lbl.replace(" ★", ""),
+                "aupro5_mean": sm["aupro5_mean"], "aupro5_sd": sm["aupro5_sd"],
+                "pixel_ap_mean": sm["pixel_ap_mean"], "pixel_ap_sd": sm["pixel_ap_sd"],
+                "energy_ratio_mean": sm["ratio_mean"],
+            })
+            lown_body.append([
+                f"N = {n_num}", v_lbl, f"{sm['aupro5_mean']:.2f} +/- {sm['aupro5_sd']:.2f}",
+                f"{sm['pixel_ap_mean']:.2f} +/- {sm['pixel_ap_sd']:.2f}", f"{sm['ratio_mean']:.2f}x",
+            ])
+
+    con_rows, con_body = [], []
+    for fam_key, fam_lbl in T5_PAIRED_FAMILIES:
+        for cid, m in meta[fam_key].items():
+            ver = m["verdict"].upper()
+            if ver == "EQUIVALENT":
+                ver = "EQUIV"
+            elif ver == "INCONCLUSIVE":
+                ver = "INCONC"
+            con_rows.append({
+                "family": fam_key, "contrast": cid, "n_classes": m["total"],
+                "diff_pp": m["delta_pp"], "ci95_lo": m["ci95"][0], "ci95_hi": m["ci95"][1],
+                "classes_won": m["won"], "p_holm": m["p_holm"], "verdict": ver,
+            })
+            con_body.append([
+                fam_lbl, cid, h.signed(m["delta_pp"]),
+                f"[{h.signed(m['ci95'][0])}, {h.signed(m['ci95'][1])}]",
+                f"{m['won']}/{m['total']}", pv(m["p_holm"]), ver,
+            ])
+
+    hdr = ["Method", "KiB", "Cols (392/784)", "AUPRO@5", "Pixel AP", "I-AUROC",
+           "Obj(H_gamma)", "Ratio", "sigma_min", "Enc (ms)"]
+    intro = [
+        f"Post-hoc Dev-27 100%-train full-frame (256x256, Tesla T4x2, PyTorch {meta['env']['torch']}, "
+        f"{meta['elapsed_min']:.1f} min) reviewer-hardening study covering: (A) stronger byte-matched RTN baselines "
+        "(56-grid MSE-clip, diag(H_gamma)-weighted clip, asymmetric min-max, and group-64 scales), (B) 1-pass GPTQ "
+        "vs. 10-pass exact coordinate descent, (C) exact projected Hessian (I-P_m)C_s(I-P_m) vs. full damped C_s, "
+        "(D) 16 KiB damping/off-diagonal sensitivity and 3-bit/2-bit RTN controls, (E) spectral decomposition of the "
+        "16 KiB oracle-surpass effect, and (F) low-sample (N = 10, 20, 50 x 3 seeds) covariance stability.",
+        "Source: `data/benchmark_100pct/gptq_optimality_dev27_per_class.csv` (86 arms x 27 classes = 2,322 rows); "
+        "runner: `experiments/run_gptq_optimality_dev27.py`.",
+    ]
+    sections = [
+        ("1. Group A: Stronger byte-matched RTN baselines vs. GPTQ", hdr, sec_bodies["group_a_strong_rtn"],
+         ["Parity vs. `benchmark_100pct_results.md`: Comp-LDCT-GPTQ4 @ 64 KiB = 84.39 (+0.001 pp), Comp-LDCT-RTN4 @ 64 KiB = 83.72 (0.000 pp), Comp-LDCT-GPTQ4 @ 16 KiB = 78.28 (-0.001 pp).",
+          "At 16 KiB (4-bit), GPTQ (78.28%) WINs against every stronger RTN baseline by +4.85 to +8.05 pp (24-26/27 classes, Holm p < 0.0001). "
+          "At 64 KiB (3-bit), GPTQ (84.38%) WINs against all five RTN variants by +1.85 to +5.15 pp (21-23/27 classes, Holm p <= 0.0004)."]),
+        ("2. Group B: 1-pass GPTQ vs. 10-pass exact coordinate descent", hdr, sec_bodies["group_b_cd10"],
+         ["1-pass GPTQ is EQUIV to GPTQ + 10-pass CD at 16 KiB 4-bit (+0.08 pp), 64 KiB 3-bit (-0.02 pp), and 64 KiB 2-bit (+0.06 pp) while encoding 3-4x faster.",
+          "At 64 KiB 2-bit, 1-pass GPTQ beats RTN + 10-pass CD by +0.57 pp (WIN, 19/27 classes, Holm p = 0.0277)."]),
+        ("3. Groups C & D: Projected Hessian, 16 KiB damping / off-diagonal sweep, and 16 KiB 3-bit / 2-bit RTN",
+         hdr, sec_bodies["group_cd_hess_sens_bits16"],
+         ["Full damped C_s is EQUIV to exact projected Hessian at 64 KiB (84.39 vs. 84.41, -0.02 pp) and keeps stronger conditioning (sigma_min = 0.884 vs. 0.830).",
+          "At 16 KiB, off-diagonal scaling yields a monotonic progression from 69.93% (lambda=0) -> 76.86% (0.25) -> 77.51% (0.50) -> 78.08% (0.75) -> 78.28% (1.0).",
+          "Completing 16 KiB bit-width controls: 3-bit RTN collapses to 56.94% (9.14x ratio; GPTQ +22.86 pp) and 2-bit RTN collapses to 46.44% (20.21x ratio; GPTQ +34.36 pp)."]),
+        ("4. Group E: 16 KiB oracle-surpass spectral decomposition",
+         ["Method", "KiB", "Cols", "AUPRO@5", "Pixel AP", "Ratio",
+          "Mass (Keep / DropC / Princ)", "Energy (Keep / DropC / Princ)", "Pixel SNR"],
+         oracle_body,
+         ["At 16 cols/scale, strided sampling across the full complement beats contiguous lowest-variance columns by +3.77 pp AUPRO@5 (81.43 vs. 77.51, WIN, 23/27 classes, Holm p < 0.0001).",
+          "GPTQ4 at 16 KiB (78.28, +0.71 pp paired WIN vs. contiguous oracle) steers quantization residuals away from the principal subspace U_k (21.8% energy vs. 65.9% for RTN) "
+          "and puts ~3x more mass (1.1% vs. 0.4%) into the dropped mid-variance complement U_{perp \\ m}, partially mimicking strided coverage while Pixel AP (49.50 vs. 49.91) and Pixel SNR (5.50 vs. 6.06) decrease slightly as theory predicts."]),
+        ("5. Group F: Low-sample covariance stability (mean +/- SD over 3 random subsets)",
+         ["Train N", "Method", "AUPRO@5 (Mean +/- SD)", "Pixel AP (Mean +/- SD)", "Ratio"],
+         lown_body,
+         ["Even with N = 10 normal build images per class, Comp-LDCT-GPTQ4 at 64 KiB matches the FP32 oracle (83.13 vs. 83.12, ratio 1.13x) and beats RTN by +5.59 pp at 16 KiB (76.85 vs. 71.26)."]),
+        ("6. Paired class-level Wilcoxon + Holm contrasts (27 classes, +/-0.50 pp margin)",
+         ["Family", "Contrast", "Delta (pp)", "95% bootstrap CI", "classes won", "p (Wilcoxon, Holm)", "verdict"],
+         con_body,
+         ["Class-level paired bootstrap (10,000 resamples) + two-sided Wilcoxon signed-rank test with Holm correction within each contrast family."]),
+    ]
+    w.md_sections(
+        "gptq_optimality_dev27",
+        "Dev-27 GPTQ optimality, stronger RTN baselines, 16 KiB oracle mechanism, and low-sample stability (100% train)",
+        intro, sections,
+    )
+    cols = ["group", "arm_id", "method", "budget", "variant", "bits", "kib", "cols_392", "cols_784",
+            "mvtec_aupro5", "visa_aupro5", "aupro5", "aupro30", "pixel_ap", "image_auroc",
+            "obj_h_gamma", "energy_ratio", "sigma_min_uhat", "encode_ms",
+            "mass_kept_pct", "mass_dropped_comp_pct", "mass_principal_pct",
+            "energy_kept_pct", "energy_dropped_comp_pct", "energy_principal_pct", "pixel_snr"]
+    w.csv("tables", "gptq_optimality_dev27", h.fmt_rows(csv_rows, cols, 3), cols)
+    lcols = ["train_n", "variant", "aupro5_mean", "aupro5_sd", "pixel_ap_mean", "pixel_ap_sd", "energy_ratio_mean"]
+    w.csv("tables", "gptq_optimality_dev27_lown", h.fmt_rows(lown_rows, lcols, 4), lcols)
+    ccols = ["family", "contrast", "n_classes", "diff_pp", "ci95_lo", "ci95_hi", "classes_won", "p_holm", "verdict"]
+    w.csv("tables", "gptq_optimality_dev27_contrasts", h.fmt_rows(con_rows, ccols, 4), ccols)
+    return {
+        "gptq_16k": agg["b4_gptq_16k"]["aupro5"],
+        "cd10_16k": agg["b4_gptq_cd10_16k"]["aupro5"],
+        "projh_64k": agg["b4_gptq_projh_64k"]["aupro5"],
+        "strided_16k": agg["oracle_fp32_strided_16k"]["aupro5"],
+        "lown_n10_gptq64": meta["lown_3seed_summary"]["N10"]["gptq_64k"]["aupro5_mean"],
+        "lown_n10_oracle64": meta["lown_3seed_summary"]["N10"]["oracle_64k"]["aupro5_mean"],
+    }
+
+
+CPU_CODEC_ORDER = [
+    ("lasq_64k_qr", "Comp-LDCT-GPTQ4 ★, 64 KiB (with QR)"),
+    ("lasq_64k_no_qr", "Comp-LDCT-GPTQ4-noQR, 64 KiB (no QR)"),
+    ("comp_int8_256k", "Comp-INT8, 256 KiB"),
+    ("pca_fp16", "PCA-FP16 (uncompressed)"),
+    ("rp_pca_tight_64k", "RP-PCA-Tight-FP16, 64 KiB"),
+]
+MULTISKU_ORDER = [
+    ("lasq_64k_qr", "Comp-LDCT-GPTQ4 ★, 64 KiB (with QR)"),
+    ("comp_int8_256k", "Comp-INT8, 256 KiB"),
+    ("rp_pca_tight_64k", "RP-PCA-Tight-FP16, 64 KiB"),
+    ("pca_fp16", "PCA-FP16 (uncompressed)"),
+]
+ENCODE_CPU_ORDER = [
+    ("rtn4_peak", "Comp-LDCT-RTN4 peak"),
+    ("rtn4_mse_clip", "Comp-LDCT-Clip4 MSE-clip"),
+    ("rtn4_group64", "Comp-LDCT-RTN4 group-64 (+22 B/col)"),
+    ("gptq4_1pass", "Comp-LDCT-GPTQ4 ★ (1-pass)"),
+    ("gptq4_cd10", "Comp-LDCT-CD4 (GPTQ + 10-pass CD)"),
+    ("rtn4_cd10", "Comp-LDCT-CD4 (RTN + 10-pass CD)"),
+]
+
+
+def systems_cpu_multisku(w, h) -> dict:
+    """CPU 1T/4T latency, 1,000-SKU catalog memory & rapid switching, and CPU offline encode cost."""
+    d = h.read_json("efficiency/systems_cpu_multisku.json")
+    pa = d["part_a_cpu"]
+    pb = d["part_b_multisku"]
+    pc = d["part_c_encode_cost"]
+
+    cpu_rows, a1_body, a2_body = [], [], []
+    for n_th in (1, 4):
+        tk = f"threads_{n_th}"
+        for key, label in CPU_CODEC_ORDER:
+            m = pa["codecs"][tk][key]
+            cpu_rows.append({
+                "component": "codec", "threads": n_th, "method": label.replace(" ★", ""),
+                "file_kib": m["file_kib"], "decoded_ram_kib": m["decoded_bank_ram_kib"],
+                "switch_p50_ms": m["switch"]["median_ms"], "switch_p95_ms": m["switch"]["p95_ms"],
+                "scoring_or_fwd_p50_ms": m["scoring"]["median_ms"], "scoring_or_fwd_p95_ms": m["scoring"]["p95_ms"],
+            })
+            a1_body.append([
+                str(n_th), label, f"{m['file_kib']:,.1f}", f"{m['decoded_bank_ram_kib']:,.1f}",
+                f"{m['switch']['median_ms']:.2f} / {m['switch']['p95_ms']:.2f}",
+                f"{m['scoring']['median_ms']:.2f} / {m['scoring']['p95_ms']:.2f}",
+            ])
+    for bb_key, bb_lbl in (("dinov2_b14", "DINOv2-B/14 (FP32, 392+784 px)"),
+                           ("dinov2_s14", "DINOv2-S/14 (FP32, 392+784 px)")):
+        for n_th in (1, 4):
+            m = pa["backbones"][bb_key][f"threads_{n_th}"]
+            cpu_rows.append({
+                "component": "backbone", "threads": n_th, "method": bb_lbl,
+                "file_kib": math.nan, "decoded_ram_kib": math.nan,
+                "switch_p50_ms": math.nan, "switch_p95_ms": math.nan,
+                "scoring_or_fwd_p50_ms": m["median_ms"], "scoring_or_fwd_p95_ms": m["p95_ms"],
+            })
+            a2_body.append([bb_lbl, str(n_th), f"{m['median_ms']:,.1f}", f"{m['p95_ms']:,.1f}", f"{m['iqr_ms']:.1f}"])
+
+    msku_rows, pb_body = [], []
+    for key, label in MULTISKU_ORDER:
+        m = pb["catalogs"][key]
+        msku_rows.append({
+            "method": label.replace(" ★", ""), "n_skus": pb["n_skus"], "n_switches": pb["n_switches"],
+            "single_kib": m["single_kib"], "total_serialized_mib": m["total_serialized_mib"],
+            "rss_delta_mib": m["rss_delta_mib"],
+            "cpu_4t_wall_s": m["cpu_switch"]["wall_s"], "cpu_4t_switches_per_s": m["cpu_switch"]["switches_per_sec"],
+            "gpu_wall_s": m["gpu_switch"]["wall_s"], "gpu_switches_per_s": m["gpu_switch"]["switches_per_sec"],
+        })
+        pb_body.append([
+            label, f"{m['single_kib']:,.1f}", f"{m['total_serialized_mib']:,.2f}",
+            f"{m['rss_delta_mib']:,.2f}",
+            f"{m['cpu_switch']['wall_s']:.3f} ({m['cpu_switch']['switches_per_sec']:.1f} sw/s)",
+            f"{m['gpu_switch']['wall_s']:.3f} ({m['gpu_switch']['switches_per_sec']:.1f} sw/s)",
+        ])
+
+    enc_rows, pc_body = [], []
+    for bkey, blbl, rp_key in (("64kib", "64 KiB (80/80 cols)", "rp_pca_tight_64k"),
+                               ("16kib", "16 KiB (16/16 cols)", "rp_pca_tight_16k")):
+        bm = pc["budgets"][bkey]["methods"]
+        for key, label in [*ENCODE_CPU_ORDER, (rp_key, "RP-PCA-Tight-FP16")]:
+            m = bm[key]
+            obj = m.get("obj_tr_dHd_sum", math.nan)
+            ratio = m.get("energy_ratio_mean", math.nan)
+            smax = m.get("sin_theta_max", math.nan)
+            enc_rows.append({
+                "budget": bkey, "method": label.replace(" ★", ""),
+                "encode_p50_ms": m["encode"]["median_ms"], "encode_iqr_ms": m["encode"]["iqr_ms"],
+                "obj_tr_dHd": obj, "energy_ratio": ratio, "sin_theta_max": smax,
+                "cd_reduction_pct": m.get("cd_reduction_pct", math.nan),
+            })
+            pc_body.append([
+                blbl, label, f"{m['encode']['median_ms']:,.2f}", f"{m['encode']['iqr_ms']:.2f}",
+                "—" if math.isnan(obj) else f"{obj:.4f}",
+                "—" if math.isnan(ratio) else f"{ratio:.4f}x",
+                "—" if math.isnan(smax) else f"{smax:.4f}",
+            ])
+
+    intro = [
+        f"CPU (x86_64, 1-thread and 4-thread) and 1,000-SKU catalog systems benchmark (PyTorch {d['env']['torch']}, "
+        f"Python {d['env']['python']}, Tesla T4 GPU for GPU switching comparison; {d['elapsed_min']:.2f} min total) "
+        "profiling: (A) CPU codec switch/scoring and DINOv2-B/S forward latency, (B) 1,000 distinct serialized "
+        "per-class payloads resident in host RAM and rapid 200-class switching on CPU-4T and GPU, and (C) pure "
+        "offline quantizer encoding cost on CPU-4T.",
+        "Source: `data/efficiency/systems_cpu_multisku.json`; runner: `experiments/benchmark_cpu_multisku_systems.py`.",
+    ]
+    sections = [
+        ("1. Part A1: CPU codec class-switch and scoring latency (D = 768, 2 scales, out = 256x256)",
+         ["Threads", "Method", "File (KiB)", "Decoded RAM (KiB)", "Switch p50 / p95 (ms)", "Scoring p50 / p95 (ms)"],
+         a1_body,
+         ["On 4 CPU threads, Comp-LDCT-GPTQ4 ★ switches in 9.59 ms (4.8x faster than PCA-FP16 at 46.18 ms and 5.1x "
+          "faster than RP-PCA-Tight-FP16 at 48.66 ms) and scores in 7.55 ms (4.9x faster than PCA-FP16 at 36.94 ms)."]),
+        ("2. Part A2: DINOv2 CPU forward latency (FP32, blocks 5-8 mean, 392+784 px)",
+         ["Backbone", "Threads", "p50 (ms)", "p95 (ms)", "IQR (ms)"], a2_body,
+         ["On unaccelerated x86_64 CPU (4 threads), DINOv2-B/14 takes 4,633.0 ms and DINOv2-S/14 takes 1,673.9 ms "
+          "(2.8x faster), confirming that the frozen backbone dominates CPU inference time."]),
+        ("3. Part B: 1,000-SKU resident catalog footprint & rapid 200-class switching",
+         ["Method", "Single (KiB)", "Total Serialized (MiB)", "Host RSS Delta (MiB)*",
+          "CPU-4T 200 switches", "GPU T4 200 switches"],
+         pb_body,
+         ["Total serialized storage across 1,000 distinct SKUs is 62.47 MiB for Comp-LDCT-GPTQ4 ★ vs. 1,526.89 MiB "
+          "for PCA-FP16 (24.4x smaller). Rapid switching reaches 54.1 sw/s on CPU-4T (3.6x RP-PCA-Tight-FP16, 4.6x "
+          "PCA-FP16) and 218.0 sw/s on Tesla T4 (11.9x RP-PCA-Tight-FP16, 2.3x PCA-FP16).",
+          "*Allocator caveat: because Part A2 loaded DINOv2 on CPU before Part B, the glibc/PyTorch heap already "
+          "retained freed arena pages above 62.5 MiB (rss_before = 1,470.65 MiB), so 1,000 64 KiB allocations reused "
+          "existing heap pages (0.00 MiB incremental OS RSS) whereas Comp-INT8 (+191.13 MiB) and PCA-FP16 (+1,279.41 MiB) "
+          "forced additional OS RSS growth. Use Total Serialized (MiB) as the true resident payload footprint."]),
+        ("4. Part C: Pure offline quantizer encode cost (CPU 4-thread, 2 scales, D = 768)",
+         ["Budget", "Method", "Encode p50 (ms)", "IQR (ms)", "Obj tr(d^T H_g d)", "Energy Ratio", "sin(theta_max)"],
+         pc_body,
+         ["At 64 KiB on CPU-4T, 1-pass GPTQ4 takes 366.46 ms (3.4x faster than GPTQ4 + 10-pass CD at 1,228.89 ms "
+          "and 5.6x faster than RP-PCA-Tight-FP16 at 2,070.86 ms) while staying within 2.37% of the 10-pass CD objective."]),
+    ]
+    w.md_sections(
+        "systems_cpu_multisku",
+        "CPU latency, 1,000-SKU catalog scaling, and offline CPU encode cost (DINOv2-B/14 & DINOv2-S/14)",
+        intro, sections,
+    )
+    ccols = ["component", "threads", "method", "file_kib", "decoded_ram_kib",
+             "switch_p50_ms", "switch_p95_ms", "scoring_or_fwd_p50_ms", "scoring_or_fwd_p95_ms"]
+    w.csv("tables", "systems_cpu_multisku", h.fmt_rows(cpu_rows, ccols, 3), ccols)
+    mcols = ["method", "n_skus", "n_switches", "single_kib", "total_serialized_mib", "rss_delta_mib",
+             "cpu_4t_wall_s", "cpu_4t_switches_per_s", "gpu_wall_s", "gpu_switches_per_s"]
+    w.csv("tables", "multisku_1000_scaling", h.fmt_rows(msku_rows, mcols, 3), mcols)
+    ecols = ["budget", "method", "encode_p50_ms", "encode_iqr_ms", "obj_tr_dHd",
+             "energy_ratio", "sin_theta_max", "cd_reduction_pct"]
+    w.csv("tables", "offline_encode_cpu", h.fmt_rows(enc_rows, ecols, 4), ecols)
+    return {
+        "cpu4_switch": pa["codecs"]["threads_4"]["lasq_64k_qr"]["switch"]["median_ms"],
+        "cpu4_score": pa["codecs"]["threads_4"]["lasq_64k_qr"]["scoring"]["median_ms"],
+        "cpu4_sw_s": pb["catalogs"]["lasq_64k_qr"]["cpu_switch"]["switches_per_sec"],
+        "gpu_sw_s": pb["catalogs"]["lasq_64k_qr"]["gpu_switch"]["switches_per_sec"],
+    }
