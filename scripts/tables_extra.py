@@ -812,6 +812,19 @@ def index(w, h, facts: dict) -> None:
          f"62.47 MiB vs 1,526.89 MiB and switches at {h.r2(facts['t5_cpu']['cpu4_sw_s'], 1)} sw/s on CPU and "
          f"{h.r2(facts['t5_cpu']['gpu_sw_s'], 1)} sw/s on T4 (11.9x faster than RP-PCA-Tight-FP16).",
          "systems_cpu_multisku.md"),
+        ("Real-IAD follow-up: DINOv2-S/14, DINOv2-B/14 & DINOv2-G/14 controls?",
+         f"On Real-IAD (30 classes), DINOv2-S/14 fits its full complement in 36.2 KiB "
+         f"({h.r2(facts['t5_ri']['s14_lasq_full'])}, EQUIV to PCA-FP16 {h.r2(facts['t5_ri']['s14_pca_fp16'])} "
+         f"at 443.4 KiB; break-even 34 classes vs. STFPM-MNV2, 158 vs. PatchCore-Lite, 615 vs. PaDiM-Lite), "
+         f"and beats RTN4 by +0.86 pp at 16 KiB (WIN, 23/30). On DINOv2-B/14 at 16 KiB (4-bit), "
+         f"GPTQ ({h.r2(facts['t5_ri']['b14_b4_gptq_16k'])}) WINs against peak, MSE-clip, diag(H)-clip, and "
+         f"group-64 RTN by +5.20 to +8.00 pp (29-30/30, Holm p < 0.0001), beats 3-bit and 2-bit peak "
+         f"RTN by +25.99 and +33.71 pp (30/30), and at 64 KiB 3-bit GPTQ ({h.r2(facts['t5_ri']['b14_b3_gptq_64k'])}) "
+         f"is EQUIV to 4-bit GPTQ ({h.r2(facts['t5_ri']['b14_b4_gptq_64k'])}). On DINOv2-G/14 at 64 KiB, "
+         f"GPTQ ({h.r2(facts['t5_ri']['vitg_b4_gptq_64k'])}) WINs vs. peak RTN4 "
+         f"({h.r2(facts['t5_ri']['vitg_b4_rtn_peak_64k'])}, +1.58 pp, 28/30, Holm p < 0.0001) and is "
+         f"EQUIV to its FP32 oracle ({h.r2(facts['t5_ri']['vitg_oracle_64k'])}, -0.08 pp).",
+         "realiad_followup.md"),
     ]
 
     w.md_sections(
@@ -1455,6 +1468,7 @@ def write_all(w, h, dev: list[dict]) -> dict:
     facts["sys_t4"] = systems_benchmark_t4(w, h)
     facts["t5_opt"] = gptq_optimality_dev27(w, h)
     facts["t5_cpu"] = systems_cpu_multisku(w, h)
+    facts["t5_ri"] = realiad_followup(w, h)
     index(w, h, facts)
     return facts
 
@@ -1662,7 +1676,8 @@ def subspacead_g_compression(w, h) -> dict:
         "Both Dev-27 (27/27) and Real-IAD (30/30) confirm that Comp-LDCT-GPTQ4 ★ transfers cleanly as a drop-in compressor to a "
         "stronger, higher-dimensional (D = 1,536) backbone without changing the codec recipe.",
         "Single-device Tesla T4 latency and peak VRAM for SubspaceAD-G (uncompressed vs 256 KiB / full-rank compressed) are in "
-        "[latency_vram_same_gpu.md](latency_vram_same_gpu.md).",
+        "[latency_vram_same_gpu.md](latency_vram_same_gpu.md); paired 64 KiB GPTQ4 vs. peak RTN4 vs. FP32 oracle control on Real-IAD "
+        "(90.17 vs 88.59 vs 90.25 AUPRO@5) is in [realiad_followup.md](realiad_followup.md).",
     ]
     w.md_sections("subspacead_g_compression", "Compressing SubspaceAD-G (DINOv2-G/14, 672 px) across Real-IAD, MVTec AD and VisA", intro, sections, notes)
     scols = ["benchmark", "arm", "n_classes", "raw_kib", "compression_vs_fp32", "m_cols", "mvtec_aupro5", "visa_aupro5",
@@ -2802,4 +2817,281 @@ def systems_cpu_multisku(w, h) -> dict:
         "cpu4_score": pa["codecs"]["threads_4"]["lasq_64k_qr"]["scoring"]["median_ms"],
         "cpu4_sw_s": pb["catalogs"]["lasq_64k_qr"]["cpu_switch"]["switches_per_sec"],
         "gpu_sw_s": pb["catalogs"]["lasq_64k_qr"]["gpu_switch"]["switches_per_sec"],
+    }
+
+
+T5_RI_S14_ORDER = [
+    ("s14_pca_fp16", "PCA-FP16 (uncompressed, D=384)"),
+    ("s14_lasq_full", "Comp-LDCT-GPTQ4 ★ (full comp., <=64 KiB)"),
+    ("s14_pca_gptq4_64k", "PCA-LDCT-GPTQ4 (64 KiB)"),
+    ("s14_lasq_16k", "Comp-LDCT-GPTQ4 ★ (16 KiB)"),
+    ("s14_rtn4_peak_16k", "Comp-LDCT-RTN4 peak (16 KiB)"),
+    ("s14_oracle_16k", "Comp-FP32 oracle (16 KiB cols)"),
+]
+
+T5_RI_B14_ORDER = [
+    ("b14_b4_gptq_16k", "Comp-LDCT-GPTQ4 ★ (16 KiB, 4-bit)"),
+    ("b14_b4_rtn_peak_16k", "Comp-LDCT-RTN4 peak (16 KiB, 4-bit)"),
+    ("b14_b4_rtn_mseclip_16k", "Comp-LDCT-Clip4 56-grid MSE-clip (16 KiB, 4-bit)"),
+    ("b14_b4_rtn_diagh_16k", "Comp-LDCT-Clip4 diag(H)-weighted clip (16 KiB, 4-bit)"),
+    ("b14_b4_rtn_group64_16k", "Comp-LDCT-RTN4 group-64 scales (16 KiB, 4-bit)"),
+    ("b14_b3_gptq_16k", "Comp-LDCT-GPTQ3 (16 KiB, 3-bit)"),
+    ("b14_b3_rtn_peak_16k", "Comp-LDCT-RTN3 peak (16 KiB, 3-bit)"),
+    ("b14_b2_gptq_16k", "Comp-LDCT-GPTQ2 (16 KiB, 2-bit)"),
+    ("b14_b2_rtn_peak_16k", "Comp-LDCT-RTN2 peak (16 KiB, 2-bit)"),
+    ("b14_b4_gptq_64k", "Comp-LDCT-GPTQ4 ★ (64 KiB, 4-bit)"),
+    ("b14_b4_rtn_mseclip_64k", "Comp-LDCT-Clip4 56-grid MSE-clip (64 KiB, 4-bit)"),
+    ("b14_b4_rtn_group64_64k", "Comp-LDCT-RTN4 group-64 scales (64 KiB, 4-bit)"),
+    ("b14_b3_gptq_64k", "Comp-LDCT-GPTQ3 (64 KiB, 3-bit)"),
+    ("b14_b3_rtn_peak_64k", "Comp-LDCT-RTN3 peak (64 KiB, 3-bit)"),
+    ("b14_b2_gptq_64k", "Comp-LDCT-GPTQ2 (64 KiB, 2-bit)"),
+    ("b14_b2_rtn_peak_64k", "Comp-LDCT-RTN2 peak (64 KiB, 2-bit)"),
+]
+
+T5_RI_VITG_ORDER = [
+    ("vitg_b4_gptq_64k", "Comp-LDCT-GPTQ4 ★ (64 KiB, 4-bit)"),
+    ("vitg_b4_rtn_peak_64k", "Comp-LDCT-RTN4 peak (64 KiB, 4-bit)"),
+    ("vitg_oracle_64k", "Comp-FP32 oracle (80 cols)"),
+]
+
+T5_RI_BREAKEVEN_BASELINES = [
+    "STFPM-MNV2",
+    "PatchCore-Lite",
+    "PaDiM-Lite",
+    "PatchCore-Edge",
+    "PaDiM-Edge",
+]
+
+T5_RI_CONTRAST_FAMILIES = [
+    ("dinov2_s", "DINOv2-S/14 (30 classes)"),
+    ("dinov2_b_16k", "DINOv2-B/14 at 16 KiB (30 classes)"),
+    ("dinov2_b_64k", "DINOv2-B/14 at 64 KiB (30 classes)"),
+    ("vitg_rtn64", "DINOv2-G/14 at 64 KiB (30 classes)"),
+]
+
+
+def realiad_followup(w, h) -> dict:
+    """Real-IAD 30-class follow-up: Track 1 (DINOv2-S/14), Track 2 (DINOv2-B/14), and Track 3 (DINOv2-G/14 @ 64 KiB)."""
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    raw_12 = h.read_csv("sota_lowmem/realiad_followup_per_class.csv")
+    meta_12 = h.read_json("sota_lowmem/realiad_followup_summary.json")
+    assert len(raw_12) == 660, len(raw_12)
+
+    raw_g = h.read_csv("sota_lowmem/realiad_followup_vitg_per_class.csv")
+    meta_g = h.read_json("sota_lowmem/realiad_followup_vitg_summary.json")
+    assert len(raw_g) == 90, len(raw_g)
+
+    by_arm: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for r in (*raw_12, *raw_g):
+        by_arm[(r["track"], r["arm"])].append(r)
+    assert len(by_arm) == 25, len(by_arm)
+
+    all_means = {**meta_12["means"], **meta_g["means"]}
+    all_paired = {**meta_12["paired_stats"], **meta_g["paired_stats"]}
+
+    agg: dict[str, dict] = {}
+    csv_rows = []
+    for track, order in (
+        ("dinov2_s", T5_RI_S14_ORDER),
+        ("dinov2_b", T5_RI_B14_ORDER),
+        ("vitg_rtn64", T5_RI_VITG_ORDER),
+    ):
+        for arm, _ in order:
+            rs = by_arm[(track, arm)]
+            assert len(rs) == 30, (track, arm, len(rs))
+            p = h.parse_legacy(arm)
+            au5 = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs)
+            assert abs(au5 - all_means[track][arm]["aupro_05_pct"]) < 1e-2, (track, arm)
+            c1_vals = [h.fnum(x["cols_scale1"]) for x in rs if x["cols_scale1"] != ""]
+            rec = {
+                "track": track, "group": rs[0]["group"], "arm_id": arm,
+                "method": p.label, "budget": p.budget, "variant": p.variant,
+                "bits": int(rs[0]["bits"]),
+                "kib": h.mean(h.fnum(x["kib"]) for x in rs),
+                "cols_scale0": h.mean(h.fnum(x["cols_scale0"]) for x in rs),
+                "cols_scale1": h.mean(c1_vals) if c1_vals else math.nan,
+                "aupro_05": au5,
+                "aupro_30": h.mean(h.fnum(x["aupro_30_pct"]) for x in rs),
+                "small_aupro_05": h.mean(h.fnum(x["small_aupro_05_pct"]) for x in rs),
+                "pixel_ap": h.mean(h.fnum(x["pixel_ap_pct"]) for x in rs),
+                "pixel_auroc": h.mean(h.fnum(x["pixel_auroc_pct"]) for x in rs),
+                "image_auroc": h.mean(h.fnum(x["image_auroc_pct"]) for x in rs),
+                "obj_h_gamma": h.mean(h.fnum(x["obj_h_gamma"]) for x in rs),
+                "energy_ratio": h.mean(h.fnum(x["build_energy_ratio"]) for x in rs),
+                "encode_ms": h.mean(h.fnum(x["encode_ms"]) for x in rs),
+            }
+            agg[arm] = rec
+            csv_rows.append(rec)
+
+    s14_body = []
+    for arm, label in T5_RI_S14_ORDER:
+        m = agg[arm]
+        s14_body.append([
+            label, h.r2(m["kib"], 1), f"{m['cols_scale0']:.0f}/{m['cols_scale1']:.0f}",
+            h.r2(m["aupro_05"]), h.r2(m["aupro_30"]), h.r2(m["pixel_ap"]),
+            h.r2(m["image_auroc"]), f"{m['energy_ratio']:.2f}x", h.r2(m["encode_ms"], 1),
+        ])
+
+    b14_body = []
+    for arm, label in T5_RI_B14_ORDER:
+        m = agg[arm]
+        b14_body.append([
+            label, h.r2(m["kib"], 1), f"{m['cols_scale0']:.0f}/{m['cols_scale1']:.0f}",
+            h.r2(m["aupro_05"]), h.r2(m["aupro_30"]), h.r2(m["pixel_ap"]),
+            h.r2(m["image_auroc"]), f"{m['energy_ratio']:.2f}x", h.r2(m["obj_h_gamma"], 3),
+            h.r2(m["encode_ms"], 1),
+        ])
+
+    vitg_body = []
+    for arm, label in T5_RI_VITG_ORDER:
+        m = agg[arm]
+        vitg_body.append([
+            label, h.r2(m["kib"], 1), f"{m['cols_scale0']:.0f}",
+            h.r2(m["aupro_05"]), h.r2(m["aupro_30"]), h.r2(m["pixel_ap"]),
+            h.r2(m["image_auroc"]), f"{m['energy_ratio']:.2f}x", h.r2(m["obj_h_gamma"], 3),
+            h.r2(m["encode_ms"], 1),
+        ])
+
+    # Cross-check parity against meta_12["parity_check_b14"] and realiad_gptq4_vs_rtn4.md
+    parity_body = []
+    for arm in ("b14_b4_gptq_64k", "b14_b4_gptq_16k", "b14_b4_rtn_peak_16k"):
+        for metric in ("aupro_05_pct", "pixel_ap_pct", "image_auroc_pct"):
+            pm = meta_12["parity_check_b14"][arm][metric]
+            assert abs(pm["delta_pp"]) <= 0.02, (arm, metric, pm)
+            parity_body.append([
+                arm, metric, f"{pm['observed']:.2f}", f"{pm['expected']:.2f}", f"{pm['delta_pp']:+.3f}",
+            ])
+
+    be = meta_12["breakeven_dinov2_s"]
+    be_rows, be_body = [], []
+    fmt_n = lambda v: "never" if v is None else f"{int(v):,}"  # noqa: E731
+    for bname in T5_RI_BREAKEVEN_BASELINES:
+        full_e = be["arms"]["s14_lasq_full"][bname]
+        k16_e = be["arms"]["s14_lasq_16k"][bname]
+        fp16_e = be["arms"]["s14_pca_fp16"][bname]
+        b14_e = be["dinov2_b_64k_ref"][bname]
+        be_rows.append({
+            "baseline": bname,
+            "baseline_shared_mib": full_e["baseline_shared_mib"],
+            "baseline_class_kib": full_e["baseline_class_kib"],
+            "s14_lasq_full_n": "" if full_e["breakeven_classes"] is None else int(full_e["breakeven_classes"]),
+            "s14_lasq_16k_n": "" if k16_e["breakeven_classes"] is None else int(k16_e["breakeven_classes"]),
+            "s14_pca_fp16_n": "" if fp16_e["breakeven_classes"] is None else int(fp16_e["breakeven_classes"]),
+            "b14_lasq_64k_ref_n": "" if b14_e["breakeven_classes"] is None else int(b14_e["breakeven_classes"]),
+        })
+        be_body.append([
+            bname,
+            h.r2(full_e["baseline_shared_mib"], 1),
+            f"{full_e['baseline_class_kib']:,.1f}",
+            fmt_n(full_e["breakeven_classes"]),
+            fmt_n(k16_e["breakeven_classes"]),
+            fmt_n(fp16_e["breakeven_classes"]),
+            fmt_n(b14_e["breakeven_classes"]),
+        ])
+
+    ver_map = {"BETTER": "WIN", "EQUIVALENT": "EQUIV", "INCONCLUSIVE": "INCONC", "WORSE": "LOSS"}
+    con_rows, con_body = [], []
+    for fam_key, fam_lbl in T5_RI_CONTRAST_FAMILIES:
+        for cid, m in all_paired[fam_key].items():
+            ver = ver_map.get(m["verdict"].upper(), m["verdict"].upper())
+            con_rows.append({
+                "family": fam_key, "contrast": cid, "n_classes": m["total"],
+                "diff_pp": m["delta_pp"], "ci95_lo": m["ci95"][0], "ci95_hi": m["ci95"][1],
+                "classes_won": m["won"], "p_holm": m["p_holm"], "verdict": ver,
+            })
+            con_body.append([
+                fam_lbl, cid, h.signed(m["delta_pp"]),
+                f"[{h.signed(m['ci95'][0])}, {h.signed(m['ci95'][1])}]",
+                f"{m['won']}/{m['total']}", pv(m["p_holm"]), ver,
+            ])
+
+    intro = [
+        f"Post-hoc 30-class Real-IAD follow-up study (all 5 camera views pooled per class, 256x256 full-frame scoring, "
+        f"Tesla T4x2, PyTorch {meta_12['env']['torch']}, Python {meta_12['env']['python']}) covering all three tracks: "
+        f"Track 1 (`DINOv2-S/14`, 6 arms, D = 384), Track 2 (`DINOv2-B/14`, 16 byte-matched arms, D = 768; "
+        f"Tracks 1 & 2 elapsed {meta_12['elapsed_min']:.1f} min), and Track 3 (`DINOv2-G/14`, 3 arms at 64 KiB, "
+        f"D = 1,536, single-scale 672 px; elapsed {meta_g['elapsed_min']:.1f} min).",
+        "Sources: `data/sota_lowmem/realiad_followup_per_class.csv` (22 arms x 30 classes = 660 rows), "
+        "`data/sota_lowmem/realiad_followup_summary.json`, `data/sota_lowmem/realiad_followup_vitg_per_class.csv` "
+        "(3 arms x 30 classes = 90 rows), and `data/sota_lowmem/realiad_followup_vitg_summary.json`; "
+        "runner: `experiments/run_realiad_followup.py`.",
+    ]
+    sections = [
+        ("1. Track 1 — DINOv2-S/14 (392+784 px, blocks 5-8, D = 384, 30 classes)",
+         ["Method", "KiB", "Cols (392/784)", "AUPRO@5", "AUPRO@30", "Pixel AP", "I-AUROC", "Ratio", "Enc (ms)"],
+         s14_body,
+         ["At full complement rank (36.2 KiB, 12.3x smaller than PCA-FP16 at 443.4 KiB), Comp-LDCT-GPTQ4 ★ reaches "
+          "87.86 AUPRO@5 (-0.13 pp vs. PCA-FP16 at 87.99, EQUIV) and 39.76 Pixel AP (identical to PCA-FP16). "
+          "At 16 KiB it beats peak RTN4 by +0.86 pp (86.15 vs. 85.29, WIN, 23/30 classes, Holm p = 0.0008) and "
+          "matches the 16 KiB FP32 oracle (86.30, -0.15 pp, EQUIV).",
+          "Note: Track 1 invokes the legacy `sc203_*` encoder wrappers, so `obj_h_gamma` is recorded as `0.000` in "
+          "the raw CSV and omitted from this table (unlike Tracks 2 and 3 below)."]),
+        ("2. Track 2 — DINOv2-B/14 (392+784 px, blocks 5-8, D = 768, byte-matched, 30 classes)",
+         ["Method", "KiB", "Cols (392/784)", "AUPRO@5", "AUPRO@30", "Pixel AP", "I-AUROC", "Ratio",
+          "Obj(H_gamma)", "Enc (ms)"],
+         b14_body,
+         ["At 16 KiB (4-bit), Comp-LDCT-GPTQ4 ★ (81.90, ratio 1.31x) WINs against every byte-matched RTN baseline: "
+          "peak RTN4 (73.89, +8.00 pp), 56-grid MSE-clip (76.32, +5.58 pp), diag(H)-weighted clip (76.70, +5.20 pp), "
+          "and group-64 scales (76.16, +5.74 pp), winning 29-30/30 classes (Holm p < 0.0001). At 3-bit and 2-bit "
+          "16 KiB, peak RTN collapses to 58.04 (8.92x) and 51.87 (19.24x) vs. 84.03 (+25.99 pp) and 85.58 (+33.71 pp) for GPTQ.",
+          "At 64 KiB, 4-bit GPTQ (89.15) is EQUIV to 56-grid MSE-clip (88.90, +0.25 pp), group-64 RTN (88.90, +0.25 pp), "
+          "and 3-bit GPTQ (89.34, +0.20 pp), while cutting Obj(H_gamma) by ~3x (0.048 vs. 0.140-0.159). At 3-bit and "
+          "2-bit 64 KiB, GPTQ WINs against peak RTN by +4.16 pp (28/30) and +13.61 pp (30/30)."]),
+        ("3. Track 3 — DINOv2-G/14 (672 px, blocks 22-28, D = 1,536, 64 KiB, 30 classes)",
+         ["Method", "KiB", "Cols", "AUPRO@5", "AUPRO@30", "Pixel AP", "I-AUROC", "Ratio",
+          "Obj(H_gamma)", "Enc (ms)"],
+         vitg_body,
+         ["At 64 KiB (80 cols, single-scale 672 px) on DINOv2-G/14, Comp-LDCT-GPTQ4 ★ (90.17, ratio 1.24x, Obj 0.036) "
+          "WINs over Comp-LDCT-RTN4 peak (88.59, ratio 3.06x, Obj 0.231) by +1.58 pp (28/30 classes, Holm p < 0.0001), "
+          "and is EQUIV to the unquantized 80-column FP32 oracle (90.25, 483.0 KiB, -0.08 pp, Holm p = 0.4645). "
+          "Plain peak RTN4 loses -1.66 pp vs. the oracle (LOSS, 4/30 classes, Holm p < 0.0001) and incurs 6.5x higher "
+          "Obj(H_gamma) (0.231 vs. 0.036).",
+          "Parity check vs. `subspacead_g_compression.md`: `vitg_b4_gptq_64k` reaches 90.17 vs. 90.15 AUPRO@5 (+0.02 pp), "
+          "40.94 vs. 40.82 Pixel AP, and 89.28 vs. 89.20 I-AUROC. Cross-backbone scaling confirms that the GPTQ-over-RTN "
+          "gap grows with feature dimension D at tight columns-per-dimension ratios: from EQUIV at 64 KiB / full rank on "
+          "DINOv2-S/14 (D = 384) and +0.39 pp INCONC at 64 KiB on DINOv2-B/14 (D = 768) to +1.58 pp WIN at 64 KiB on "
+          "DINOv2-G/14 (D = 1,536) and +8.00 pp WIN at 16 KiB on DINOv2-B/14."]),
+        ("4. Parity check vs. `realiad_gptq4_vs_rtn4.md` (DINOv2-B, 30 classes)",
+         ["Arm", "Metric", "Observed", "Expected", "Delta (pp)"],
+         parity_body,
+         ["All 3 shared DINOv2-B arms match `realiad_gptq4_vs_rtn4.md` within |Delta| <= 0.010 pp across AUPRO@5, "
+          "Pixel AP, and I-AUROC."]),
+        ("5. Total-memory break-even class counts (DINOv2-S/14 shared = 31.9 MiB FP16; measured = 31.91 MiB)",
+         ["Baseline", "Base Shared (MiB)", "Base Class (KiB)", "s14_lasq_full (36.2 KiB)",
+          "s14_lasq_16k (15.8 KiB)", "s14_pca_fp16 (443.4 KiB)", "DINOv2-B 64 KiB ref (124.6 MiB)"],
+         be_body,
+         ["Smallest product-type count N where total memory (shared backbone + N x per-class state) drops below each "
+          "compact baseline. Switching from DINOv2-B/14 (124.6 MiB shared) to DINOv2-S/14 (31.9 MiB shared) lowers "
+          "break-even from 140 to 34 classes vs. STFPM-MNV2, 728 to 158 vs. PatchCore-Lite, and 5,755 to 615 vs. PaDiM-Lite."]),
+        ("6. Paired class-level Wilcoxon + Holm + 10k bootstrap contrasts (30 classes, +/-0.50 pp margin)",
+         ["Family", "Contrast", "Delta (pp)", "95% bootstrap CI", "classes won", "p (Wilcoxon, Holm)", "verdict"],
+         con_body,
+         ["Class-level paired bootstrap (10,000 resamples) + two-sided Wilcoxon signed-rank test with Holm correction "
+          "within each family. Verdicts follow the repository convention: WIN / LOSS require CI excluding 0 and "
+          "Holm p < 0.05; EQUIV requires CI inside [-0.50, +0.50] pp."]),
+    ]
+    w.md_sections(
+        "realiad_followup",
+        "Real-IAD follow-up (30 classes): DINOv2-S/14, DINOv2-B/14, and DINOv2-G/14 controls",
+        intro, sections,
+    )
+    cols = ["track", "group", "arm_id", "method", "budget", "variant", "bits", "kib",
+            "cols_scale0", "cols_scale1", "aupro_05", "aupro_30", "small_aupro_05",
+            "pixel_ap", "pixel_auroc", "image_auroc", "obj_h_gamma", "energy_ratio", "encode_ms"]
+    w.csv("tables", "realiad_followup", h.fmt_rows(csv_rows, cols, 3), cols)
+    ccols = ["family", "contrast", "n_classes", "diff_pp", "ci95_lo", "ci95_hi", "classes_won", "p_holm", "verdict"]
+    w.csv("tables", "realiad_followup_contrasts", h.fmt_rows(con_rows, ccols, 4), ccols)
+    bcols = ["baseline", "baseline_shared_mib", "baseline_class_kib",
+             "s14_lasq_full_n", "s14_lasq_16k_n", "s14_pca_fp16_n", "b14_lasq_64k_ref_n"]
+    w.csv("tables", "realiad_followup_breakeven", be_rows, bcols)
+    return {
+        "s14_pca_fp16": agg["s14_pca_fp16"]["aupro_05"],
+        "s14_lasq_full": agg["s14_lasq_full"]["aupro_05"],
+        "s14_lasq_16k": agg["s14_lasq_16k"]["aupro_05"],
+        "b14_b4_gptq_16k": agg["b14_b4_gptq_16k"]["aupro_05"],
+        "b14_b4_gptq_64k": agg["b14_b4_gptq_64k"]["aupro_05"],
+        "b14_b3_gptq_64k": agg["b14_b3_gptq_64k"]["aupro_05"],
+        "vitg_b4_gptq_64k": agg["vitg_b4_gptq_64k"]["aupro_05"],
+        "vitg_b4_rtn_peak_64k": agg["vitg_b4_rtn_peak_64k"]["aupro_05"],
+        "vitg_oracle_64k": agg["vitg_oracle_64k"]["aupro_05"],
     }

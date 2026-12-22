@@ -1,0 +1,6 @@
+baseline,baseline_shared_mib,baseline_class_kib,s14_lasq_full_n,s14_lasq_16k_n,s14_pca_fp16_n,b14_lasq_64k_ref_n
+STFPM-MNV2,0.9,972.0,34,34,61,140
+PatchCore-Lite,0.9,238.1,158,143,,728
+PaDiM-Lite,2.1,85.8,615,436,,5755
+PatchCore-Edge,0.9,6250.6,6,6,6,21
+PaDiM-Edge,2.1,2443.9,13,13,16,53

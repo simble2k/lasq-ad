@@ -21,7 +21,9 @@ Platform-agnostic experiment runners that reproduce the 100%-train ablation stud
 | [`benchmark_systems_t4.py`](benchmark_systems_t4.py) | Unified single-T4 inference, class-switch (including `RP-PCA-Tight-FP16` and QR on/off), decoded bank VRAM, and offline per-class build time/RAM profiler (reproduces `systems_benchmark_t4.md`). |
 | [`run_gptq_optimality_dev27.py`](run_gptq_optimality_dev27.py) | Dev-27 100%-train stronger byte-matched RTN baselines, 10-pass exact coordinate descent, projected Hessian vs. full $C_s$, 16 KiB damping/off-diagonal/RTN controls, 16 KiB oracle-surpass spectral decomposition, and low-sample ($N \in \{10, 20, 50\}$) stability runner (reproduces `gptq_optimality_dev27.md`). |
 | [`benchmark_cpu_multisku_systems.py`](benchmark_cpu_multisku_systems.py) | CPU 1T/4T codec & DINOv2-B/S forward latency, 1,000-SKU catalog resident footprint & rapid 200-class switching (CPU-4T and GPU), and CPU-4T pure offline encode cost benchmark (reproduces `systems_cpu_multisku.md`). |
-| [`run_realiad_followup.py`](run_realiad_followup.py) | Follow-up 30-class Real-IAD runner covering `DINOv2-S/14` (full complement & 16 KiB), `DINOv2-B/14` stronger RTN + 2/3/4-bit at 16/64 KiB, and optional `DINOv2-G/14` 64 KiB RTN control (T4 x2 auto-parallel / T4 x1). |
+| [`run_realiad_followup.py`](run_realiad_followup.py) | Follow-up 30-class Real-IAD runner covering `DINOv2-S/14` (full complement & 16 KiB), `DINOv2-B/14` stronger RTN + 2/3/4-bit at 16/64 KiB, and `DINOv2-G/14` 64 KiB RTN/oracle control (reproduces `realiad_followup.md`, Tracks 1–3; T4 x2 auto-parallel / T4 x1). |
+| [`run_dinov2s_16k_dev27.py`](run_dinov2s_16k_dev27.py) | Dev-27 100%-train `DINOv2-S/14` 16 KiB & full-complement runner (`PCA-FP16`, `Comp-LDCT-GPTQ4` full/16 KiB, `PCA-LDCT-GPTQ4`, `Comp-LDCT-RTN4` 16 KiB, and 16 KiB FP32 oracle; T4 x2 auto-parallel / T4 x1). |
+| [`benchmark_table8_unified_systems.py`](benchmark_table8_unified_systems.py) | Unified Table 8 systems benchmark combining isolated-subprocess 1,000-SKU OS VmRSS scaling, CPU-4T offline encode cost, and single-run T4 GPU + CPU-4T latency/RAM/VRAM across DINOv2-B/S/G. |
 | [`extract_heatmaps.py`](extract_heatmaps.py) | Extracts 2-model (`PCA-FP16` vs. `Comp-LDCT-GPTQ4`) 256×256 qualitative bundles for 11 selected classes. |
 | [`extract_qualitative_pool.py`](extract_qualitative_pool.py) | Extracts the full 26-class × 8-slot multi-model qualitative pool (6 DINOv2-B codecs + `PatchCore-Edge` + Stage 2 `SubspaceAD-G` on 8 flagship classes). |
 
@@ -54,8 +56,14 @@ python experiments/run_gptq_optimality_dev27.py
 # 3f. CPU 1T/4T latency, 1,000-SKU catalog scaling & CPU-4T offline encode cost
 python experiments/benchmark_cpu_multisku_systems.py    # add --quick --mock-encoder for fast dry-run
 
-# 3g. Real-IAD 30-class DINOv2-S/14 & DINOv2-B/14 stronger RTN / bit-width follow-up
+# 3g. Real-IAD 30-class DINOv2-S/14, DINOv2-B/14, and DINOv2-G/14 follow-up
 python experiments/run_realiad_followup.py              # add --self-test for synthetic CPU check
+
+# 3h. Dev-27 DINOv2-S/14 16 KiB and full-complement follow-up
+python experiments/run_dinov2s_16k_dev27.py             # add --self-test for synthetic CPU check
+
+# 3i. Unified Table 8 systems benchmark (isolated 1,000-SKU RSS, CPU-4T encode, T4 + CPU-4T latency)
+python experiments/benchmark_table8_unified_systems.py  # add --quick --mock-encoder for fast dry-run
 
 # 4. Multi-model qualitative pool extraction (GPU) -> interactive HTML gallery & LNCS figures (CPU)
 python experiments/extract_qualitative_pool.py --out-dir ./outputs/qualitative_pool

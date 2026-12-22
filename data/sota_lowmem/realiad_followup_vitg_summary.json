@@ -1,0 +1,105 @@
+{
+  "smoke_test": false,
+  "self_test": false,
+  "n_classes": 30,
+  "tracks": [
+    "vitg_rtn64"
+  ],
+  "mode": "parallel_t4x2 (2 GPUs, 30 classes)",
+  "elapsed_min": 497.74,
+  "row_count": 90,
+  "env": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "gpus": [
+      "Tesla T4",
+      "Tesla T4"
+    ]
+  },
+  "means": {
+    "vitg_rtn64": {
+      "vitg_b4_gptq_64k": {
+        "kib": 63.844,
+        "aupro_05_pct": 90.1736,
+        "aupro_30_pct": 97.3468,
+        "pixel_ap_pct": 40.9412,
+        "pixel_auroc_pct": 99.1493,
+        "image_auroc_pct": 89.2756,
+        "build_energy_ratio": 1.2443,
+        "obj_h_gamma": 0.0356,
+        "sigma_min_uhat": 0.9196,
+        "cols_scale0": 80.0,
+        "mean_clip_alpha": 1.0,
+        "encode_ms": 478.5685
+      },
+      "vitg_b4_rtn_peak_64k": {
+        "kib": 63.844,
+        "aupro_05_pct": 88.5912,
+        "aupro_30_pct": 96.6004,
+        "pixel_ap_pct": 39.9098,
+        "pixel_auroc_pct": 98.8725,
+        "image_auroc_pct": 88.6523,
+        "build_energy_ratio": 3.0641,
+        "obj_h_gamma": 0.231,
+        "sigma_min_uhat": 0.9651,
+        "cols_scale0": 80.0,
+        "mean_clip_alpha": 1.0,
+        "encode_ms": 1.1931
+      },
+      "vitg_oracle_64k": {
+        "kib": 483.0,
+        "aupro_05_pct": 90.253,
+        "aupro_30_pct": 97.4033,
+        "pixel_ap_pct": 40.5652,
+        "pixel_auroc_pct": 99.1852,
+        "image_auroc_pct": 89.3516,
+        "build_energy_ratio": 1.0,
+        "obj_h_gamma": 0.0,
+        "sigma_min_uhat": 1.0,
+        "cols_scale0": 80.0,
+        "mean_clip_alpha": 1.0,
+        "encode_ms": 0.0
+      }
+    }
+  },
+  "paired_stats": {
+    "vitg_rtn64": {
+      "vitg_64k_gptq_minus_rtn_peak": {
+        "delta_pp": 1.5824,
+        "ci95": [
+          1.046,
+          2.1668
+        ],
+        "won": 28,
+        "total": 30,
+        "p_raw": 4.7124922275543213e-07,
+        "p_holm": 1e-06,
+        "verdict": "better"
+      },
+      "vitg_64k_gptq_minus_oracle": {
+        "delta_pp": -0.0794,
+        "ci95": [
+          -0.1906,
+          0.0245
+        ],
+        "won": 16,
+        "total": 30,
+        "p_raw": 0.46454504504799843,
+        "p_holm": 0.464545,
+        "verdict": "equivalent"
+      },
+      "vitg_64k_rtn_peak_minus_oracle": {
+        "delta_pp": -1.6618,
+        "ci95": [
+          -2.304,
+          -1.0654
+        ],
+        "won": 4,
+        "total": 30,
+        "p_raw": 9.98377799987793e-07,
+        "p_holm": 2e-06,
+        "verdict": "worse"
+      }
+    }
+  }
+}

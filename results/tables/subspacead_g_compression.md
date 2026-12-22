@@ -95,4 +95,4 @@ Every arm shares the exact same DINOv2-G/14 forward pass and 256×256 full-frame
 ## Notes
 
 - Both Dev-27 (27/27) and Real-IAD (30/30) confirm that Comp-LDCT-GPTQ4 ★ transfers cleanly as a drop-in compressor to a stronger, higher-dimensional (D = 1,536) backbone without changing the codec recipe.
-- Single-device Tesla T4 latency and peak VRAM for SubspaceAD-G (uncompressed vs 256 KiB / full-rank compressed) are in [latency_vram_same_gpu.md](latency_vram_same_gpu.md).
+- Single-device Tesla T4 latency and peak VRAM for SubspaceAD-G (uncompressed vs 256 KiB / full-rank compressed) are in [latency_vram_same_gpu.md](latency_vram_same_gpu.md); paired 64 KiB GPTQ4 vs. peak RTN4 vs. FP32 oracle control on Real-IAD (90.17 vs 88.59 vs 90.25 AUPRO@5) is in [realiad_followup.md](realiad_followup.md).

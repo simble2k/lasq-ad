@@ -219,12 +219,12 @@ ARM_TO_METHOD: dict[str, str] = {
     "S2": "Comp-LDCT-GPTQ4", "S2_gptq_int4": "Comp-LDCT-GPTQ4", "S2_gptq4": "Comp-LDCT-GPTQ4",
     "H_lambda_1.0_S2": "Comp-LDCT-GPTQ4", "minor_S2": "Comp-LDCT-GPTQ4", "s2_minor": "Comp-LDCT-GPTQ4",
     "s2": "Comp-LDCT-GPTQ4", "b4_ldct_gptq": "Comp-LDCT-GPTQ4", "lasq_gptq4": "Comp-LDCT-GPTQ4",
-    "b4_gptq": "Comp-LDCT-GPTQ4", "gptq": "Comp-LDCT-GPTQ4",
+    "b4_gptq": "Comp-LDCT-GPTQ4", "gptq": "Comp-LDCT-GPTQ4", "lasq": "Comp-LDCT-GPTQ4",
     # ablations
     "C1": "Comp-LDCT-RTN4", "C1_left_dct_rtn": "Comp-LDCT-RTN4", "C1_dctL4": "Comp-LDCT-RTN4",
     "H_lambda_0.0_C1": "Comp-LDCT-RTN4", "int4_dct_left": "Comp-LDCT-RTN4", "minor_C1": "Comp-LDCT-RTN4",
     "ldct_rtn4": "Comp-LDCT-RTN4", "b4_ldct_rtn": "Comp-LDCT-RTN4",
-    "b4_rtn_peak": "Comp-LDCT-RTN4", "rtn": "Comp-LDCT-RTN4",
+    "b4_rtn_peak": "Comp-LDCT-RTN4", "rtn": "Comp-LDCT-RTN4", "rtn4_peak": "Comp-LDCT-RTN4",
     "b3_ldct_gptq": "Comp-LDCT-GPTQ3", "b3_ldct_rtn": "Comp-LDCT-RTN3",
     "b3_gptq": "Comp-LDCT-GPTQ3", "b3_rtn_peak": "Comp-LDCT-RTN3",
     "b2_ldct_gptq": "Comp-LDCT-GPTQ2", "b2_ldct_rtn": "Comp-LDCT-RTN2",
@@ -252,14 +252,14 @@ ARM_TO_METHOD: dict[str, str] = {
     "minor_S3_DPLO": "Comp-LDCT-DPLO4",
     "Projected_S2": "Comp-LDCT-ProjGPTQ4", "CD_Surrogate": "Comp-LDCT-CD4", "minor_CD_Surrogate": "Comp-LDCT-CD4",
     # baselines
-    "top_fp16": "PCA-FP16", "twoscale_fp16_top": "PCA-FP16", "fp16_top": "PCA-FP16", "fp16": "PCA-FP16",
+    "top_fp16": "PCA-FP16", "twoscale_fp16_top": "PCA-FP16", "fp16_top": "PCA-FP16", "fp16": "PCA-FP16", "pca_fp16": "PCA-FP16",
     "top_fp32_same_rank": "PCA-FP32", "top_fp32_matched": "PCA-FP32",
     "fp32_s0_full": "PCA-FP32", "fp32_sT_top256": "PCA-FP32",
     "top_int8": "PCA-INT8", "int8_top": "PCA-INT8",
     "top_int4_raw": "PCA-RTN4", "top_int4_dct": "PCA-DCT2D-RTN4",
     "top_left_dct_rtn": "PCA-LDCT-RTN4",
     "top_left_dct_s1": "PCA-LDCT-Clip4", "top_s1": "PCA-LDCT-Clip4",
-    "top_left_dct_s2": "PCA-LDCT-GPTQ4", "top_S2": "PCA-LDCT-GPTQ4", "s2_top": "PCA-LDCT-GPTQ4",
+    "top_left_dct_s2": "PCA-LDCT-GPTQ4", "top_S2": "PCA-LDCT-GPTQ4", "s2_top": "PCA-LDCT-GPTQ4", "pca_gptq4": "PCA-LDCT-GPTQ4",
     "rp_pca_fp16": "RP-PCA-FP16", "rp_pca_tight_fp16": "RP-PCA-Tight-FP16", "rp_pca_tight": "RP-PCA-Tight-FP16",
     "full_mahalanobis_lw": "Mahalanobis-LW", "maha_lw": "Mahalanobis-LW", "mahalanobis_lw": "Mahalanobis-LW",
     "diag_lw": "DiagGauss-LW", "diag_gauss": "DiagGauss-LW", "diag_gauss_lw": "DiagGauss-LW", "mean_only": "MeanOnly",
@@ -291,6 +291,7 @@ ARM_VARIANTS: dict[str, tuple[str, str]] = {
     # Tier 5 Dev-27 GPTQ optimality, stronger RTN, CD-10, and oracle mechanism arms
     "b4_rtn_mseclip": ("Comp-LDCT-Clip4", "56-grid MSE-clip"),
     "b4_rtn_diaghclip": ("Comp-LDCT-Clip4", "diag(H)-weighted 56-grid clip"),
+    "b4_rtn_diagh": ("Comp-LDCT-Clip4", "diag(H)-weighted 56-grid clip"),
     "b4_rtn_asym": ("Comp-LDCT-RTN4", "asymmetric min-max"),
     "b4_rtn_group64": ("Comp-LDCT-RTN4", "group-64 scales"),
     "b3_rtn_mseclip": ("Comp-LDCT-RTN3", "56-grid MSE-clip"),
@@ -440,6 +441,10 @@ def _parse(arm: str, backbone: str | None) -> Parsed:
         stem = res_m.group(2)
     if stem.startswith("s14_"):
         stem, attrs["backbone"] = stem[4:], "DINOv2-S/14-reg4"
+    if stem.startswith("b14_"):
+        stem, attrs["backbone"] = stem[4:], DEFAULT_BACKBONE
+    if stem.startswith("vitg_"):
+        stem, attrs["backbone"], attrs["scales"], attrs["blocks"] = stem[5:], "DINOv2-G/14-reg4", "672", "22-28"
     for side in ("392", "784"):
         if stem.startswith(f"single_{side}_"):
             stem, attrs["scales"] = stem[len(f"single_{side}_"):], side

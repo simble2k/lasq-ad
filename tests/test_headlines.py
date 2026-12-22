@@ -326,3 +326,66 @@ def test_tier5_gptq_optimality_and_cpu_multisku_headlines():
     enc = {(r["budget"], r["method"]): r for r in _rows("offline_encode_cpu")}
     assert round(float(enc[("64kib", "Comp-LDCT-GPTQ4 (1-pass)")]["encode_p50_ms"]), 2) == 366.46
     assert round(float(enc[("64kib", "RP-PCA-Tight-FP16")]["encode_p50_ms"]), 2) == 2070.86
+
+
+def test_tier5_realiad_followup_headlines():
+    rf = {r["arm_id"]: r for r in _rows("realiad_followup")}
+    assert len(rf) == 25
+    # Track 1: DINOv2-S/14 (30 classes)
+    assert round(float(rf["s14_pca_fp16"]["aupro_05"]), 2) == 87.99
+    assert round(float(rf["s14_lasq_full"]["aupro_05"]), 2) == 87.86
+    assert round(float(rf["s14_lasq_full"]["kib"]), 1) == 36.2
+    assert round(float(rf["s14_pca_gptq4_64k"]["aupro_05"]), 2) == 87.18
+    assert round(float(rf["s14_lasq_16k"]["aupro_05"]), 2) == 86.15
+    assert round(float(rf["s14_rtn4_peak_16k"]["aupro_05"]), 2) == 85.29
+    assert round(float(rf["s14_oracle_16k"]["aupro_05"]), 2) == 86.30
+    # Track 2: DINOv2-B/14 (30 classes)
+    assert round(float(rf["b14_b4_gptq_16k"]["aupro_05"]), 2) == 81.90
+    assert round(float(rf["b14_b4_rtn_peak_16k"]["aupro_05"]), 2) == 73.89
+    assert round(float(rf["b14_b4_rtn_mseclip_16k"]["aupro_05"]), 2) == 76.32
+    assert round(float(rf["b14_b4_rtn_diagh_16k"]["aupro_05"]), 2) == 76.70
+    assert round(float(rf["b14_b4_rtn_group64_16k"]["aupro_05"]), 2) == 76.16
+    assert round(float(rf["b14_b3_gptq_16k"]["aupro_05"]), 2) == 84.03
+    assert round(float(rf["b14_b3_rtn_peak_16k"]["aupro_05"]), 2) == 58.04
+    assert round(float(rf["b14_b2_gptq_16k"]["aupro_05"]), 2) == 85.58
+    assert round(float(rf["b14_b2_rtn_peak_16k"]["aupro_05"]), 2) == 51.87
+    assert round(float(rf["b14_b4_gptq_64k"]["aupro_05"]), 2) == 89.15
+    assert round(float(rf["b14_b4_rtn_mseclip_64k"]["aupro_05"]), 2) == 88.90
+    assert round(float(rf["b14_b4_rtn_group64_64k"]["aupro_05"]), 2) == 88.90
+    assert round(float(rf["b14_b3_gptq_64k"]["aupro_05"]), 2) == 89.34
+    assert round(float(rf["b14_b3_rtn_peak_64k"]["aupro_05"]), 2) == 85.18
+    assert round(float(rf["b14_b2_gptq_64k"]["aupro_05"]), 2) == 88.83
+    assert round(float(rf["b14_b2_rtn_peak_64k"]["aupro_05"]), 2) == 75.22
+    # Track 3: DINOv2-G/14 @ 64 KiB (30 classes)
+    assert round(float(rf["vitg_b4_gptq_64k"]["aupro_05"]), 2) == 90.17
+    assert round(float(rf["vitg_b4_rtn_peak_64k"]["aupro_05"]), 2) == 88.59
+    assert round(float(rf["vitg_oracle_64k"]["aupro_05"]), 2) == 90.25
+
+    # Break-even class counts
+    be = {r["baseline"]: r for r in _rows("realiad_followup_breakeven")}
+    assert int(be["STFPM-MNV2"]["s14_lasq_full_n"]) == 34
+    assert int(be["PatchCore-Lite"]["s14_lasq_full_n"]) == 158
+    assert int(be["PaDiM-Lite"]["s14_lasq_full_n"]) == 615
+    assert be["PatchCore-Lite"]["s14_pca_fp16_n"] == ""
+    assert int(be["STFPM-MNV2"]["b14_lasq_64k_ref_n"]) == 140
+
+    # Paired contrasts
+    rc = {(r["family"], r["contrast"]): r for r in _rows("realiad_followup_contrasts")}
+    assert rc[("dinov2_s", "s14_lasq_full_minus_pca_fp16")]["verdict"] == "EQUIV"
+    assert rc[("dinov2_s", "s14_lasq_16k_minus_rtn4_peak_16k")]["verdict"] == "WIN"
+    assert rc[("dinov2_s", "s14_lasq_16k_minus_oracle_16k")]["verdict"] == "EQUIV"
+    assert rc[("dinov2_b_16k", "b14_16k_gptq_minus_rtn_peak")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_16k", "b14_16k_gptq_minus_rtn_mseclip")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_16k", "b14_16k_gptq_minus_rtn_diagh")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_16k", "b14_16k_gptq_minus_rtn_group64")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_16k", "b14_16k_b3_gptq_minus_rtn_peak")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_16k", "b14_16k_b2_gptq_minus_rtn_peak")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_64k", "b14_64k_gptq_minus_rtn_mseclip")]["verdict"] == "EQUIV"
+    assert rc[("dinov2_b_64k", "b14_64k_gptq_minus_rtn_group64")]["verdict"] == "EQUIV"
+    assert rc[("dinov2_b_64k", "b14_64k_b3_gptq_minus_b4_gptq")]["verdict"] == "EQUIV"
+    assert rc[("dinov2_b_64k", "b14_64k_b3_gptq_minus_rtn_peak")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_64k", "b14_64k_b2_gptq_minus_rtn_peak")]["verdict"] == "WIN"
+    assert rc[("dinov2_b_64k", "b14_64k_b2_gptq_minus_b4_gptq")]["verdict"] == "INCONC"
+    assert rc[("vitg_rtn64", "vitg_64k_gptq_minus_rtn_peak")]["verdict"] == "WIN"
+    assert rc[("vitg_rtn64", "vitg_64k_gptq_minus_oracle")]["verdict"] == "EQUIV"
+    assert rc[("vitg_rtn64", "vitg_64k_rtn_peak_minus_oracle")]["verdict"] == "LOSS"
