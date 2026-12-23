@@ -1,0 +1,6 @@
+arm_id,method,file_kib,eigendecomp_ms,full_from_cov_p50_ms,full_from_cov_p95_ms,codec_only_p50_ms,codec_only_p95_ms
+lasq_64k_qr,"Comp-LDCT-GPTQ4, 64 KiB (with QR)",63.960,121.628,466.334,478.228,374.317,394.698
+comp_int8_256k,"Comp-INT8, 256 KiB",254.800,121.628,134.261,134.938,12.140,12.811
+rp_pca_tight_64k,"RP-PCA-Tight-FP16, 64 KiB",63.560,121.628,1913.630,2021.882,,
+pca_fp16,PCA-FP16 (uncompressed),1563.540,121.628,189.897,194.679,74.981,80.355
+gptq4_quant_only_tier5_parity,Comp-LDCT-GPTQ4 pure quantize_int4_columns,63.960,121.628,,,347.973,356.961

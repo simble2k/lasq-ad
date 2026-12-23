@@ -389,3 +389,42 @@ def test_tier5_realiad_followup_headlines():
     assert rc[("vitg_rtn64", "vitg_64k_gptq_minus_rtn_peak")]["verdict"] == "WIN"
     assert rc[("vitg_rtn64", "vitg_64k_gptq_minus_oracle")]["verdict"] == "EQUIV"
     assert rc[("vitg_rtn64", "vitg_64k_rtn_peak_minus_oracle")]["verdict"] == "LOSS"
+
+
+def test_tier5_dinov2s_16k_dev27_and_unified_table8_headlines():
+    s14 = {r["arm_id"]: r for r in _rows("dinov2s_16k_dev27")}
+    assert len(s14) == 6
+    assert round(float(s14["s14_pca_fp16"]["aupro5"]), 2) == 82.74
+    assert round(float(s14["s14_lasq_full"]["aupro5"]), 2) == 82.62
+    assert round(float(s14["s14_pca_gptq4_64k"]["aupro5"]), 2) == 81.85
+    assert round(float(s14["s14_lasq_16k"]["aupro5"]), 2) == 80.97
+    assert round(float(s14["s14_rtn4_peak_16k"]["aupro5"]), 2) == 80.43
+    assert round(float(s14["s14_oracle_16k"]["aupro5"]), 2) == 81.20
+    sc = {r["contrast"]: r for r in _rows("dinov2s_16k_dev27_contrasts")}
+    assert sc["s14_lasq_full_minus_pca_fp16"]["verdict"] == "EQUIV"
+    assert sc["s14_lasq_16k_minus_rtn4_peak_16k"]["verdict"] == "INCONC"
+    assert sc["s14_lasq_16k_minus_oracle_16k"]["verdict"] == "EQUIV"
+    assert sc["s14_lasq_full_minus_lasq_16k"]["verdict"] == "WIN"
+
+    u = {r["arm_id"]: r for r in _rows("systems_unified_table8")}
+    assert len(u) == 9
+    assert round(float(u["lasq_64k_qr"]["t4_total_p50_ms"]), 2) == 54.86
+    assert round(float(u["lasq_64k_qr"]["t4_switch_p50_ms"]), 2) == 4.36
+    assert round(float(u["lasq_64k_no_qr"]["t4_switch_p50_ms"]), 2) == 1.72
+    assert round(float(u["rp_pca_tight_64k"]["t4_switch_p50_ms"]), 2) == 56.02
+    assert round(float(u["s14_lasq_full"]["t4_total_p50_ms"]), 2) == 25.78
+    assert round(float(u["vitg_fp32"]["t4_total_p50_ms"]), 2) == 267.20
+    assert round(float(u["vitg_codec_64k"]["t4_total_p50_ms"]), 2) == 276.31
+    assert round(float(u["lasq_64k_qr"]["cpu4_switch_p50_ms"]), 2) == 8.54
+    assert round(float(u["lasq_64k_qr"]["cpu4_score_p50_ms"]), 2) == 6.49
+
+    ms = {r["arm_id"]: r for r in _rows("systems_unified_table8_multisku")}
+    assert round(float(ms["lasq_64k_qr"]["rss_delta_mib"]), 2) == 62.71
+    assert round(float(ms["pca_fp16"]["rss_delta_mib"]), 2) == 1531.50
+    assert round(float(ms["lasq_64k_qr"]["cpu_4t_switches_per_s"]), 1) == 62.4
+    assert round(float(ms["lasq_64k_qr"]["gpu_switches_per_s"]), 1) == 225.2
+
+    enc = {r["arm_id"]: r for r in _rows("systems_unified_table8_encode")}
+    assert round(float(enc["lasq_64k_qr"]["full_from_cov_p50_ms"]), 2) == 466.33
+    assert round(float(enc["rp_pca_tight_64k"]["full_from_cov_p50_ms"]), 2) == 1913.63
+    assert round(float(enc["gptq4_quant_only_tier5_parity"]["codec_only_p50_ms"]), 2) == 347.97

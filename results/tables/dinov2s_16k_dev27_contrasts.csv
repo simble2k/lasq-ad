@@ -1,0 +1,5 @@
+contrast,n_classes,diff_pp,ci95_lo,ci95_hi,classes_won,p_raw,p_holm,verdict
+s14_lasq_full_minus_pca_fp16,27,-0.1070,-0.2127,-0.0015,11,0.0906,0.1811,EQUIV
+s14_lasq_16k_minus_rtn4_peak_16k,27,0.5803,0.1408,1.0387,19,0.0362,0.1086,INCONC
+s14_lasq_16k_minus_oracle_16k,27,-0.2072,-0.4257,-0.0012,10,0.1056,0.1811,EQUIV
+s14_lasq_full_minus_lasq_16k,27,1.6299,1.1050,2.1735,25,0.0000,0.0000,WIN

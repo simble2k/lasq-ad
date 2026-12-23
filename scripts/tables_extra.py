@@ -825,6 +825,23 @@ def index(w, h, facts: dict) -> None:
          f"({h.r2(facts['t5_ri']['vitg_b4_rtn_peak_64k'])}, +1.58 pp, 28/30, Holm p < 0.0001) and is "
          f"EQUIV to its FP32 oracle ({h.r2(facts['t5_ri']['vitg_oracle_64k'])}, -0.08 pp).",
          "realiad_followup.md"),
+        ("Dev-27 DINOv2-S/14 16 KiB & full-complement follow-up?",
+         f"On Dev-27 (100% train), DINOv2-S/14 fits its full complement in 36.8 KiB "
+         f"({h.r2(facts['t5_s14_dev']['s14_lasq_full'])}, EQUIV to PCA-FP16 {h.r2(facts['t5_s14_dev']['s14_pca_fp16'])} "
+         f"at 441.0 KiB, -0.11 pp), and at 16 KiB (15.8 KiB, 36 cols/scale) reaches "
+         f"{h.r2(facts['t5_s14_dev']['s14_lasq_16k'])} vs. {h.r2(facts['t5_s14_dev']['s14_rtn4_peak_16k'])} for peak RTN4 "
+         f"(+0.58 pp, 19/27 classes, INCONC after Holm) and {h.r2(facts['t5_s14_dev']['s14_oracle_16k'])} for its FP32 "
+         f"oracle (-0.21 pp, EQUIV).",
+         "dinov2s_16k_dev27.md"),
+        ("Unified single-run T4 + CPU-4T latency/VRAM & isolated 1,000-SKU RSS?",
+         f"In one unified run across DINOv2-B/S/G (zero blanks), Comp-LDCT-GPTQ4 @ 64 KiB runs in "
+         f"{h.r2(facts['t5_uni']['b14_tot'])} ms on T4 ({h.r2(facts['t5_uni']['b14_sw'])} ms switch, "
+         f"{h.r2(facts['t5_uni']['b14_sc'])} ms score), DINOv2-S in {h.r2(facts['t5_uni']['s14_tot'])} ms, "
+         f"and DINOv2-G in {h.r2(facts['t5_uni']['vitg_tot'])} ms. Isolated child-process RSS Delta across 1,000 SKUs "
+         f"tracks serialized size 1.00x (+{h.r2(facts['t5_uni']['rss_64k'])} MiB vs. +{h.r2(facts['t5_uni']['rss_fp16'])} "
+         f"MiB for PCA-FP16) at {h.r2(facts['t5_uni']['cpu4_sw_s'], 1)} sw/s (CPU-4T) and "
+         f"{h.r2(facts['t5_uni']['gpu_sw_s'], 1)} sw/s (T4).",
+         "systems_unified_table8.md"),
     ]
 
     w.md_sections(
@@ -1469,6 +1486,8 @@ def write_all(w, h, dev: list[dict]) -> dict:
     facts["t5_opt"] = gptq_optimality_dev27(w, h)
     facts["t5_cpu"] = systems_cpu_multisku(w, h)
     facts["t5_ri"] = realiad_followup(w, h)
+    facts["t5_s14_dev"] = dinov2s_16k_dev27(w, h)
+    facts["t5_uni"] = systems_unified_table8(w, h)
     index(w, h, facts)
     return facts
 
@@ -3094,4 +3113,292 @@ def realiad_followup(w, h) -> dict:
         "vitg_b4_gptq_64k": agg["vitg_b4_gptq_64k"]["aupro_05"],
         "vitg_b4_rtn_peak_64k": agg["vitg_b4_rtn_peak_64k"]["aupro_05"],
         "vitg_oracle_64k": agg["vitg_oracle_64k"]["aupro_05"],
+    }
+
+
+T5_S14_DEV27_ORDER = [
+    ("s14_pca_fp16", "PCA-FP16 (uncompressed, D=384)"),
+    ("s14_lasq_full", "Comp-LDCT-GPTQ4 ★ (full comp., <=64 KiB)"),
+    ("s14_pca_gptq4_64k", "PCA-LDCT-GPTQ4 (64 KiB)"),
+    ("s14_lasq_16k", "Comp-LDCT-GPTQ4 ★ (16 KiB)"),
+    ("s14_rtn4_peak_16k", "Comp-LDCT-RTN4 peak (16 KiB)"),
+    ("s14_oracle_16k", "Comp-FP32 oracle (16 KiB cols)"),
+]
+
+
+def dinov2s_16k_dev27(w, h) -> dict:
+    """Dev-27 (100% train) DINOv2-S/14 16 KiB & full-complement follow-up."""
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    raw = h.read_csv("benchmark_100pct/dinov2s_16k_dev27_per_class.csv")
+    meta = h.read_json("benchmark_100pct/dinov2s_16k_dev27_summary.json")
+    assert len(raw) == 162, len(raw)
+
+    by_arm: dict[str, list[dict]] = defaultdict(list)
+    for r in raw:
+        by_arm[r["arm"]].append(r)
+    assert len(by_arm) == 6, len(by_arm)
+
+    agg: dict[str, dict] = {}
+    csv_rows = []
+    main_body = []
+    for arm, label in T5_S14_DEV27_ORDER:
+        rs = by_arm[arm]
+        assert len(rs) == 27, (arm, len(rs))
+        p = h.parse_legacy(arm)
+        mv = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "mvtec_ad")
+        vi = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "visa")
+        au5 = 0.5 * (mv + vi)
+        assert abs(au5 - meta["means"][arm]["aupro_05_pct"]["dev27_macro"]) < 1e-2, arm
+        rec = {
+            "group": rs[0]["group"], "arm_id": arm, "method": p.label, "budget": p.budget or "full",
+            "variant": p.variant, "bits": int(rs[0]["bits"]),
+            "kib": h.eq_macro(rs, "kib"),
+            "cols_392": h.eq_macro(rs, "cols_392"),
+            "cols_784": h.eq_macro(rs, "cols_784"),
+            "mvtec_aupro5": mv, "visa_aupro5": vi, "aupro5": au5,
+            "aupro30": h.eq_macro(rs, "aupro_30_pct"),
+            "pixel_ap": h.eq_macro(rs, "pixel_ap_pct"),
+            "image_auroc": h.eq_macro(rs, "image_auroc_pct"),
+            "energy_ratio": h.eq_macro(rs, "build_energy_ratio"),
+            "encode_ms": h.eq_macro(rs, "encode_ms"),
+        }
+        agg[arm] = rec
+        csv_rows.append(rec)
+        main_body.append([
+            label, h.r2(rec["kib"], 1), f"{rec['cols_392']:.0f}/{rec['cols_784']:.0f}",
+            h.r2(rec["mvtec_aupro5"]), h.r2(rec["visa_aupro5"]), h.r2(rec["aupro5"]),
+            h.r2(rec["pixel_ap"]), h.r2(rec["image_auroc"]), f"{rec['energy_ratio']:.2f}x",
+            h.r2(rec["encode_ms"], 1),
+        ])
+
+    parity_body = []
+    for arm, pm in meta["parity_check"].items():
+        parity_body.append([arm, f"{pm['observed']:.2f}", f"{pm['expected']:.2f}", f"{pm['delta_pp']:+.3f}"])
+
+    ver_map = {"WIN": "WIN", "BETTER": "WIN", "EQUIVALENT": "EQUIV", "INCONCLUSIVE": "INCONC", "WORSE": "LOSS"}
+    con_rows, con_body = [], []
+    for cid, m in meta["paired_stats"].items():
+        ver = ver_map.get(m["verdict"].upper(), m["verdict"].upper())
+        con_rows.append({
+            "contrast": cid, "n_classes": m["total"], "diff_pp": m["delta_pp"],
+            "ci95_lo": m["ci95"][0], "ci95_hi": m["ci95"][1],
+            "classes_won": m["won"], "p_raw": m["p_raw"], "p_holm": m["p_holm"], "verdict": ver,
+        })
+        con_body.append([
+            cid, h.signed(m["delta_pp"]),
+            f"[{h.signed(m['ci95'][0])}, {h.signed(m['ci95'][1])}]",
+            f"{m['won']}/{m['total']}", pv(m["p_raw"]), pv(m["p_holm"]), ver,
+        ])
+
+    intro = [
+        f"Post-hoc Dev-27 100%-train full-frame (256x256, Tesla T4x2, PyTorch {meta['env']['torch']}, "
+        f"Python {meta['env']['python']}, {meta['elapsed_min']:.1f} min) DINOv2-S/14 (392+784 px, blocks 5-8, "
+        "D = 384) follow-up completing the 16 KiB and full-complement comparison on MVTec AD (15 classes) and "
+        "VisA (12 classes).",
+        "Sources: `data/benchmark_100pct/dinov2s_16k_dev27_per_class.csv` (6 arms x 27 classes = 162 rows) and "
+        "`data/benchmark_100pct/dinov2s_16k_dev27_summary.json`; runner: `experiments/run_dinov2s_16k_dev27.py`.",
+    ]
+    sections = [
+        ("1. Dev-27 macro means (50/50 MVTec AD + VisA, DINOv2-S/14)",
+         ["Method", "KiB", "Cols (392/784)", "MVTec AUPRO@5", "VisA AUPRO@5", "Dev-27 AUPRO@5",
+          "Pixel AP", "I-AUROC", "Ratio", "Enc (ms)"],
+         main_body,
+         ["At full complement rank (36.8 KiB, 12.0x smaller than PCA-FP16 at 441.0 KiB), Comp-LDCT-GPTQ4 ★ reaches "
+          "82.62 AUPRO@5 (-0.11 pp class-mean delta vs. PCA-FP16 at 82.74, EQUIV) with identical 51.58 Pixel AP.",
+          "At 16 KiB (15.8 KiB, 36 cols/scale), Comp-LDCT-GPTQ4 ★ reaches 80.97 AUPRO@5 vs. 80.43 for peak RTN4 "
+          "(+0.58 pp across 27 classes, 19/27 won, raw p = 0.0362, Holm p = 0.1086, INCONC) and matches its 16 KiB "
+          "FP32 oracle at 81.20 (-0.21 pp, EQUIV)."]),
+        ("2. Parity check vs. locked Dev-27 DINOv2-S (`benchmark_100pct_cross_backbone.csv`)",
+         ["Arm", "Observed", "Expected", "Delta (pp)"], parity_body,
+         ["Both reference arms reproduce the locked Drive DINOv2-S/14 run within <= 0.08 pp."]),
+        ("3. Paired class-level Wilcoxon + Holm + 10k bootstrap contrasts (27 classes, +/-0.50 pp margin)",
+         ["Contrast", "Delta (pp)", "95% bootstrap CI", "classes won", "p (raw)", "p (Holm)", "verdict"],
+         con_body,
+         ["Class-level paired bootstrap (10,000 resamples) + two-sided Wilcoxon signed-rank test with Holm correction "
+          "across the 4 contrasts."]),
+    ]
+    w.md_sections(
+        "dinov2s_16k_dev27",
+        "Dev-27 DINOv2-S/14 16 KiB and full-complement follow-up (100% train)",
+        intro, sections,
+    )
+    cols = ["group", "arm_id", "method", "budget", "variant", "bits", "kib", "cols_392", "cols_784",
+            "mvtec_aupro5", "visa_aupro5", "aupro5", "aupro30", "pixel_ap", "image_auroc",
+            "energy_ratio", "encode_ms"]
+    w.csv("tables", "dinov2s_16k_dev27", h.fmt_rows(csv_rows, cols, 3), cols)
+    ccols = ["contrast", "n_classes", "diff_pp", "ci95_lo", "ci95_hi", "classes_won", "p_raw", "p_holm", "verdict"]
+    w.csv("tables", "dinov2s_16k_dev27_contrasts", h.fmt_rows(con_rows, ccols, 4), ccols)
+    return {
+        "s14_pca_fp16": agg["s14_pca_fp16"]["aupro5"],
+        "s14_lasq_full": agg["s14_lasq_full"]["aupro5"],
+        "s14_lasq_16k": agg["s14_lasq_16k"]["aupro5"],
+        "s14_rtn4_peak_16k": agg["s14_rtn4_peak_16k"]["aupro5"],
+        "s14_oracle_16k": agg["s14_oracle_16k"]["aupro5"],
+    }
+
+
+UNI_T8_ORDER = [
+    ("lasq_64k_qr", "Comp-LDCT-GPTQ4 ★, 64 KiB (with QR)"),
+    ("lasq_64k_no_qr", "Comp-LDCT-GPTQ4-noQR, 64 KiB (no QR)"),
+    ("comp_int8_256k", "Comp-INT8, 256 KiB"),
+    ("pca_fp16", "PCA-FP16 (uncompressed)"),
+    ("rp_pca_tight_64k", "RP-PCA-Tight-FP16, 64 KiB"),
+    ("s14_lasq_full", "Comp-LDCT-GPTQ4 ★, full comp. (DINOv2-S)"),
+    ("vitg_fp32", "SubspaceAD-G, FP32 (DINOv2-G)"),
+    ("vitg_codec_256k", "SubspaceAD-G + Comp-LDCT-GPTQ4 ★, 256 KiB"),
+    ("vitg_codec_64k", "SubspaceAD-G + Comp-LDCT-GPTQ4 ★, 64 KiB"),
+]
+
+UNI_T8_CATALOG_ORDER = [
+    ("lasq_64k_qr", "Comp-LDCT-GPTQ4 ★, 64 KiB (with QR)"),
+    ("comp_int8_256k", "Comp-INT8, 256 KiB"),
+    ("rp_pca_tight_64k", "RP-PCA-Tight-FP16, 64 KiB"),
+    ("pca_fp16", "PCA-FP16 (uncompressed)"),
+]
+
+
+def systems_unified_table8(w, h) -> dict:
+    """Unified single-run T4 GPU + CPU-4T systems benchmark (zero blanks) & isolated 1,000-SKU RSS."""
+    d = h.read_json("efficiency/systems_unified_table8.json")
+    p1 = d["part1_multisku"]
+    p2 = d["part2_cpu_encode"]
+    p3 = d["part3_unified"]
+
+    uni_rows, p3_body = [], []
+    for key, label in UNI_T8_ORDER:
+        m = p3["rows"][key]
+        g = m["gpu_t4"]
+        c4 = m["cpu_4t"]
+        c1 = m.get("cpu_1t")
+        uni_rows.append({
+            "arm_id": key, "method": label.replace(" ★", ""), "backbone": m["backbone"],
+            "file_kib": m["file_kib"], "decoded_kib": m["decoded_kib"],
+            "t4_switch_p50_ms": g["switch"]["median_ms"], "t4_switch_p95_ms": g["switch"]["p95_ms"],
+            "t4_backbone_p50_ms": g["backbone"]["median_ms"], "t4_score_p50_ms": g["scoring"]["median_ms"],
+            "t4_total_p50_ms": g["total"]["median_ms"], "t4_peak_vram_mib": g["peak_gpu_mib"],
+            "cpu4_switch_p50_ms": c4["switch"]["median_ms"], "cpu4_score_p50_ms": c4["scoring"]["median_ms"],
+            "cpu1_switch_p50_ms": c1["switch"]["median_ms"] if c1 else math.nan,
+            "cpu1_score_p50_ms": c1["scoring"]["median_ms"] if c1 else math.nan,
+        })
+        p3_body.append([
+            label, m["backbone"], f"{m['file_kib']:,.1f}", f"{m['decoded_kib']:,.1f}",
+            f"{g['switch']['median_ms']:.2f}", f"{g['backbone']['median_ms']:.2f}",
+            f"{g['scoring']['median_ms']:.2f}", f"{g['total']['median_ms']:.2f}",
+            f"{g['peak_gpu_mib']:,.1f}",
+            f"{c4['switch']['median_ms']:.2f}", f"{c4['scoring']['median_ms']:.2f}",
+        ])
+
+    bb_body = []
+    for bb_key, bb_lbl in (("dinov2_b14", "DINOv2-B/14 (FP32, 392+784 px)"),
+                           ("dinov2_s14", "DINOv2-S/14 (FP32, 392+784 px)")):
+        for n_th in (4, 1):
+            m = p3["cpu_backbones"][bb_key][f"threads_{n_th}"]
+            bb_body.append([bb_lbl, str(n_th), f"{m['median_ms']:,.1f}", f"{m['p95_ms']:,.1f}", f"{m['iqr_ms']:.1f}"])
+
+    msku_rows, p1_body = [], []
+    enc_rows, p2_body = [], []
+    eig_ms = p2["eigendecomp_2scales_f64"]["median_ms"]
+    for key, label in UNI_T8_CATALOG_ORDER:
+        m = p1["catalogs"][key]
+        fe = p2["full_from_cov"][key]
+        co = p2["codec_only"].get(key)
+        ratio = m["rss_delta_mib"] / m["total_serialized_mib"]
+        msku_rows.append({
+            "arm_id": key, "method": label.replace(" ★", ""),
+            "n_skus": p1["n_skus"], "n_switches": p1["n_switches"],
+            "single_kib": m["single_kib"], "total_serialized_mib": m["total_serialized_mib"],
+            "rss_before_mib": m["rss_before_mib"], "rss_after_mib": m["rss_after_mib"],
+            "rss_delta_mib": m["rss_delta_mib"], "rss_over_ser_ratio": ratio,
+            "cpu_4t_wall_s": m["cpu_switch"]["wall_s"], "cpu_4t_switches_per_s": m["cpu_switch"]["switches_per_sec"],
+            "gpu_wall_s": m["gpu_switch"]["wall_s"], "gpu_switches_per_s": m["gpu_switch"]["switches_per_sec"],
+        })
+        p1_body.append([
+            label, f"{m['single_kib']:,.1f}", f"{m['total_serialized_mib']:,.2f}",
+            f"{m['rss_before_mib']:.1f}", f"+{m['rss_delta_mib']:,.2f}", f"{ratio:.2f}x",
+            f"{m['cpu_switch']['switches_per_sec']:.1f}", f"{m['gpu_switch']['switches_per_sec']:.1f}",
+        ])
+        enc_rows.append({
+            "arm_id": key, "method": label.replace(" ★", ""),
+            "file_kib": fe["file_kib"], "eigendecomp_ms": eig_ms,
+            "full_from_cov_p50_ms": fe["median_ms"], "full_from_cov_p95_ms": fe["p95_ms"],
+            "codec_only_p50_ms": co["median_ms"] if co else math.nan,
+            "codec_only_p95_ms": co["p95_ms"] if co else math.nan,
+        })
+        p2_body.append([
+            label, f"{fe['file_kib']:,.1f}", f"{fe['median_ms']:,.2f}", f"{fe['p95_ms']:,.2f}",
+            f"{co['median_ms']:,.2f}" if co else "joint RP+eigh",
+        ])
+    gptq_only = p2["codec_only"]["gptq4_quant_only_tier5_parity"]
+    enc_rows.append({
+        "arm_id": "gptq4_quant_only_tier5_parity", "method": "Comp-LDCT-GPTQ4 pure quantize_int4_columns",
+        "file_kib": 63.96, "eigendecomp_ms": eig_ms,
+        "full_from_cov_p50_ms": math.nan, "full_from_cov_p95_ms": math.nan,
+        "codec_only_p50_ms": gptq_only["median_ms"], "codec_only_p95_ms": gptq_only["p95_ms"],
+    })
+
+    intro = [
+        f"Unified single-run systems benchmark on one Tesla T4 GPU (batch 1) and 4-thread x86_64 CPU "
+        f"(PyTorch {d['env']['torch']}, Python {d['env']['python']}, elapsed {d['elapsed_min']:.1f} min) "
+        "eliminating cross-run mixing and blank cells across DINOv2-B/14, DINOv2-S/14, and DINOv2-G/14, "
+        "plus isolated child-subprocess 1,000-SKU host RSS measurement and end-to-end CPU-4T encode from covariance.",
+        "Source: `data/efficiency/systems_unified_table8.json`; runner: `experiments/benchmark_table8_unified_systems.py`.",
+    ]
+    sections = [
+        ("1. Unified Tesla T4 GPU & CPU-4T latency, decoded RAM, and peak VRAM (zero blanks)",
+         ["Method", "Backbone", "File (KiB)", "Dec. (KiB)", "T4 Sw (ms)", "T4 Backb (ms)",
+          "T4 Score (ms)", "T4 Total (ms)", "Peak VRAM (MiB)", "CPU-4T Sw (ms)", "CPU-4T Score (ms)"],
+         p3_body,
+         ["All 9 configurations ran consecutively on the same Tesla T4 and x86_64 CPU with verified 0.0 MiB baseline "
+          "GPU memory before each backbone block (`vitg_shared_mib = 1,573.14 MiB`, `vitg_fp32_roundtrip_max_err = 0.0`).",
+          "On T4, Comp-LDCT-GPTQ4 ★ (64 KiB, with QR) runs in 54.86 ms (4.36 ms switch, 1.25 ms score; 1.72 ms switch "
+          "without QR), DINOv2-S in 25.78 ms (2.1x faster), and DINOv2-G in 267.20-276.31 ms (4.9-5.0x slower than DINOv2-B). "
+          "RP-PCA-Tight-FP16 switches in 56.02 ms on T4 (12.8x slower than Comp-LDCT-GPTQ4 ★ with QR) and uses 1,842.2 KiB "
+          "decoded RAM (3.8x larger)."]),
+        ("2. Standalone CPU FP32 backbone forward latency (blocks 5-8 mean, 392+784 px)",
+         ["Backbone", "Threads", "p50 (ms)", "p95 (ms)", "IQR (ms)"], bb_body,
+         ["Standalone FP32 CPU backbone forwards take 3,959.0 ms (4T) / 7,406.3 ms (1T) for DINOv2-B/14 and "
+          "1,487.3 ms (4T) / 2,921.0 ms (1T) for DINOv2-S/14; kept separate from the codec scoring column above."]),
+        ("3. 1,000-SKU catalog storage, isolated-subprocess OS VmRSS Delta & rapid 200-class switching",
+         ["Method", "File (KiB)", "Ser. (MiB)", "RSS Before (MiB)", "RSS Delta (MiB)", "RSS/Ser",
+          "CPU-4T sw/s", "T4 sw/s"],
+         p1_body,
+         ["Each 1,000-SKU catalog is allocated inside a fresh torch-free Python child subprocess (`rss_before ~ 40 MiB`), "
+          "eliminating the glibc freed-arena artifact: OS VmRSS Delta tracks serialized storage at 1.00x across all four "
+          "codecs (+62.71 MiB for Comp-LDCT-GPTQ4 ★ vs. +1,531.50 MiB for PCA-FP16, 24.4x smaller).",
+          "Rapid 200-class switching reaches 62.4 sw/s on CPU-4T (4.7x PCA-FP16, 3.8x RP-PCA-Tight-FP16) and "
+          "225.2 sw/s on Tesla T4 (2.4x PCA-FP16, 11.4x RP-PCA-Tight-FP16)."]),
+        ("4. End-to-end CPU-4T offline encode from covariance (2-scale float64 eigendecomp + codec)",
+         ["Method", "File (KiB)", "Full from cov p50 (ms)", "Full p95 (ms)", "Codec-only p50 (ms)"],
+         p2_body,
+         [f"Shared 2-scale float64 eigendecomposition takes {eig_ms:.2f} ms on CPU-4T; pure `quantize_int4_columns` "
+          f"GPTQ4 takes {gptq_only['median_ms']:.2f} ms (within 5.1% of the 366.5 ms Tier 5 CPU benchmark). "
+          "End-to-end from covariance, Comp-LDCT-GPTQ4 ★ encodes in 466.33 ms vs. 1,913.63 ms for RP-PCA-Tight-FP16 (4.1x faster)."]),
+    ]
+    w.md_sections(
+        "systems_unified_table8",
+        "Unified single-run T4 GPU & CPU-4T systems benchmark and isolated 1,000-SKU scaling",
+        intro, sections,
+    )
+    ucols = ["arm_id", "method", "backbone", "file_kib", "decoded_kib",
+             "t4_switch_p50_ms", "t4_switch_p95_ms", "t4_backbone_p50_ms", "t4_score_p50_ms",
+             "t4_total_p50_ms", "t4_peak_vram_mib", "cpu4_switch_p50_ms", "cpu4_score_p50_ms",
+             "cpu1_switch_p50_ms", "cpu1_score_p50_ms"]
+    w.csv("tables", "systems_unified_table8", h.fmt_rows(uni_rows, ucols, 3), ucols)
+    mcols = ["arm_id", "method", "n_skus", "n_switches", "single_kib", "total_serialized_mib",
+             "rss_before_mib", "rss_after_mib", "rss_delta_mib", "rss_over_ser_ratio",
+             "cpu_4t_wall_s", "cpu_4t_switches_per_s", "gpu_wall_s", "gpu_switches_per_s"]
+    w.csv("tables", "systems_unified_table8_multisku", h.fmt_rows(msku_rows, mcols, 3), mcols)
+    ecols = ["arm_id", "method", "file_kib", "eigendecomp_ms",
+             "full_from_cov_p50_ms", "full_from_cov_p95_ms", "codec_only_p50_ms", "codec_only_p95_ms"]
+    w.csv("tables", "systems_unified_table8_encode", h.fmt_rows(enc_rows, ecols, 3), ecols)
+    return {
+        "b14_tot": p3["rows"]["lasq_64k_qr"]["gpu_t4"]["total"]["median_ms"],
+        "b14_sw": p3["rows"]["lasq_64k_qr"]["gpu_t4"]["switch"]["median_ms"],
+        "b14_sc": p3["rows"]["lasq_64k_qr"]["gpu_t4"]["scoring"]["median_ms"],
+        "s14_tot": p3["rows"]["s14_lasq_full"]["gpu_t4"]["total"]["median_ms"],
+        "vitg_tot": p3["rows"]["vitg_fp32"]["gpu_t4"]["total"]["median_ms"],
+        "rss_64k": p1["catalogs"]["lasq_64k_qr"]["rss_delta_mib"],
+        "rss_fp16": p1["catalogs"]["pca_fp16"]["rss_delta_mib"],
+        "cpu4_sw_s": p1["catalogs"]["lasq_64k_qr"]["cpu_switch"]["switches_per_sec"],
+        "gpu_sw_s": p1["catalogs"]["lasq_64k_qr"]["gpu_switch"]["switches_per_sec"],
     }
