@@ -356,6 +356,26 @@ _BLOCK_PREFIX = {
 _RES_PREFIX_RE = re.compile(r"^res_(\d+(?:_\d+)?)_(.*)$")
 _LOWN_PREFIX_RE = re.compile(r"^lown_N(\d+)_s(\d+)_(.*)$")
 _TIER5_16K_SENS_RE = re.compile(r"^b4_gptq_16k_(g(?:0|1|1e1|1e3|1e4)|off(?:025|050|075))$")
+_LOCAL_GLOB_RE = re.compile(r"^glob_(2s|1s784|1s392)_gptq4_(\d+k)$")
+_LOCAL_UNCOMP_RE = re.compile(r"^uncomp_(1s784|2s_hyb)_k(\d+)$")
+_LOCAL_SUBSPACE_RE = re.compile(
+    r"^(hyb|s784|s392|sym|asym)_k(\d+(?:_\d+)?)_(?:b([234])_(gptq|rtn)|(oracle))_(\d+k)(?:_([a-z0-9]+))?$"
+)
+_LOCAL_SUFFIX_LABELS = {
+    "altroute": "routing=nearest",
+    "near": "routing=nearest",
+    "minall": "routing=min_all",
+    "fdivm": "fusion=div_m",
+    "fraw": "fusion=raw",
+    "fmax": "fusion=max",
+    "fgeom": "fusion=geom",
+    "fw2575": "weights=0.25/0.75",
+    "mufp16": "means=fp16",
+    "muldct": "means=int8_ldct",
+    "noshrink": "no shrinkage",
+    "calreg": "cal=reg",
+    "sp2080": "split=20/80",
+}
 _TIER5_SENS_LABELS = {
     "g0": "damping gamma=0",
     "g1e4": "damping gamma=1e-4",
@@ -471,6 +491,35 @@ def _parse(arm: str, backbone: str | None) -> Parsed:
     t5_sens = _TIER5_16K_SENS_RE.match(stem)
     if t5_sens:
         return Parsed("Comp-LDCT-GPTQ4", budget="16k", variant=_TIER5_SENS_LABELS[t5_sens.group(1)], **attrs)
+
+    lg = _LOCAL_GLOB_RE.match(stem)
+    if lg:
+        sc_tok, b_tok = lg.groups()
+        sc = "392+784" if sc_tok == "2s" else sc_tok[2:]
+        return Parsed("Comp-LDCT-GPTQ4", budget=b_tok, scales=sc, **attrs)
+
+    lu = _LOCAL_UNCOMP_RE.match(stem)
+    if lu:
+        arch_tok, k_tok = lu.groups()
+        sc = "784" if arch_tok == "1s784" else "392+784"
+        k_lbl = f"1/{k_tok}" if arch_tok == "2s_hyb" else k_tok
+        return Parsed("Comp-FP32", budget="full", scales=sc, variant=f"local {arch_tok} K={k_lbl}", **attrs)
+
+    ls = _LOCAL_SUBSPACE_RE.match(stem)
+    if ls:
+        arch_tok, k_tok, bits_tok, solver_tok, ora_tok, b_tok, suf_tok = ls.groups()
+        sc = "784" if arch_tok == "s784" else ("392" if arch_tok == "s392" else "392+784")
+        if ora_tok:
+            method = "Comp-FP32"
+        elif solver_tok == "gptq":
+            method = f"Comp-LDCT-GPTQ{bits_tok}"
+        else:
+            method = f"Comp-LDCT-RTN{bits_tok}"
+        k_lbl = f"1/{k_tok}" if arch_tok == "hyb" else (f"{k_tok}/{k_tok}" if arch_tok == "sym" else k_tok.replace("_", "/"))
+        var_parts = [f"local {arch_tok} K={k_lbl}"]
+        if suf_tok:
+            var_parts.append(_LOCAL_SUFFIX_LABELS.get(suf_tok, suf_tok))
+        return Parsed(method, budget=b_tok, scales=sc, variant="; ".join(var_parts), **attrs)
 
     tag = _TAG_RE.match(stem)
     if tag:

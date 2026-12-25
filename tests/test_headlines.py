@@ -428,3 +428,38 @@ def test_tier5_dinov2s_16k_dev27_and_unified_table8_headlines():
     assert round(float(enc["lasq_64k_qr"]["full_from_cov_p50_ms"]), 2) == 466.33
     assert round(float(enc["rp_pca_tight_64k"]["full_from_cov_p50_ms"]), 2) == 1913.63
     assert round(float(enc["gptq4_quant_only_tier5_parity"]["codec_only_p50_ms"]), 2) == 347.97
+
+
+def test_local_subspace_lasq_headlines():
+    ri = {r["arm_id"]: r for r in _rows("local_subspace_lasq")}
+    assert len(ri) == 35
+    assert round(float(ri["glob_2s_gptq4_64k"]["aupro5"]), 2) == 89.18
+    assert round(float(ri["glob_2s_gptq4_256k"]["aupro5"]), 2) == 90.14
+    assert round(float(ri["hyb_k8_b2_gptq_64k"]["aupro5"]), 2) == 87.70
+    assert round(float(ri["hyb_k16_b4_gptq_64k"]["aupro5"]), 2) == 80.51
+    assert round(float(ri["hyb_k16_oracle_64k"]["aupro5"]), 2) == 80.53
+    assert round(float(ri["hyb_k16_b4_rtn_64k"]["aupro5"]), 2) == 71.88
+    assert round(float(ri["hyb_k16_b2_gptq_64k"]["aupro5"]), 2) == 85.58
+    assert round(float(ri["hyb_k16_b2_rtn_64k"]["aupro5"]), 2) == 51.53
+    assert round(float(ri["hyb_k32_b2_gptq_256k"]["aupro5"]), 2) == 90.02
+    assert round(float(ri["hyb_k32_b2_gptq_256k"]["pixel_ap"]), 3) == 44.235
+    assert round(float(ri["hyb_k32_b2_gptq_256k"]["image_auroc"]), 2) == 89.20
+    assert round(float(ri["hyb_k32_b2_gptq_256k"]["multipart_aupro5"]), 3) == 89.675
+    assert round(float(ri["hyb_k32_b2_gptq_256k"]["smooth_aupro5"]), 2) == 88.15
+
+    dev = {r["arm_id"]: r for r in _rows("local_subspace_lasq_dev27")}
+    assert len(dev) == 87
+    assert round(float(dev["glob_2s_gptq4_64k"]["aupro5"]), 2) == 84.39
+    assert round(float(dev["hyb_k32_b2_gptq_256k"]["aupro5"]), 2) == 85.02
+
+    lc = {(r["benchmark"], r["contrast"]): r for r in _rows("local_subspace_lasq_contrasts")}
+    assert lc[("realiad", "hyb_16k_k4_b2_gptq_vs_rtn")]["verdict"] == "WIN"
+    assert lc[("realiad", "hyb_64k_k16_b4_gptq_vs_rtn")]["verdict"] == "WIN"
+    assert lc[("realiad", "hyb_64k_k16_b2_gptq_vs_rtn")]["verdict"] == "WIN"
+    assert lc[("realiad", "hyb64k_k8b2_vs_glob64k_A5")]["verdict"] == "LOSS"
+    assert lc[("realiad", "hyb256k_k32b2_vs_glob64k_A5")]["verdict"] == "WIN"
+    assert lc[("realiad", "hyb256k_k32b2_vs_glob256k_IAUC")]["verdict"] == "WIN"
+    assert lc[("realiad", "hyb256k_k32b2_vs_LocalSubAD_B_PAP")]["verdict"] == "WIN"
+    assert lc[("realiad", "MP7_hyb256k_k32b2_vs_glob256k_A5")]["verdict"] == "WIN"
+    assert lc[("realiad", "MP7_hyb256k_k32b2_vs_glob256k_IAUC")]["verdict"] == "WIN"
+    assert lc[("realiad", "routing_top2_vs_nearest_64k_A5")]["verdict"] == "WIN"

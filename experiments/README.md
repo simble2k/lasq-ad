@@ -24,6 +24,7 @@ Platform-agnostic experiment runners that reproduce the 100%-train ablation stud
 | [`run_realiad_followup.py`](run_realiad_followup.py) | Follow-up 30-class Real-IAD runner covering `DINOv2-S/14` (full complement & 16 KiB), `DINOv2-B/14` stronger RTN + 2/3/4-bit at 16/64 KiB, and `DINOv2-G/14` 64 KiB RTN/oracle control (reproduces `realiad_followup.md`, Tracks 1–3; T4 x2 auto-parallel / T4 x1). |
 | [`run_dinov2s_16k_dev27.py`](run_dinov2s_16k_dev27.py) | Dev-27 100%-train `DINOv2-S/14` 16 KiB & full-complement runner (`PCA-FP16`, `Comp-LDCT-GPTQ4` full/16 KiB, `PCA-LDCT-GPTQ4`, `Comp-LDCT-RTN4` 16 KiB, and 16 KiB FP32 oracle; reproduces `dinov2s_16k_dev27.md`; T4 x2 auto-parallel / T4 x1). |
 | [`benchmark_table8_unified_systems.py`](benchmark_table8_unified_systems.py) | Unified Table 8 systems benchmark combining isolated-subprocess 1,000-SKU OS VmRSS scaling, CPU-4T offline encode cost, and single-run T4 GPU + CPU-4T latency/RAM/VRAM across DINOv2-B/S/G (reproduces `systems_unified_table8.md`). |
+| [`run_local_subspace_lasq.py`](run_local_subspace_lasq.py) | Unified single-file Local-Subspace LASQ-AD runner (16–256 KiB, 4/3/2-bit) combining the shared local codec engine, Stage 1 Dev-27 87-arm sweep (`--stage dev27`), Stage 2 Real-IAD 6-shard 35-arm runner (`--stage realiad`), and Stage 3 shard merger & statistical evaluator (`--stage merge`; reproduces `local_subspace_lasq.md`). |
 | [`extract_heatmaps.py`](extract_heatmaps.py) | Extracts 2-model (`PCA-FP16` vs. `Comp-LDCT-GPTQ4`) 256×256 qualitative bundles for 11 selected classes. |
 | [`extract_qualitative_pool.py`](extract_qualitative_pool.py) | Extracts the full 26-class × 8-slot multi-model qualitative pool (6 DINOv2-B codecs + `PatchCore-Edge` + Stage 2 `SubspaceAD-G` on 8 flagship classes). |
 
@@ -64,6 +65,12 @@ python experiments/run_dinov2s_16k_dev27.py             # add --self-test for sy
 
 # 3i. Unified Table 8 systems benchmark (isolated 1,000-SKU RSS, CPU-4T encode, T4 + CPU-4T latency)
 python experiments/benchmark_table8_unified_systems.py  # add --quick --mock-encoder for fast dry-run
+
+# 3j. Local-Subspace LASQ-AD unified runner (Dev-27 87 arms, Real-IAD 6-shard 35 arms, merge & stats)
+python experiments/run_local_subspace_lasq.py --stage dev27
+python experiments/run_local_subspace_lasq.py --stage realiad --shard 1
+python experiments/run_local_subspace_lasq.py --stage merge shard1.zip ... --out-dir ./outputs/merged_realiad
+python experiments/run_local_subspace_lasq.py --self-test  # synthetic D=768 CPU/GPU verification
 
 # 4. Multi-model qualitative pool extraction (GPU) -> interactive HTML gallery & LNCS figures (CPU)
 python experiments/extract_qualitative_pool.py --out-dir ./outputs/qualitative_pool

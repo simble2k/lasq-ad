@@ -842,6 +842,17 @@ def index(w, h, facts: dict) -> None:
          f"MiB for PCA-FP16) at {h.r2(facts['t5_uni']['cpu4_sw_s'], 1)} sw/s (CPU-4T) and "
          f"{h.r2(facts['t5_uni']['gpu_sw_s'], 1)} sw/s (T4).",
          "systems_unified_table8.md"),
+        ("Can compressed local subspaces improve multi-part & I-AUROC (16-256 KiB)?",
+         f"Across Dev-27 (87 arms) and Real-IAD (30 classes, 35 arms), global Comp-LDCT-GPTQ4 stays best at <= 64 KiB "
+         f"(Real-IAD 64 KiB {h.r2(facts['local_sub']['ri_glob64'])} vs best local {h.r2(facts['local_sub']['ri_hyb64_b2'])}, "
+         f"LOSS -1.48 pp due to K-way column starvation; GPTQ matches its 64 KiB local FP32 oracle "
+         f"{h.r2(facts['local_sub']['ri_hyb64_k16b4'])} vs {h.r2(facts['local_sub']['ri_hyb64_ora'])} and beats RTN by "
+         f"+8.63/+34.05/+49.58 pp). At 256 KiB, 2-bit Hybrid Local (K=1/32, 252.8 KiB, 303x smaller than "
+         f"LocalSubspaceAD-B) reaches {h.r2(facts['local_sub']['ri_hyb256_b2'])} AUPRO@5, "
+         f"{h.r2(facts['local_sub']['ri_hyb256_pap'])} Pixel AP (+6.93 pp WIN vs LocalSubspaceAD-B), and "
+         f"{h.r2(facts['local_sub']['ri_hyb256_iauc'])} I-AUROC (+1.41 pp WIN vs global 256 KiB on 25/30 classes; "
+         f"+3.62 pp WIN on 7/7 multi-part classes without collapsing on smooth classes).",
+         "local_subspace_lasq.md"),
     ]
 
     w.md_sections(
@@ -1488,6 +1499,7 @@ def write_all(w, h, dev: list[dict]) -> dict:
     facts["t5_ri"] = realiad_followup(w, h)
     facts["t5_s14_dev"] = dinov2s_16k_dev27(w, h)
     facts["t5_uni"] = systems_unified_table8(w, h)
+    facts["local_sub"] = local_subspace_lasq(w, h)
     index(w, h, facts)
     return facts
 
@@ -3401,4 +3413,445 @@ def systems_unified_table8(w, h) -> dict:
         "rss_fp16": p1["catalogs"]["pca_fp16"]["rss_delta_mib"],
         "cpu4_sw_s": p1["catalogs"]["lasq_64k_qr"]["cpu_switch"]["switches_per_sec"],
         "gpu_sw_s": p1["catalogs"]["lasq_64k_qr"]["gpu_switch"]["switches_per_sec"],
+    }
+
+
+LOCAL_MULTIPART_CLASSES = ("switch", "audiojack", "pcb", "regulator", "transistor1", "usb", "terminalblock")
+LOCAL_SMOOTH_CLASSES = ("porcelain_doll", "phone_battery", "plastic_plug", "rolled_strip_base", "toothbrush", "fire_hood")
+
+LOCAL_RI_DISPLAY = [
+    ("glob_2s_gptq4_16k", "Global Comp-LDCT-GPTQ4 ★ (16 KiB)"),
+    ("hyb_k4_b4_gptq_16k", "Local Hybrid K=1/4, 4-bit GPTQ (16 KiB)"),
+    ("hyb_k4_b2_gptq_16k", "Local Hybrid K=1/4, 2-bit GPTQ (16 KiB)"),
+    ("hyb_k4_b2_rtn_16k", "Local Hybrid K=1/4, 2-bit RTN (16 KiB)"),
+    ("hyb_k8_b2_gptq_32k", "Local Hybrid K=1/8, 2-bit GPTQ (32 KiB)"),
+    ("glob_2s_gptq4_64k", "Global Comp-LDCT-GPTQ4 ★ (64 KiB, main)"),
+    ("glob_1s784_gptq4_64k", "Global 784-only Comp-LDCT-GPTQ4 (64 KiB)"),
+    ("hyb_k8_b4_gptq_64k", "Local Hybrid K=1/8, 4-bit GPTQ (64 KiB)"),
+    ("hyb_k8_b2_gptq_64k", "Local Hybrid K=1/8, 2-bit GPTQ (64 KiB, best local 64K)"),
+    ("hyb_k16_b4_gptq_64k", "Local Hybrid K=1/16, 4-bit GPTQ (64 KiB)"),
+    ("hyb_k16_b4_rtn_64k", "Local Hybrid K=1/16, 4-bit RTN (64 KiB)"),
+    ("hyb_k16_oracle_64k", "Local Hybrid K=1/16, FP32 Oracle (64 KiB cols)"),
+    ("hyb_k16_b2_gptq_64k", "Local Hybrid K=1/16, 2-bit GPTQ (64 KiB)"),
+    ("hyb_k16_b2_rtn_64k", "Local Hybrid K=1/16, 2-bit RTN (64 KiB)"),
+    ("hyb_k16_b4_gptq_64k_altroute", "Local Hybrid K=1/16, 4-bit GPTQ, nearest routing (64 KiB)"),
+    ("s784_k16_b4_gptq_64k", "Local 784-only K=16, 4-bit GPTQ (64 KiB)"),
+    ("s784_k16_b2_gptq_64k", "Local 784-only K=16, 2-bit GPTQ (64 KiB)"),
+    ("asym_k4_16_b4_gptq_64k", "Local Asym K=4/16, 4-bit GPTQ (64 KiB)"),
+    ("sym_k8_b4_gptq_64k", "Local Sym K=8/8, 4-bit GPTQ (64 KiB)"),
+    ("hyb_k16_b4_gptq_128k", "Local Hybrid K=1/16, 4-bit GPTQ (128 KiB)"),
+    ("hyb_k16_b2_gptq_128k", "Local Hybrid K=1/16, 2-bit GPTQ (128 KiB)"),
+    ("glob_2s_gptq4_256k", "Global Comp-LDCT-GPTQ4 ★ (256 KiB cap, full comp.)"),
+    ("hyb_k32_b4_gptq_256k", "Local Hybrid K=1/32, 4-bit GPTQ (256 KiB)"),
+    ("hyb_k32_b2_gptq_256k", "Local Hybrid K=1/32, 2-bit GPTQ (256 KiB, best local)"),
+    ("hyb_k64_b4_gptq_256k", "Local Hybrid K=1/64, 4-bit GPTQ (256 KiB)"),
+    ("s784_k64_b4_gptq_256k", "Local 784-only K=64, 4-bit GPTQ (256 KiB)"),
+    ("asym_k4_32_b4_gptq_256k", "Local Asym K=4/32, 4-bit GPTQ (256 KiB)"),
+]
+
+LOCAL_DEV27_DISPLAY = [
+    ("glob_2s_gptq4_16k", "Global Comp-LDCT-GPTQ4 ★ (16 KiB)"),
+    ("glob_2s_gptq4_64k", "Global Comp-LDCT-GPTQ4 ★ (64 KiB)"),
+    ("glob_2s_gptq4_256k", "Global Comp-LDCT-GPTQ4 ★ (256 KiB cap)"),
+    ("uncomp_1s784_k16", "Uncompressed FP32 Local 784 K=16 (ceiling)"),
+    ("uncomp_1s784_k32", "Uncompressed FP32 Local 784 K=32 (ceiling)"),
+    ("uncomp_1s784_k64", "Uncompressed FP32 Local 784 K=64 (ceiling)"),
+    ("uncomp_2s_hyb_k16", "Uncompressed FP32 Local Hybrid K=1/16 (ceiling)"),
+    ("hyb_k4_b2_gptq_16k", "Local Hybrid K=1/4, 2-bit GPTQ (16 KiB)"),
+    ("hyb_k4_b2_rtn_16k", "Local Hybrid K=1/4, 2-bit RTN (16 KiB)"),
+    ("hyb_k8_b2_gptq_64k", "Local Hybrid K=1/8, 2-bit GPTQ (64 KiB)"),
+    ("hyb_k16_b4_gptq_64k", "Local Hybrid K=1/16, 4-bit GPTQ (64 KiB, default)"),
+    ("hyb_k16_b4_rtn_64k", "Local Hybrid K=1/16, 4-bit RTN (64 KiB)"),
+    ("hyb_k16_oracle_64k", "Local Hybrid K=1/16, FP32 Oracle (64 KiB cols)"),
+    ("hyb_k16_b2_gptq_64k", "Local Hybrid K=1/16, 2-bit GPTQ (64 KiB)"),
+    ("hyb_k16_b2_rtn_64k", "Local Hybrid K=1/16, 2-bit RTN (64 KiB)"),
+    ("hyb_k16_b4_gptq_64k_near", "Ablation @ 64K: routing=nearest"),
+    ("hyb_k16_b4_gptq_64k_minall", "Ablation @ 64K: routing=min_all"),
+    ("hyb_k16_b4_gptq_64k_fdivm", "Ablation @ 64K: fusion=div_m"),
+    ("hyb_k16_b4_gptq_64k_fraw", "Ablation @ 64K: fusion=raw"),
+    ("hyb_k16_b4_gptq_64k_mufp16", "Ablation @ 64K: means=fp16"),
+    ("hyb_k16_b4_gptq_64k_noshrink", "Ablation @ 64K: no shrinkage (n0=0)"),
+    ("hyb_k16_b2_gptq_128k", "Local Hybrid K=1/16, 2-bit GPTQ (128 KiB)"),
+    ("hyb_k32_b4_gptq_256k", "Local Hybrid K=1/32, 4-bit GPTQ (256 KiB)"),
+    ("hyb_k32_b2_gptq_256k", "Local Hybrid K=1/32, 2-bit GPTQ (256 KiB, best local)"),
+    ("hyb_k64_b2_gptq_256k", "Local Hybrid K=1/64, 2-bit GPTQ (256 KiB)"),
+    ("s784_k16_b4_gptq_64k", "Local 784-only K=16, 4-bit GPTQ (64 KiB)"),
+    ("s784_k16_b2_gptq_64k", "Local 784-only K=16, 2-bit GPTQ (64 KiB)"),
+]
+
+
+def local_subspace_lasq(w, h) -> dict:
+    """Consolidated Local-Subspace LASQ-AD study across Dev-27 (87 arms) and Real-IAD (30 classes, 35 arms)."""
+    pv = lambda p: "< 0.0001" if p < 1e-4 else f"{p:.4f}"  # noqa: E731
+    ri_raw = h.read_csv("sota_lowmem/local_subspace_realiad_per_class.csv")
+    ri_meta = h.read_json("sota_lowmem/local_subspace_realiad_summary.json")
+    dev_raw = h.read_csv("benchmark_100pct/local_subspace_dev27_per_class.csv")
+    dev_meta = h.read_json("benchmark_100pct/local_subspace_dev27_summary.json")
+    sota_raw = h.read_csv("sota_lowmem/sota_lowmem_per_class.csv")
+
+    assert len(ri_raw) == 1050, len(ri_raw)
+    assert len(dev_raw) == 2349, len(dev_raw)
+
+    # SOTA seed-0 baselines on Real-IAD
+    sota_ri: dict[str, dict[str, dict]] = defaultdict(dict)
+    for r in sota_raw:
+        if r.get("dataset") == "realiad" and int(r.get("seed", -1)) == 0:
+            sota_ri[r["method_id"]][r["category"]] = r
+
+    def _sota_macro(mid: str, subset: tuple[str, ...] | None = None) -> dict:
+        mp = sota_ri[mid]
+        ks = [c for c in sorted(mp) if subset is None or c in subset]
+        return {
+            "kib": h.mean(h.fnum(mp[c]["class_bytes"]) / 1024.0 for c in ks),
+            "aupro5": h.mean(h.fnum(mp[c]["aupro_05_pct"]) for c in ks),
+            "pixel_ap": h.mean(h.fnum(mp[c]["pixel_ap_pct"]) for c in ks),
+            "image_auroc": h.mean(h.fnum(mp[c]["image_auroc_pct"]) for c in ks),
+        }
+
+    # 1) Aggregate all 35 Real-IAD arms
+    ri_order: list[str] = []
+    ri_by_arm: dict[str, list[dict]] = defaultdict(list)
+    ri_by_ac: dict[tuple[str, str], dict] = {}
+    for r in ri_raw:
+        if r["arm"] not in ri_by_arm:
+            ri_order.append(r["arm"])
+        ri_by_arm[r["arm"]].append(r)
+        ri_by_ac[(r["arm"], r["cls"])] = r
+    assert len(ri_order) == 35, len(ri_order)
+
+    ri_agg: dict[str, dict] = {}
+    ri_csv_rows = []
+    for arm in ri_order:
+        rs = ri_by_arm[arm]
+        assert len(rs) == 30, (arm, len(rs))
+        p = h.parse_legacy(arm)
+        mp_rs = [x for x in rs if x["cls"] in LOCAL_MULTIPART_CLASSES]
+        sm_rs = [x for x in rs if x["cls"] in LOCAL_SMOOTH_CLASSES]
+        rec = {
+            "group": rs[0]["group"], "arm_id": arm, "method": p.label, "arch": rs[0]["arch"],
+            "budget": p.budget or "full", "variant": p.variant, "bits": int(rs[0]["bits"]),
+            "kib": h.mean(h.fnum(x["kib"]) for x in rs),
+            "cols_scale0": h.mean(h.fnum(x["cols_scale0"]) for x in rs),
+            "cols_scale1": h.mean(h.fnum(x["cols_scale1"]) for x in rs),
+            "k_eff_scale0": h.mean(h.fnum(x["k_eff_scale0"]) for x in rs),
+            "k_eff_scale1": h.mean(h.fnum(x["k_eff_scale1"]) for x in rs),
+            "aupro5": h.mean(h.fnum(x["aupro_05_pct"]) for x in rs),
+            "small_aupro5": h.mean(h.fnum(x["small_aupro_05_pct"]) for x in rs),
+            "aupro30": h.mean(h.fnum(x["aupro_30_pct"]) for x in rs),
+            "pixel_ap": h.mean(h.fnum(x["pixel_ap_pct"]) for x in rs),
+            "image_auroc": h.mean(h.fnum(x["image_auroc_pct"]) for x in rs),
+            "multipart_aupro5": h.mean(h.fnum(x["aupro_05_pct"]) for x in mp_rs),
+            "multipart_pixel_ap": h.mean(h.fnum(x["pixel_ap_pct"]) for x in mp_rs),
+            "multipart_image_auroc": h.mean(h.fnum(x["image_auroc_pct"]) for x in mp_rs),
+            "smooth_aupro5": h.mean(h.fnum(x["aupro_05_pct"]) for x in sm_rs),
+            "smooth_pixel_ap": h.mean(h.fnum(x["pixel_ap_pct"]) for x in sm_rs),
+            "smooth_image_auroc": h.mean(h.fnum(x["image_auroc_pct"]) for x in sm_rs),
+            "obj_h_gamma": h.mean(h.fnum(x["obj_h_gamma"]) for x in rs),
+            "energy_ratio": h.mean(h.fnum(x["build_energy_ratio"]) for x in rs),
+            "delta_spec_norm": h.mean(h.fnum(x["delta_spec_norm"]) for x in rs),
+            "sigma_min_uhat": h.mean(h.fnum(x["sigma_min_uhat"]) for x in rs),
+            "prop1_delta_lt_1_pct": 100.0 * h.mean(h.fnum(x["prop1_delta_lt_1_frac"]) for x in rs),
+            "prop1_bound_pass_pct": 100.0 * h.mean(h.fnum(x["prop1_bound_pass_frac"]) for x in rs),
+            "encode_ms": h.mean(h.fnum(x["encode_ms"]) for x in rs),
+            "load_ms": h.mean(h.fnum(x["load_ms"]) for x in rs),
+        }
+        assert abs(rec["aupro5"] - ri_meta["arms"][arm]["aupro_05_pct"]) < 1e-2, arm
+        ri_agg[arm] = rec
+        ri_csv_rows.append(rec)
+
+    ri_body = []
+    for arm, label in LOCAL_RI_DISPLAY:
+        r = ri_agg[arm]
+        ri_body.append([
+            label, f"{r['kib']:.1f}", f"{r['cols_scale0']:.0f}/{r['cols_scale1']:.0f}",
+            f"{r['k_eff_scale0']:.0f}/{r['k_eff_scale1']:.0f}",
+            h.r2(r["aupro5"]), h.r2(r["small_aupro5"]), h.r2(r["pixel_ap"]), h.r2(r["image_auroc"]),
+            h.r2(r["multipart_aupro5"]), h.r2(r["smooth_aupro5"]),
+            f"{r['energy_ratio']:.2f}x", f"{r['prop1_delta_lt_1_pct']:.1f}%",
+        ])
+    for mid, label, cols_lbl, k_lbl in (
+        ("ours_bplus_256k", "Ref: Comp-INT8 (256 KiB, SOTA CSV)", "full", "1/1"),
+        ("local_subspace_b", "Ref: LocalSubspaceAD-B (76.5 MiB, uncompressed)", "full", "0/128"),
+        ("subspacead_g", "Ref: SubspaceAD-G (5.7 MiB, DINOv2-G)", "full", "0/1"),
+    ):
+        sm_all = _sota_macro(mid)
+        sm_mp = _sota_macro(mid, LOCAL_MULTIPART_CLASSES)
+        sm_sm = _sota_macro(mid, LOCAL_SMOOTH_CLASSES)
+        ri_body.append([
+            label, f"{sm_all['kib']:,.1f}", cols_lbl, k_lbl,
+            h.r2(sm_all["aupro5"]), "", h.r2(sm_all["pixel_ap"]), h.r2(sm_all["image_auroc"]),
+            h.r2(sm_mp["aupro5"]), h.r2(sm_sm["aupro5"]), "1.00x" if mid != "ours_bplus_256k" else "", "",
+        ])
+
+    # 2) Subgroup breakdown table (Multi-Part vs Smooth)
+    sub_body = []
+    for arm, label in (
+        ("glob_2s_gptq4_64k", "Global Comp-LDCT-GPTQ4 ★ (64 KiB)"),
+        ("glob_2s_gptq4_256k", "Global Comp-LDCT-GPTQ4 ★ (256 KiB cap)"),
+        ("hyb_k8_b2_gptq_64k", "Local Hybrid K=1/8, 2-bit GPTQ (64 KiB)"),
+        ("hyb_k16_b2_gptq_128k", "Local Hybrid K=1/16, 2-bit GPTQ (128 KiB)"),
+        ("hyb_k32_b2_gptq_256k", "Local Hybrid K=1/32, 2-bit GPTQ (256 KiB)"),
+    ):
+        r = ri_agg[arm]
+        sub_body.append([
+            label, f"{r['kib']:.1f}",
+            h.r2(r["multipart_aupro5"]), h.r2(r["multipart_pixel_ap"]), h.r2(r["multipart_image_auroc"]),
+            h.r2(r["smooth_aupro5"]), h.r2(r["smooth_pixel_ap"]), h.r2(r["smooth_image_auroc"]),
+        ])
+    lsb_all = _sota_macro("local_subspace_b")
+    lsb_mp = _sota_macro("local_subspace_b", LOCAL_MULTIPART_CLASSES)
+    lsb_sm = _sota_macro("local_subspace_b", LOCAL_SMOOTH_CLASSES)
+    sub_body.append([
+        "Ref: LocalSubspaceAD-B (uncompressed, K=128)", f"{lsb_all['kib']:,.1f}",
+        h.r2(lsb_mp["aupro5"]), h.r2(lsb_mp["pixel_ap"]), h.r2(lsb_mp["image_auroc"]),
+        h.r2(lsb_sm["aupro5"]), h.r2(lsb_sm["pixel_ap"]), h.r2(lsb_sm["image_auroc"]),
+    ])
+
+    # 3) Paired Real-IAD contrasts (recomputed deterministically via _sota_paired + _sota_holm)
+    ri_cls = sorted({r["cls"] for r in ri_raw})
+    def _ri_diff(a1: str, a2: str, met: str = "aupro_05_pct", subset: tuple[str, ...] | None = None) -> list[float]:
+        ks = [c for c in ri_cls if subset is None or c in subset]
+        if a2.startswith("sota:"):
+            mid = a2.split(":", 1)[1]
+            return [h.fnum(ri_by_ac[(a1, c)][met]) - h.fnum(sota_ri[mid][c][met]) for c in ks]
+        return [h.fnum(ri_by_ac[(a1, c)][met]) - h.fnum(ri_by_ac[(a2, c)][met]) for c in ks]
+
+    ri_contrast_families = [
+        ("realiad_gptq_vs_rtn_oracle", [
+            ("hyb_16k_k4_b2_gptq_vs_rtn", "hyb_k4_b2_gptq_16k", "hyb_k4_b2_rtn_16k", "aupro_05_pct", None),
+            ("hyb_64k_k16_b4_gptq_vs_rtn", "hyb_k16_b4_gptq_64k", "hyb_k16_b4_rtn_64k", "aupro_05_pct", None),
+            ("hyb_64k_k16_b2_gptq_vs_rtn", "hyb_k16_b2_gptq_64k", "hyb_k16_b2_rtn_64k", "aupro_05_pct", None),
+            ("hyb_64k_k16_b4_gptq_vs_oracle", "hyb_k16_b4_gptq_64k", "hyb_k16_oracle_64k", "aupro_05_pct", None),
+        ]),
+        ("realiad_bitwidth_2b_vs_4b", [
+            ("hyb_16k_k4_b2_vs_b4", "hyb_k4_b2_gptq_16k", "hyb_k4_b4_gptq_16k", "aupro_05_pct", None),
+            ("hyb_32k_k8_b2_vs_b4", "hyb_k8_b2_gptq_32k", "hyb_k8_b4_gptq_32k", "aupro_05_pct", None),
+            ("hyb_64k_k8_b2_vs_b4", "hyb_k8_b2_gptq_64k", "hyb_k8_b4_gptq_64k", "aupro_05_pct", None),
+            ("hyb_64k_k16_b2_vs_b4", "hyb_k16_b2_gptq_64k", "hyb_k16_b4_gptq_64k", "aupro_05_pct", None),
+            ("hyb_128k_k16_b2_vs_b4", "hyb_k16_b2_gptq_128k", "hyb_k16_b4_gptq_128k", "aupro_05_pct", None),
+            ("hyb_256k_k32_b2_vs_b4", "hyb_k32_b2_gptq_256k", "hyb_k32_b4_gptq_256k", "aupro_05_pct", None),
+            ("s784_64k_k16_b2_vs_b4", "s784_k16_b2_gptq_64k", "s784_k16_b4_gptq_64k", "aupro_05_pct", None),
+        ]),
+        ("realiad_local_vs_global", [
+            ("hyb64k_k8b2_vs_glob64k_A5", "hyb_k8_b2_gptq_64k", "glob_2s_gptq4_64k", "aupro_05_pct", None),
+            ("hyb128k_k16b2_vs_glob64k_A5", "hyb_k16_b2_gptq_128k", "glob_2s_gptq4_64k", "aupro_05_pct", None),
+            ("hyb256k_k32b2_vs_glob64k_A5", "hyb_k32_b2_gptq_256k", "glob_2s_gptq4_64k", "aupro_05_pct", None),
+            ("hyb256k_k32b2_vs_glob256k_A5", "hyb_k32_b2_gptq_256k", "glob_2s_gptq4_256k", "aupro_05_pct", None),
+            ("hyb256k_k32b2_vs_glob256k_PAP", "hyb_k32_b2_gptq_256k", "glob_2s_gptq4_256k", "pixel_ap_pct", None),
+            ("hyb256k_k32b2_vs_glob256k_IAUC", "hyb_k32_b2_gptq_256k", "glob_2s_gptq4_256k", "image_auroc_pct", None),
+            ("hyb256k_k32b2_vs_glob64k_IAUC", "hyb_k32_b2_gptq_256k", "glob_2s_gptq4_64k", "image_auroc_pct", None),
+        ]),
+        ("realiad_local_vs_baselines", [
+            ("hyb256k_k32b2_vs_CompINT8_256k_A5", "hyb_k32_b2_gptq_256k", "sota:ours_bplus_256k", "aupro_05_pct", None),
+            ("hyb256k_k32b2_vs_CompINT8_256k_IAUC", "hyb_k32_b2_gptq_256k", "sota:ours_bplus_256k", "image_auroc_pct", None),
+            ("hyb256k_k32b2_vs_LocalSubAD_B_A5", "hyb_k32_b2_gptq_256k", "sota:local_subspace_b", "aupro_05_pct", None),
+            ("hyb256k_k32b2_vs_LocalSubAD_B_PAP", "hyb_k32_b2_gptq_256k", "sota:local_subspace_b", "pixel_ap_pct", None),
+            ("hyb256k_k32b2_vs_LocalSubAD_B_IAUC", "hyb_k32_b2_gptq_256k", "sota:local_subspace_b", "image_auroc_pct", None),
+        ]),
+        ("realiad_multipart_7cls", [
+            ("MP7_hyb256k_k32b2_vs_glob256k_A5", "hyb_k32_b2_gptq_256k", "glob_2s_gptq4_256k", "aupro_05_pct", LOCAL_MULTIPART_CLASSES),
+            ("MP7_hyb256k_k32b2_vs_glob256k_IAUC", "hyb_k32_b2_gptq_256k", "glob_2s_gptq4_256k", "image_auroc_pct", LOCAL_MULTIPART_CLASSES),
+            ("MP7_hyb256k_k32b2_vs_LocalSubAD_B_A5", "hyb_k32_b2_gptq_256k", "sota:local_subspace_b", "aupro_05_pct", LOCAL_MULTIPART_CLASSES),
+        ]),
+        ("realiad_smooth_6cls", [
+            ("SM6_hyb256k_k32b2_vs_LocalSubAD_B_A5", "hyb_k32_b2_gptq_256k", "sota:local_subspace_b", "aupro_05_pct", LOCAL_SMOOTH_CLASSES),
+        ]),
+        ("realiad_routing", [
+            ("routing_top2_vs_nearest_64k_A5", "hyb_k16_b4_gptq_64k", "hyb_k16_b4_gptq_64k_altroute", "aupro_05_pct", None),
+            ("routing_top2_vs_nearest_64k_PAP", "hyb_k16_b4_gptq_64k", "hyb_k16_b4_gptq_64k_altroute", "pixel_ap_pct", None),
+        ]),
+    ]
+    con_csv_rows, ri_con_body = [], []
+    for fam, specs in ri_contrast_families:
+        raw_res = []
+        for cname, a1, a2, met, sub in specs:
+            diffs = _ri_diff(a1, a2, met, sub)
+            raw_res.append((cname, met, len(diffs), _sota_paired(diffs)))
+        adj = _sota_holm([x[3][3] for x in raw_res])
+        for (cname, met, n_cls, (d, lo, hi, p_raw, won, ver)), ph in zip(raw_res, adj):
+            if ver in ("WIN", "LOSS") and ph >= 0.05:
+                ver = "INCONC"
+            con_csv_rows.append({
+                "benchmark": "realiad", "family": fam, "contrast": cname, "metric": met,
+                "n_classes": n_cls, "diff_pp": d, "ci95_lo": lo, "ci95_hi": hi,
+                "classes_won": won, "p_raw": p_raw, "p_holm": ph, "verdict": ver,
+            })
+            ri_con_body.append([
+                fam, cname, h.signed(d), f"[{h.signed(lo)}, {h.signed(hi)}]",
+                f"{won}/{n_cls}", pv(ph), ver,
+            ])
+
+    # 4) Aggregate all 87 Dev-27 arms (equal-dataset macro = 0.5 MVTec + 0.5 VisA)
+    dev_order: list[str] = []
+    dev_by_arm: dict[str, list[dict]] = defaultdict(list)
+    for r in dev_raw:
+        if r["arm"] not in dev_by_arm:
+            dev_order.append(r["arm"])
+        dev_by_arm[r["arm"]].append(r)
+    assert len(dev_order) == 87, len(dev_order)
+
+    dev_agg: dict[str, dict] = {}
+    dev_csv_rows = []
+    for arm in dev_order:
+        rs = dev_by_arm[arm]
+        assert len(rs) == 27, (arm, len(rs))
+        p = h.parse_legacy(arm)
+        mv = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "mvtec_ad")
+        vi = h.mean(h.fnum(x["aupro_05_pct"]) for x in rs if x["dataset"] == "visa")
+        au5 = 0.5 * (mv + vi)
+        assert abs(au5 - dev_meta["arms"][arm]["aupro_05_pct"]) < 1e-2, arm
+        rec = {
+            "group": rs[0]["group"], "arm_id": arm, "method": p.label, "arch": rs[0]["arch"],
+            "budget": p.budget or "full", "variant": p.variant, "bits": int(rs[0]["bits"]),
+            "kib": h.eq_macro(rs, "kib"),
+            "cols_scale0": h.eq_macro(rs, "cols_scale0"),
+            "cols_scale1": h.eq_macro(rs, "cols_scale1"),
+            "mvtec_aupro5": mv, "visa_aupro5": vi, "aupro5": au5,
+            "aupro30": h.eq_macro(rs, "aupro_30_pct"),
+            "pixel_ap": h.eq_macro(rs, "pixel_ap_pct"),
+            "image_auroc": h.eq_macro(rs, "image_auroc_pct"),
+            "energy_ratio": h.eq_macro(rs, "build_energy_ratio"),
+            "prop1_delta_lt_1_pct": 100.0 * h.eq_macro(rs, "prop1_delta_lt_1_frac"),
+            "encode_ms": h.eq_macro(rs, "encode_ms"),
+            "score_ms": h.eq_macro(rs, "score_ms"),
+        }
+        dev_agg[arm] = rec
+        dev_csv_rows.append(rec)
+
+    dev_body = []
+    for arm, label in LOCAL_DEV27_DISPLAY:
+        r = dev_agg[arm]
+        dev_body.append([
+            label, f"{r['kib']:,.1f}", f"{r['cols_scale0']:.0f}/{r['cols_scale1']:.0f}",
+            h.r2(r["mvtec_aupro5"]), h.r2(r["visa_aupro5"]), h.r2(r["aupro5"]),
+            h.r2(r["pixel_ap"]), h.r2(r["image_auroc"]), f"{r['energy_ratio']:.2f}x",
+        ])
+
+    # Include Dev-27 summary contrasts in CSV
+    ver_map = {"WIN": "WIN", "BETTER": "WIN", "EQUIVALENT": "EQUIV", "INCONCLUSIVE": "INCONC", "WORSE": "LOSS", "LOSS": "LOSS"}
+    for fam, cmap in dev_meta.get("contrasts", {}).items():
+        for cname, st in cmap.items():
+            con_csv_rows.append({
+                "benchmark": "dev27", "family": fam, "contrast": cname, "metric": "aupro_05_pct",
+                "n_classes": st["total"], "diff_pp": st["delta_pp"],
+                "ci95_lo": st["ci95"][0], "ci95_hi": st["ci95"][1],
+                "classes_won": st["won"], "p_raw": st["p_raw"], "p_holm": st["p_holm"],
+                "verdict": ver_map.get(st["verdict"].upper(), st["verdict"].upper()),
+            })
+
+    # 5) Parity table across both Dev-27 and Real-IAD
+    parity_body = []
+    for arm, pm in dev_meta.get("parity", {}).items():
+        parity_body.append(["Dev-27 (27 classes)", arm, "AUPRO@5", f"{pm['observed']:.2f}", f"{pm['expected']:.2f}", f"{pm['delta_pp']:+.3f}"])
+    for arm, mdict in ri_meta.get("parity", {}).items():
+        for met, pm in mdict.items():
+            parity_body.append(["Real-IAD (30 classes)", arm, met, f"{pm['observed']:.2f}", f"{pm['expected']:.2f}", f"{pm['delta_pp']:+.3f}"])
+
+    intro = [
+        "Consolidated post-hoc study evaluating whether the LASQ-AD codec (complement + left DCT + covariance-weighted GPTQ) "
+        "transfers to compressed local subspaces across 16-256 KiB and 4/3/2-bit precision on Dev-27 (15 MVTec AD + 12 VisA, "
+        "87 arms, Kaggle T4x2) and Real-IAD (all 30 classes, 5 views pooled, 35 arms across 5 Colab T4 + 1 Kaggle T4x2 shards).",
+        "Sources: `data/benchmark_100pct/local_subspace_dev27_{per_class.csv,summary.json}` (2,349 rows) and "
+        "`data/sota_lowmem/local_subspace_realiad_{per_class.csv,summary.json}` (1,050 rows); "
+        "unified single-file runner: `experiments/run_local_subspace_lasq.py`.",
+    ]
+    sections = [
+        (
+            "1. Real-IAD (30 classes): Consolidated budget frontier (16-256 KiB) & reference baselines",
+            ["Method", "KiB", "Cols (c0/c1)", "K (k0/k1)", "AUPRO@5", "Small-A5", "Pixel AP", "I-AUROC",
+             "Multi-Part A5", "Smooth A5", "Ratio", "||Delta||_2<1"],
+            ri_body,
+            ["At <= 64 KiB, global Comp-LDCT-GPTQ4 ★ (89.18 AUPRO@5, 40.16 Pixel AP, 87.58 I-AUROC) remains strictly better "
+             "than every local-subspace configuration (best local at 64 KiB: 87.70 AUPRO@5, -1.48 pp LOSS). Local 4-bit GPTQ "
+             "at 64 KiB (80.51) matches its same-column FP32 oracle (80.53, -0.02 pp), proving the loss at <= 64 KiB comes from "
+             "K-way column starvation (only 5-12 cols/cluster) rather than quantization error.",
+             "At 256 KiB, trading precision for complement columns via 2-bit Hybrid Local (`hyb_k32_b2_gptq_256k`, 252.8 KiB, "
+             "K=1/32, 192/31 cols, 303x smaller than LocalSubspaceAD-B) reaches 90.02 AUPRO@5, 44.24 Pixel AP (highest of all "
+             "35 arms), and 89.20 I-AUROC (+1.41 pp WIN vs global 256 KiB on 25/30 classes; +1.61 pp WIN vs global 64 KiB on 26/30).",
+             "Theoretical caveat: all 4-bit local arms keep ||Delta||_2 < 1 on 100% of clusters, whereas 2-bit local arms operate "
+             "empirically outside Proposition 1's explicit ||Delta||_2 < 1 regime (3.3% of clusters for `hyb_k32_b2_gptq_256k`, "
+             "mean ||Delta||_2 = 1.555, ratio 3.21x)."],
+        ),
+        (
+            "2. Real-IAD (30 classes): Multi-Part (7 classes) vs. Smooth (6 classes) subgroup breakdown",
+            ["Method", "KiB", "MP AUPRO@5", "MP Pixel AP", "MP I-AUROC", "SM AUPRO@5", "SM Pixel AP", "SM I-AUROC"],
+            sub_body,
+            ["Multi-Part (7 classes): switch, audiojack, pcb, regulator, transistor1, usb, terminalblock. "
+             "Smooth (6 classes): porcelain_doll, phone_battery, plastic_plug, rolled_strip_base, toothbrush, fire_hood.",
+             "`hyb_k32_b2_gptq_256k` lifts Multi-Part AUPRO@5 from 88.35 to 89.68 (+1.32 pp WIN, 6/7) and Multi-Part I-AUROC "
+             "from 84.68 to 88.29 (+3.62 pp WIN, 7/7; e.g. terminalblock +9.63 pp, regulator +7.27 pp) while keeping Smooth "
+             "AUPRO@5 at 88.15 (+10.44 pp above LocalSubspaceAD-B's 77.71 collapse on 6/6 smooth classes). It still trails "
+             "uncompressed K=128 LocalSubspaceAD-B (93.32) on Multi-Part AUPRO@5 by -3.64 pp."],
+        ),
+        (
+            "3. Real-IAD (30 classes): Paired class-level statistical contrasts (Wilcoxon + Holm, +/-0.50 pp)",
+            ["Family", "Contrast", "Delta (pp)", "95% CI", "Won", "p (Holm)", "Verdict"],
+            ri_con_body,
+            ["GPTQ transfers decisively to local subspaces: +49.58 pp (16 KiB 2-bit, 30/30), +34.05 pp (64 KiB 2-bit, 30/30), "
+             "and +8.63 pp (64 KiB 4-bit, 28/30) over peak RTN, while matching its 64 KiB FP32 oracle (-0.02 pp). "
+             "Trading 4-bit -> 2-bit at fixed (K, budget) gains +3.38 to +10.93 pp across all 7 pairs (29-30/30 classes, WIN)."],
+        ),
+        (
+            "4. Dev-27 (27 classes, 100%-train): Consolidated frontier, uncompressed ceilings & 64 KiB design ablations",
+            ["Method / ablation", "KiB", "Cols (c0/c1)", "MVTec A5", "VisA A5", "Dev-27 A5", "Pixel AP", "I-AUROC", "Ratio"],
+            dev_body,
+            ["Dev-27 exhibits the exact same budget crossover as Real-IAD: global Comp-LDCT-GPTQ4 ★ leads at <= 64 KiB "
+             "(84.39 vs best local 83.33), while `hyb_k32_b2_gptq_256k` (253.0 KiB) matches global 256 KiB AUPRO@5 "
+             "(85.02 vs 85.13) with higher I-AUROC (97.56 vs 97.36). All 87 Dev-27 arms live in `local_subspace_lasq_dev27.csv`."],
+        ),
+        (
+            "5. Parity checks (Dev-27 & Real-IAD) and uniform configuration audit",
+            ["Benchmark", "Anchor arm", "Metric", "Observed", "Expected", "Delta (pp)"],
+            parity_body,
+            ["All Dev-27 frontier arms and all 6 Real-IAD shards ran with the exact same uniform default configuration "
+             "(`routing=top2`, `fusion_mode=fuse_eq`, `mean_mode=int8_res`, Empirical-Bayes covariance shrinkage n0=768, "
+             "scale_weights=0.40/0.60), ensuring strict apples-to-apples comparability across all 57 classes.",
+             "Note on encode latency: because `HessianCholeskyCache` caches float64 Cholesky factors across arms sharing K, "
+             "cold-start offline encode time at K=32 is ~1.7 s/class (`hyb_k32_b4_gptq_128k`: 1,664.5 ms) vs 519.6 ms warm-cache "
+             "for `hyb_k32_b2_gptq_256k`; load time is 11.2 ms/class."],
+        ),
+    ]
+    w.md_sections(
+        "local_subspace_lasq",
+        "Local-Subspace LASQ-AD across Dev-27 (27 classes) and Real-IAD (30 classes), 16-256 KiB",
+        intro, sections,
+        ["Machine-readable CSVs: `local_subspace_lasq.csv` (all 35 Real-IAD arms), "
+         "`local_subspace_lasq_dev27.csv` (all 87 Dev-27 arms), and `local_subspace_lasq_contrasts.csv`."],
+    )
+
+    ri_cols = [
+        "group", "arm_id", "method", "arch", "budget", "variant", "bits", "kib",
+        "cols_scale0", "cols_scale1", "k_eff_scale0", "k_eff_scale1",
+        "aupro5", "small_aupro5", "aupro30", "pixel_ap", "image_auroc",
+        "multipart_aupro5", "multipart_pixel_ap", "multipart_image_auroc",
+        "smooth_aupro5", "smooth_pixel_ap", "smooth_image_auroc",
+        "obj_h_gamma", "energy_ratio", "delta_spec_norm", "sigma_min_uhat",
+        "prop1_delta_lt_1_pct", "prop1_bound_pass_pct", "encode_ms", "load_ms",
+    ]
+    w.csv("tables", "local_subspace_lasq", h.fmt_rows(ri_csv_rows, ri_cols, 3), ri_cols)
+
+    dev_cols = [
+        "group", "arm_id", "method", "arch", "budget", "variant", "bits", "kib",
+        "cols_scale0", "cols_scale1", "mvtec_aupro5", "visa_aupro5", "aupro5",
+        "aupro30", "pixel_ap", "image_auroc", "energy_ratio", "prop1_delta_lt_1_pct",
+        "encode_ms", "score_ms",
+    ]
+    w.csv("tables", "local_subspace_lasq_dev27", h.fmt_rows(dev_csv_rows, dev_cols, 3), dev_cols)
+
+    ccols = [
+        "benchmark", "family", "contrast", "metric", "n_classes",
+        "diff_pp", "ci95_lo", "ci95_hi", "classes_won", "p_raw", "p_holm", "verdict",
+    ]
+    w.csv("tables", "local_subspace_lasq_contrasts", h.fmt_rows(con_csv_rows, ccols, 4), ccols)
+
+    return {
+        "ri_glob64": ri_agg["glob_2s_gptq4_64k"]["aupro5"],
+        "ri_glob256": ri_agg["glob_2s_gptq4_256k"]["aupro5"],
+        "ri_hyb64_b2": ri_agg["hyb_k8_b2_gptq_64k"]["aupro5"],
+        "ri_hyb64_k16b4": ri_agg["hyb_k16_b4_gptq_64k"]["aupro5"],
+        "ri_hyb64_ora": ri_agg["hyb_k16_oracle_64k"]["aupro5"],
+        "ri_hyb256_b2": ri_agg["hyb_k32_b2_gptq_256k"]["aupro5"],
+        "ri_hyb256_pap": ri_agg["hyb_k32_b2_gptq_256k"]["pixel_ap"],
+        "ri_hyb256_iauc": ri_agg["hyb_k32_b2_gptq_256k"]["image_auroc"],
+        "dev_hyb256_b2": dev_agg["hyb_k32_b2_gptq_256k"]["aupro5"],
     }

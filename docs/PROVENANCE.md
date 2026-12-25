@@ -38,7 +38,7 @@ The original repository also locks 12 core files by SHA-256 (`data/protocol/stag
 
 ## Data (`data/`)
 
-126 files, from eight sources.
+130 files, from eight sources.
 
 **83 files from the original Git repository.** They were selected from its three MANIFEST files (`sc203_bplus/results/MANIFEST.csv`, `stage7_v3_optim/MANIFEST.csv`, `stage8_paper_closure/MANIFEST.csv`).
 - `tools/collect_data.py` read them from the Git object store of commit `83e9a29`.
@@ -96,7 +96,7 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 - `subspacead_g_dev27_per_class.csv` and `subspacead_g_dev27_contrasts.csv`: 540 per-class rows (15 MVTec AD + 12 VisA × 20 arms) and 15 paired image-cluster bootstrap contrasts exported from `sc203_subspacead_g_results_export.zip` (Drive file ID `1KAeIm_BE4aJR7rwKmtqoUlfV0rAvt15K`).
 - `subspacead_g_run_metadata.json`: model settings and SHA-256 digests of the source archives (provenance only).
 
-**17 follow-up Kaggle Tesla T4 / T4×2 files (`data/benchmark_100pct/`, `data/sota_lowmem/`, `data/efficiency/`).** Post-hoc reviewer ablations and unified systems profiling (all scripts in `experiments/`):
+**21 follow-up Kaggle / Colab Tesla T4 / T4×2 files (`data/benchmark_100pct/`, `data/sota_lowmem/`, `data/efficiency/`).** Post-hoc reviewer ablations and unified systems profiling (all scripts in `experiments/`):
 - `benchmark_100pct/rppca_16_32_dev27_per_class.csv` (54 rows: `RP-PCA-Tight-FP16` @ 16/32 KiB) and `benchmark_100pct/rtn4_32_128_dev27_per_class.csv` (108 rows: `Comp-LDCT-RTN4` & `Comp-RTN4` @ 32/128 KiB), extending the 100%-train Dev-27 track from 86 to 92 arms.
 - `benchmark_100pct/bits_rotations_dev27_per_class.csv` (513 rows: 27 Dev-27 classes × 19 arms) and `bits_rotations_dev27_summary.json`: post-hoc 2/3/4-bit quantization and orthogonal rotation (DCT-II, Block-Hadamard-256, 3-seed Haar) sweep (`experiments/run_bits_rotations_dev27.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
 - `sota_lowmem/realiad_gptq4_vs_rtn4_per_class.csv` (180 rows: 30 Real-IAD classes × 6 arms) and `realiad_gptq4_vs_rtn4_summary.json`: paired 30-class Real-IAD ablation of `Comp-LDCT-GPTQ4` vs. `Comp-LDCT-RTN4` vs. `Comp-FP32` oracle at 64 KiB and 16 KiB (`experiments/run_realiad_gptq4_vs_rtn4.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
@@ -107,6 +107,8 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 - `sota_lowmem/realiad_followup_vitg_per_class.csv` (90 rows: 3 arms × 30 Real-IAD classes) and `realiad_followup_vitg_summary.json`: Track 3 (`DINOv2-G/14`, 672 px, blocks 22–28, D = 1,536, 64 KiB) paired `Comp-LDCT-GPTQ4` vs. `Comp-LDCT-RTN4` peak vs. `Comp-FP32` oracle control (`experiments/run_realiad_followup.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
 - `benchmark_100pct/dinov2s_16k_dev27_per_class.csv` (162 rows: 6 `DINOv2-S/14` arms × 27 Dev-27 classes) and `dinov2s_16k_dev27_summary.json`: post-hoc Dev-27 100%-train `DINOv2-S/14` full-complement and 16 KiB (`Comp-LDCT-GPTQ4`, `Comp-LDCT-RTN4` peak, `Comp-FP32` oracle) follow-up (`experiments/run_dinov2s_16k_dev27.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
 - `efficiency/systems_unified_table8.json`: unified single-run Tesla T4 GPU + 4-thread x86_64 CPU latency, decoded RAM, and peak VRAM across all 9 DINOv2-B/S/G configurations (zero blanks), isolated child-subprocess 1,000-SKU OS VmRSS scaling and 200-class switching, and end-to-end CPU-4T offline encode from covariance (`experiments/benchmark_table8_unified_systems.py`, Kaggle x86_64 + Tesla T4, Python 3.13.16, PyTorch 2.11.0+cu130).
+- `benchmark_100pct/local_subspace_dev27_per_class.csv` (2,349 rows: 87 arms × 27 Dev-27 classes) and `local_subspace_dev27_summary.json`: post-hoc Local-Subspace LASQ-AD (16–256 KiB, 4/3/2-bit, uncompressed local ceilings, and 4-axis local mechanism ablations) on Dev-27 (`experiments/run_local_subspace_lasq.py --stage dev27`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
+- `sota_lowmem/local_subspace_realiad_per_class.csv` (1,050 rows: 35 arms × 30 Real-IAD classes) and `local_subspace_realiad_summary.json`: merged 6-shard Real-IAD 30-class Local-Subspace LASQ-AD study (`experiments/run_local_subspace_lasq.py --stage realiad` / `--stage merge`; 5 Google Colab T4 shards on Python 3.13.18 / PyTorch 2.14.1+cu130 + 1 Kaggle T4×2 shard on Python 3.13.16 / PyTorch 2.11.0+cu130; uniform default config `top2`, `fuse_eq`, `int8_res`, Empirical-Bayes shrinkage $n_0=768$).
 
 `.gitattributes` keeps Git from changing any byte in `data/`. `data/MANIFEST.csv` has these columns:
 - `path`: the file in this repository

@@ -82,7 +82,8 @@ reported separately:
 [CPU latency & 1,000-SKU scaling](results/tables/systems_cpu_multisku.md),
 [Real-IAD DINOv2-S/B/G follow-up](results/tables/realiad_followup.md),
 [Dev-27 DINOv2-S/14 16 KiB follow-up](results/tables/dinov2s_16k_dev27.md),
-[unified T4 + CPU-4T systems & isolated 1,000-SKU RSS](results/tables/systems_unified_table8.md).
+[unified T4 + CPU-4T systems & isolated 1,000-SKU RSS](results/tables/systems_unified_table8.md),
+[Local-Subspace LASQ-AD across Dev-27 & Real-IAD](results/tables/local_subspace_lasq.md).
 
 ### Qualitative heatmaps (100 %-train full-frame, 256×256)
 
@@ -183,6 +184,7 @@ python -m pytest                       # codec parity with the original code, me
 | Real-IAD DINOv2-S/B/G follow-up | [realiad_followup](results/tables/realiad_followup.md) | `python experiments/run_realiad_followup.py` |
 | Dev-27 DINOv2-S/14 16 KiB follow-up | [dinov2s_16k_dev27](results/tables/dinov2s_16k_dev27.md) | `python experiments/run_dinov2s_16k_dev27.py` |
 | Unified T4 + CPU-4T systems & isolated 1,000-SKU RSS | [systems_unified_table8](results/tables/systems_unified_table8.md) | `python experiments/benchmark_table8_unified_systems.py` |
+| Local-Subspace LASQ-AD (Dev-27 87 arms + Real-IAD 30 classes) | [local_subspace_lasq](results/tables/local_subspace_lasq.md) | `python experiments/run_local_subspace_lasq.py --stage dev27\|realiad\|merge` |
 
 Where each data file comes from (commit, archive, SHA-256): [docs/PROVENANCE.md](docs/PROVENANCE.md) and
 [data/MANIFEST.csv](data/MANIFEST.csv).
@@ -194,7 +196,7 @@ Where each data file comes from (commit, archive, SHA-256): [docs/PROVENANCE.md]
 | [`sc203/`](sc203/) | The codec and detector: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank and QR loader (`bank.py`), scoring (`scoring.py`), metrics (`metrics.py`), class-level statistics (`stats.py`), feature extractors (`features.py`), method names (`naming.py`) |
 | [`experiments/`](experiments/README.md) | GPU runners: 100 %-train ablation suite, SubspaceAD-G compression, latency/VRAM profiler, dataset loaders, same-feature baselines |
 | [`benchmark/`](benchmark/README.md) | Harness of the low-memory comparison (competitor code fetched at pinned commits, not redistributed) |
-| [`data/`](data/README.md) | 126 per-class result files with SHA-256 in `data/MANIFEST.csv` |
+| [`data/`](data/README.md) | 130 per-class result files with SHA-256 in `data/MANIFEST.csv` |
 | [`results/`](results/tables/README.md) | Generated tables (Markdown + CSV), figures (PNG + SVG) and per-class rows |
 | [`assets/heatmaps/`](assets/heatmaps/) | Qualitative 256×256 heatmaps, per-class [`panels/`](assets/heatmaps/panels/), and compressed bundles (`scripts/render_heatmaps.py`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |
