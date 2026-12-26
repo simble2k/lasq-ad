@@ -206,9 +206,10 @@ Where each data file comes from (commit, archive, SHA-256): [docs/PROVENANCE.md]
 | [`lasq_ad/`](lasq_ad/) | The codec and detector: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank and QR loader (`bank.py`), scoring (`scoring.py`), metrics (`metrics.py`), class-level statistics (`stats.py`), feature extractors (`features.py`), method names (`naming.py`) |
 | [`experiments/`](experiments/README.md) | GPU runners: 100 %-train ablation suite, SubspaceAD-G compression, latency/VRAM profiler, dataset loaders, same-feature baselines |
 | [`benchmark/`](benchmark/README.md) | Harness of the low-memory comparison (competitor code fetched at pinned commits, not redistributed) |
-| [`data/`](data/README.md) | 130 per-class result files with SHA-256 in `data/MANIFEST.csv` |
+| [`data/`](data/README.md) | 130 result, summary, and lock files with SHA-256 in `data/MANIFEST.csv` |
 | [`results/`](results/tables/README.md) | Generated tables (Markdown + CSV), figures (PNG + SVG) and per-class rows |
 | [`assets/heatmaps/`](assets/heatmaps/) | Qualitative 256×256 heatmaps, per-class [`panels/`](assets/heatmaps/panels/), and compressed bundles (`scripts/render_heatmaps.py`) |
+| [`assets/paper_figures/`](assets/paper_figures/) | Quantitative LNCS report figures (`scripts/build_paper_plots.py`) |
 | [`docs/`](docs/) | [METHOD](docs/METHOD.md), [RESULTS](docs/RESULTS.md), [PROVENANCE](docs/PROVENANCE.md) |
 | [`examples/`](examples/), [`tests/`](tests/), [`scripts/`](scripts/), [`tools/`](tools/) | CPU demo; tests; table builder and integrity gates; one-off tools that pulled data and parity fixtures from the original code base |
 

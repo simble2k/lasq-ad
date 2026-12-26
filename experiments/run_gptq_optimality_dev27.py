@@ -992,9 +992,15 @@ def paired_stats_family(
 # ==============================================================================
 # Repo & Dataset Setup
 # ==============================================================================
-def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
-    repo_dir = repo_dir_override if repo_dir_override is not None else REPO_DIR
-    if repo_dir_override is None:
+def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps: bool = True) -> Path:
+    local_checkout = Path(__file__).resolve().parents[1]
+    if repo_dir_override is not None:
+        repo_dir = repo_dir_override
+    elif (local_checkout / "lasq_ad" / "features.py").is_file():
+        repo_dir = local_checkout
+    else:
+        repo_dir = REPO_DIR
+    if install_deps and repo_dir_override is None and repo_dir == REPO_DIR:
         for pkg in ("timm", "huggingface_hub", "scipy"):
             try:
                 __import__(pkg)
@@ -1591,7 +1597,7 @@ def build_outputs(all_rows: list[dict], *, smoke_test: bool, elapsed_min: float,
 # Fast Local CPU Self-Test (verifies all solvers, exact budgets, monotonic CD, Prop 1)
 # ==============================================================================
 def run_self_test(repo_dir_override: Path | None) -> int:
-    ensure_deps_and_repo(repo_dir_override)
+    ensure_deps_and_repo(repo_dir_override, install_deps=False)
     from experiments.streaming_pca import OnlineCovAccumulator
 
     print("=== Running Tier 5 Local CPU Self-Test (all 41 main arms on synthetic spectrum) ===", flush=True)

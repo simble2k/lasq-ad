@@ -1081,8 +1081,8 @@ def run_smoke_test(out_dir: Path, groups: set[str], bootstrap_resamples: int) ->
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    ap = argparse.ArgumentParser(description="SC203 100%-train full-frame complete ablation runner")
-    ap.add_argument("--sc203-repo", type=Path, default=None, help="Path containing the lasq_ad package")
+    ap = argparse.ArgumentParser(description="LASQ-AD 100%-train full-frame complete ablation runner")
+    ap.add_argument("--repo-dir", "--sc203-repo", dest="repo_dir", type=Path, default=None, help="Path containing the lasq_ad package")
     ap.add_argument("--datasets", nargs="+", choices=["mvtec_ad", "visa"], default=["mvtec_ad", "visa"])
     ap.add_argument("--categories", nargs="+", default=None, help="Optional subset of categories to run")
     ap.add_argument("--mvtec-root", type=Path, default=None, help="MVTec AD root (auto-discovered if omitted)")
@@ -1106,6 +1106,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.repo_dir is not None:
+        repo_path = str(args.repo_dir.resolve())
+        if repo_path not in sys.path:
+            sys.path.insert(0, repo_path)
     groups = set(ALL_GROUPS) if "all" in args.groups else set(args.groups)
     n_boot = 0 if args.no_bootstrap else int(args.bootstrap_resamples)
 

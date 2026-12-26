@@ -119,7 +119,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps:
         repo_dir = local_checkout
     else:
         repo_dir = DEFAULT_REPO_DIR
-    if install_deps and repo_dir_override is None:
+    if install_deps and repo_dir_override is None and repo_dir == DEFAULT_REPO_DIR:
         for pkg in ("timm", "huggingface_hub", "scipy"):
             try:
                 __import__(pkg)

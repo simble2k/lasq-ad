@@ -102,7 +102,7 @@ The published runs were split over several Kaggle notebooks; each produced a res
 exported with:
 
 ```bash
-python scripts/merge_results.py ketqua_phan1.zip ketqua_phan2.zip ketqua_phan3.zip ketqua_stfpm.zip   # seed 0
+python scripts/merge_results.py ketqua_phan1.zip ketqua_phan2.zip ketqua_phan3_FINAL.zip ketqua_stfpm.zip   # seed 0
 python scripts/merge_extra.py   ketqua_them1.zip ketqua_them2.zip ketqua_them3.zip ketqua_them4.zip   # seeds 1-2 + add-on
 python scripts/export_for_repo.py ../data/sota_lowmem                                                # per-class CSVs
 cd .. && python scripts/build_results.py                                                             # tables in results/

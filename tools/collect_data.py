@@ -217,7 +217,16 @@ def main() -> int:
             "in_original_manifest": "no (no Drive manifest)",
             "line_endings": "crlf" if b"\r\n" in blob else "lf",
         })
-    with open(data / "MANIFEST.csv", "w", encoding="utf-8", newline="") as fh:
+    # Preserve any rows for newer tracks (100%-train, SOTA low-mem, SubspaceAD-G, follow-ups)
+    # already recorded in data/MANIFEST.csv outside this original 90-file extractor.
+    manifest_path = data / "MANIFEST.csv"
+    seen_paths = {r["path"] for r in rows}
+    if manifest_path.exists():
+        with open(manifest_path, encoding="utf-8", newline="") as fh:
+            for existing in csv.DictReader(fh):
+                if existing["path"] not in seen_paths:
+                    rows.append(existing)
+    with open(manifest_path, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)

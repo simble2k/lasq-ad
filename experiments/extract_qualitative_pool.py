@@ -164,15 +164,15 @@ def ensure_packages() -> None:
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", *missing], check=True)
 
 
-def ensure_sc203_repo(repo_dir: Path | None = None) -> Path:
+def ensure_lasq_ad_repo(repo_dir: Path | None = None) -> Path:
     """Locate local lasq-ad repo or shallow-clone it into /tmp."""
     candidates: list[Path] = []
     if repo_dir is not None:
         candidates.append(repo_dir)
     here = Path(__file__).resolve()
     candidates.extend([
-        here.parents[2] / "Final-Final" / "sc203-kilobyte-subspaces",
-        Path("/tmp/sc203_repo"),
+        here.parents[1],
+        Path("/tmp/lasq-ad"),
         WORK_ROOT / "lasq-ad",
         WORK_ROOT / "sc203-kilobyte-subspaces",  # name before the repository was renamed
     ])
@@ -183,7 +183,7 @@ def ensure_sc203_repo(repo_dir: Path | None = None) -> Path:
             print(f"[setup] Using lasq_ad repo: {cand}", flush=True)
             return cand
 
-    clone_dst = Path("/tmp/sc203_repo")
+    clone_dst = Path("/tmp/lasq-ad")
     if clone_dst.exists():
         shutil.rmtree(clone_dst, ignore_errors=True)
     print(f"[setup] Cloning {REPO_URL} -> {clone_dst} ...", flush=True)
@@ -1043,7 +1043,7 @@ def load_split_with_normals(
 def run_pipeline(args: argparse.Namespace) -> int:
     t0_all = time.perf_counter()
     ensure_packages()
-    ensure_sc203_repo(Path(args.repo_dir) if args.repo_dir else None)
+    ensure_lasq_ad_repo(Path(args.repo_dir) if args.repo_dir else None)
 
     from lasq_ad.bank import encode_bank, load_bank
     from lasq_ad.features import load_dinov2_encoder

@@ -67,9 +67,15 @@ EXPECTED_DEV27_PARITY: dict[str, float] = {
 }
 
 
-def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
-    repo_dir = repo_dir_override if repo_dir_override is not None else REPO_DIR
-    if repo_dir_override is None:
+def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps: bool = True) -> Path:
+    local_checkout = Path(__file__).resolve().parents[1]
+    if repo_dir_override is not None:
+        repo_dir = repo_dir_override
+    elif (local_checkout / "lasq_ad" / "features.py").is_file():
+        repo_dir = local_checkout
+    else:
+        repo_dir = REPO_DIR
+    if install_deps and repo_dir_override is None and repo_dir == REPO_DIR:
         for pkg in ("timm", "huggingface_hub", "scipy"):
             try:
                 __import__(pkg)
@@ -613,9 +619,10 @@ def main() -> None:
     ap.add_argument("--no-resume", action="store_true")
     ap.add_argument("--worker-dataset", type=str, default="")
     ap.add_argument("--gpu-id", type=int, default=-1)
+    ap.add_argument("--repo-dir", type=str, default="", help="Optional local checkout of lasq-ad")
     args = ap.parse_args()
 
-    ensure_deps_and_repo()
+    ensure_deps_and_repo(Path(args.repo_dir) if args.repo_dir else None)
     from lasq_ad.features import load_dinov2_encoder
     from experiments.datasets.mvtec_visa import find_mvtec_root, find_visa_root
 
@@ -639,6 +646,8 @@ def main() -> None:
             base_cmd.append("--smoke-test")
         if args.no_resume:
             base_cmd.append("--no-resume")
+        if args.repo_dir:
+            base_cmd.extend(["--repo-dir", args.repo_dir])
         p0 = subprocess.Popen(base_cmd + ["--worker-dataset", "mvtec_ad", "--gpu-id", "0"])
         p1 = subprocess.Popen(base_cmd + ["--worker-dataset", "visa", "--gpu-id", "1"])
         rc0, rc1 = p0.wait(), p1.wait()

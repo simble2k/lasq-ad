@@ -133,6 +133,9 @@ def merge_checkpoints_to_reports(
                     row["blocks"] = "22-28"
                 all_rows.append(row)
 
+    if not all_rows:
+        raise ValueError(f"No arm rows found in {len(ckpts_by_cat)} checkpoints")
+
     p_per_class = out_dir / "realiad_subspacead_g_per_class.csv"
     fields = [k for k in all_rows[0].keys() if k != "shard"]
     _atomic_write_text(p_per_class, _format_csv(all_rows, fields))
@@ -214,7 +217,7 @@ def merge_checkpoints_to_reports(
             ph = float(p_holm[r["contrast"]])
             r["p_holm"] = ph
             lo, hi = r["ci95_lo"], r["ci95_hi"]
-            if lo > -equiv_margin_pp and hi < equiv_margin_pp:
+            if lo >= -equiv_margin_pp and hi <= equiv_margin_pp:
                 r["verdict"] = "EQUIV"
             elif lo > 0.0 and ph < 0.05:
                 r["verdict"] = "WIN"

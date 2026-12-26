@@ -16,6 +16,7 @@ jobs:
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
+          pip install -e . --no-deps
       - name: Unit, parity, naming and headline tests
         run: python -m pytest
       - name: Repository integrity gates

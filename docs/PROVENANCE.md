@@ -112,7 +112,7 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 
 `.gitattributes` keeps Git from changing any byte in `data/`. `data/MANIFEST.csv` has these columns:
 - `path`: the file in this repository
-- `source`: `git:83e9a29`, `drive:<id>`, `kaggle:sc203_100pct_ablation`, or `bench:sota-lowmem-benchmark@dbe3cac3c36a`
+- `source`: `git:83e9a29`, `drive:<id>`, `kaggle:<run_slug>`, `colab+kaggle:<run_slug>`, or `bench:sota-lowmem-benchmark@dbe3cac3c36a`
 - `source_path`
 - `sha256`, `bytes`
 - `in_original_manifest`

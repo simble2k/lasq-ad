@@ -74,7 +74,8 @@ def main():
     files = {s.rfilename: s.size or 0 for s in HfApi().dataset_info(REPO, files_metadata=True).siblings}
     zips = {c: next((f for f in files if f.startswith("realiad_1024/") and Path(f).stem == c), None) for c in a.classes}
     assert all(zips.values()), f"not found in repo: {[c for c, f in zips.items() if not f]}"
-    free = shutil.disk_usage(ROOT).free / 2**30
+    disk_probe = OUT if OUT.exists() else ROOT
+    free = shutil.disk_usage(disk_probe).free / 2**30
     print(f"{len(zips)} classes, download {sum(files[f] for f in zips.values()) / 2**30:.1f} GiB in total (largest zip {max(files[f] for f in zips.values()) / 2**30:.1f} GiB), free disk {free:.0f} GiB")
     if a.dry_run:
         return
@@ -96,7 +97,7 @@ def main():
             continue
         except (AssertionError, FileNotFoundError):
             pass
-        assert shutil.disk_usage(ROOT).free > 2.2 * files[f] + 5 * 2**30, "not enough free disk for this class"
+        assert shutil.disk_usage(OUT).free > 2.2 * files[f] + 5 * 2**30, "not enough free disk for this class"
         z = Path(hf_hub_download(REPO, f, repo_type="dataset", local_dir=tmp))
         n = extract(z, c, a.views)
         if not a.keep_zip:

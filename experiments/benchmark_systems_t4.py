@@ -60,9 +60,15 @@ OUT_DIR = WORK_ROOT / "tier4_systems_benchmark"
 OUT_ZIP = WORK_ROOT / "tier4_systems_benchmark.zip"
 
 
-def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
-    repo_dir = repo_dir_override if repo_dir_override is not None else REPO_DIR
-    if repo_dir_override is None:
+def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps: bool = True) -> Path:
+    local_checkout = Path(__file__).resolve().parents[1]
+    if repo_dir_override is not None:
+        repo_dir = repo_dir_override
+    elif (local_checkout / "lasq_ad" / "features.py").is_file():
+        repo_dir = local_checkout
+    else:
+        repo_dir = REPO_DIR
+    if install_deps and repo_dir_override is None and repo_dir == REPO_DIR:
         for pkg in ("timm", "huggingface_hub"):
             try:
                 __import__(pkg)
@@ -598,7 +604,7 @@ def main() -> int:
     else:
         n_images_list = (200, 600, 1200)
 
-    ensure_deps_and_repo(Path(args.repo_dir) if args.repo_dir else None)
+    ensure_deps_and_repo(Path(args.repo_dir) if args.repo_dir else None, install_deps=not args.mock_encoder)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")

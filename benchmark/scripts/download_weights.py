@@ -1,6 +1,6 @@
 """Download every pretrained weight / auxiliary dataset the baselines need. Re-runnable: finished items are skipped.
 Writes weights/MANIFEST.json with source, pinned revision and SHA-256 of each file."""
-import hashlib, json, os, sys, tarfile, urllib.request
+import hashlib, json, os, sys, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,6 +70,10 @@ for repo, use in HF.items():
         allow = None if "TinyGLASS" in repo else ["*.json", "*.safetensors"]
         d = Path(snapshot_download(repo, allow_patterns=allow, revision=LOCK.get(repo, {}).get("revision")))
         files = {str(f.relative_to(d)).replace("\\", "/"): {"bytes": f.stat().st_size, "sha256": sha(f)} for f in d.rglob("*") if f.is_file()}
+        locked_files = LOCK.get(repo, {}).get("files", {})
+        for rel_f, spec in locked_files.items():
+            if rel_f in files:
+                assert files[rel_f]["sha256"] == spec["sha256"], f"{repo}:{rel_f} differs from locked SHA-256"
         man[repo] = {"use": use, "revision": d.name, "files": files}
         print("ok", repo, d.name, sum(v["bytes"] for v in files.values()), flush=True)
     except Exception as e:  # noqa: BLE001

@@ -11,9 +11,7 @@ bad = 0
 for m in REF:
     f = RUNS / "mvtec_ad" / "full" / m / "bottle_s0_smoke.json"
     r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"status": "missing"}
-    if m not in REF:
-        ok, msg = r["status"] == "smoke", f"status {r['status']} {r.get('error', '')[:150]}"
-    elif r["status"] != "ok":
+    if r["status"] != "ok":
         ok, msg = False, f"status {r['status']} {r.get('error', '')[:150]}"
     else:
         x = 100 * r["metrics"]["aupro_05"]

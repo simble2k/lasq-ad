@@ -1,10 +1,10 @@
-"""Pure-CPU gallery & interactive HTML selector for the SC203 Qualitative Pool.
+"""Pure-CPU gallery & interactive HTML selector for the LASQ-AD Qualitative Pool.
 
 Reads one or more Kaggle output .zip archives (qualitative_pool_*.zip) or directories
 containing bundles/*.npz (also backward-compatible with commit 36188ea's *_selected.npz),
 renders per-class contact sheets & individual row strips, and generates an interactive
-HTML browser (`Paper/tmp/qualitative_gallery/index.html`) to filter by dataset / pillar /
-slot and export `selected_rows.json` in 1 click for `build_fig_qualitative.py`.
+HTML browser (`outputs/qualitative_gallery/index.html`) to filter by dataset / pillar /
+slot and export `selected_rows.json` in 1 click for `scripts/build_fig_qualitative.py`.
 
 Usage:
     python scripts/build_qualitative_gallery.py --inputs ../qualitative_pool_all.zip
@@ -312,9 +312,11 @@ def save_pool_bundle(records: list[dict[str, Any]], out_npz: Path) -> Path:
             maps_arr[i] = np.asarray(r["maps"][mk], dtype=np.float16)
             aupro5_arr[i] = float(r["aupro5"].get(mk, float("nan")))
             ap_arr[i] = float(r["pixel_ap"].get(mk, float("nan")))
-            score_arr[i] = float(r["scores"].get(mk, float("nan")))
+            score_raw = float(r["scores"].get(mk, float("nan")))
+            nb_raw = float(r["norm_baseline"].get(mk, 1.0))
+            score_arr[i] = score_raw / max(nb_raw, 1e-12) if not math.isnan(score_raw) else float("nan")
             kib_arr[i] = float(r["kib"].get(mk, float("nan")))
-            nb_arr[i] = 1.0  # maps are already normalized by expected normal score
+            nb_arr[i] = 1.0  # maps and scores are already normalized by expected normal score
         payload[f"maps_{mk}"] = maps_arr
         payload[f"aupro5_{mk}"] = aupro5_arr
         payload[f"pixel_ap_{mk}"] = ap_arr
@@ -443,10 +445,10 @@ def write_interactive_html(entries: list[dict[str, Any]], out_html: Path) -> Non
     """Generate a self-contained HTML selection browser with filters & 1-click JSON export."""
     data_json = json.dumps(entries, ensure_ascii=False)
     page = f"""<!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>SC203 / LASQ-AD — Qualitative Pool Browser (Trọn Cả Đôi Đường)</title>
+<title>LASQ-AD — Qualitative Pool Browser</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f6f7f9; color: #1a1a1a; }}
   header {{ position: sticky; top: 0; z-index: 20; background: #111827; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,.18); }}
@@ -480,7 +482,7 @@ def write_interactive_html(entries: list[dict[str, Any]], out_html: Path) -> Non
 </head>
 <body>
 <header>
-  <h1>SC203 / LASQ-AD — Qualitative Pool Browser</h1>
+  <h1>LASQ-AD — Qualitative Pool Browser</h1>
   <div class="controls">
     <select id="fDs">
       <option value="all">All Datasets</option>
@@ -509,7 +511,7 @@ def write_interactive_html(entries: list[dict[str, Any]], out_html: Path) -> Non
 <div class="grid" id="grid"></div>
 <div id="modal" onclick="if(event.target===this)this.style.display='none'">
   <div class="box">
-    <strong>Lưu nội dung này thành <code>Paper/tmp/selected_rows.json</code> rồi chạy <code>py Paper/tmp/build_fig_qualitative.py --selection Paper/tmp/selected_rows.json</code></strong>
+    <strong>Save this JSON to <code>assets/heatmaps/selected_rows.json</code> and run <code>python scripts/build_fig_qualitative.py --selection assets/heatmaps/selected_rows.json</code></strong>
     <textarea id="jsonOut"></textarea>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button onclick="copyOut()">Copy JSON</button>

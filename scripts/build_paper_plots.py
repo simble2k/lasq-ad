@@ -215,16 +215,26 @@ def build_budget_figure(tables_dir: Path, out_dir: Path) -> None:
         return xs, ys
 
     # For Oracle FP32 (same columns as LASQ-AD at 16k/32k/64k/128k/full), plot at the same budget x-positions!
+    idx_base = {(r["method"], r["budget"]): r for r in base}
     lasq_budgets = ["16k", "32k", "64k", "128k", "full"]
     x_lasq, y_lasq = _pts("Comp-LDCT-GPTQ4", lasq_budgets)
+    lasq_by_budget = {
+        b: (float(idx_base[("Comp-LDCT-GPTQ4", b)]["kib"]), float(idx_base[("Comp-LDCT-GPTQ4", b)]["aupro5"]))
+        for b in lasq_budgets
+        if ("Comp-LDCT-GPTQ4", b) in idx_base
+    }
 
-    idx_base = {(r["method"], r["budget"]): r for r in base}
     x_ora, y_ora = [], []
-    for b, x_pos in zip(lasq_budgets, x_lasq):
+    ora_by_budget: dict[str, float] = {}
+    for b in lasq_budgets:
+        if b not in lasq_by_budget:
+            continue
         m_key = "Comp-FP16" if b == "full" else "Comp-FP32"
         if (m_key, b) in idx_base:
-            x_ora.append(x_pos)
-            y_ora.append(float(idx_base[(m_key, b)]["aupro5"]))
+            x_ora.append(lasq_by_budget[b][0])
+            y_val = float(idx_base[(m_key, b)]["aupro5"])
+            y_ora.append(y_val)
+            ora_by_budget[b] = y_val
 
     x_int8, y_int8 = _pts("Comp-INT8", ["16k", "32k", "64k", "128k", "256k"])
     x_pca4, y_pca4 = _pts("PCA-LDCT-GPTQ4", ["16k", "32k", "64k", "128k", "256k"])
@@ -242,10 +252,11 @@ def build_budget_figure(tables_dir: Path, out_dir: Path) -> None:
     ax.plot(x_pca4, y_pca4, color=C_ORANGE, linestyle="--", marker="^", markersize=3.8, linewidth=1.2, label="PCA-LDCT-GPTQ4 (principal side)", zorder=3)
 
     # Annotate key 64 KiB operating point in clean open space below curves
-    if len(x_lasq) >= 3:
+    if "64k" in lasq_by_budget and "64k" in ora_by_budget:
+        x64, y64 = lasq_by_budget["64k"]
         ax.annotate(
-            f"64 KiB: {y_lasq[2]:.1f}%\n(oracle {y_ora[2]:.1f}%)",
-            xy=(x_lasq[2], y_lasq[2]),
+            f"64 KiB: {y64:.1f}%\n(oracle {ora_by_budget['64k']:.1f}%)",
+            xy=(x64, y64),
             xytext=(16, -42),
             textcoords="offset points",
             fontsize=6.0,

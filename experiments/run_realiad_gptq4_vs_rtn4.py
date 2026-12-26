@@ -115,22 +115,32 @@ def get_hf_token() -> str | None:
     return None
 
 
-def ensure_deps_and_repo() -> Path:
-    for pkg in ("timm", "huggingface_hub", "scipy"):
-        try:
-            __import__(pkg)
-        except ImportError:
-            print(f"Installing {pkg} ...", flush=True)
-            subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
+def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps: bool = True) -> Path:
+    local_checkout = Path(__file__).resolve().parents[1]
+    if repo_dir_override is not None:
+        repo_dir = repo_dir_override
+    elif (local_checkout / "lasq_ad" / "features.py").is_file():
+        repo_dir = local_checkout
+    else:
+        repo_dir = REPO_DIR
+    if install_deps and repo_dir_override is None and repo_dir == REPO_DIR:
+        for pkg in ("timm", "huggingface_hub", "scipy"):
+            try:
+                __import__(pkg)
+            except ImportError:
+                print(f"Installing {pkg} ...", flush=True)
+                subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (REPO_DIR / "lasq_ad" / "features.py").is_file():
-        if REPO_DIR.exists():
-            shutil.rmtree(REPO_DIR)
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
+        if repo_dir_override is not None and repo_dir.exists():
+            raise FileNotFoundError(f"No lasq_ad/ package in --repo-dir {repo_dir}: update that checkout or drop the option")
+        if repo_dir.exists():
+            shutil.rmtree(repo_dir)
         last_err = None
         for url in REPO_URLS:
             try:
-                print(f"Cloning {url} -> {REPO_DIR} ...", flush=True)
-                subprocess.run(["git", "clone", "--depth", "1", url, str(REPO_DIR)], check=True)
+                print(f"Cloning {url} -> {repo_dir} ...", flush=True)
+                subprocess.run(["git", "clone", "--depth", "1", url, str(repo_dir)], check=True)
                 last_err = None
                 break
             except Exception as exc:
@@ -138,9 +148,9 @@ def ensure_deps_and_repo() -> Path:
         if last_err is not None:
             raise RuntimeError(f"Could not clone repo from {REPO_URLS}: {last_err}")
 
-    if str(REPO_DIR) not in sys.path:
-        sys.path.insert(0, str(REPO_DIR))
-    return REPO_DIR
+    if str(repo_dir) not in sys.path:
+        sys.path.insert(0, str(repo_dir))
+    return repo_dir
 
 
 def find_realiad_local() -> Path | None:
@@ -753,13 +763,14 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--chunk-size", type=int, default=256)
     ap.add_argument("--no-resume", action="store_true")
+    ap.add_argument("--repo-dir", type=str, default="", help="Optional local checkout of lasq-ad")
     return ap.parse_args()
 
 
 def main() -> int:
     args = parse_args()
     t_start = perf_counter()
-    ensure_deps_and_repo()
+    ensure_deps_and_repo(Path(args.repo_dir) if args.repo_dir else None)
 
     from experiments.datasets.realiad import REALIAD_CATEGORIES, ensure_realiad_jsons
     from lasq_ad.features import load_dinov2_encoder
@@ -806,6 +817,8 @@ def main() -> int:
         ]
         if args.no_resume:
             base_cmd.append("--no-resume")
+        if args.repo_dir:
+            base_cmd.extend(["--repo-dir", args.repo_dir])
         p0 = subprocess.Popen(base_cmd + ["--gpu", "0", "--categories", ",".join(cats_g0)])
         p1 = subprocess.Popen(base_cmd + ["--gpu", "1", "--categories", ",".join(cats_g1)])
         rc0, rc1 = p0.wait(), p1.wait()

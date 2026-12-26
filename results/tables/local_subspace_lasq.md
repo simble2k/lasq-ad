@@ -55,7 +55,7 @@ Sources: `data/benchmark_100pct/local_subspace_dev27_{per_class.csv,summary.json
 | Ref: LocalSubspaceAD-B (uncompressed, K=128) | 76,524.4 | 93.32 | 44.33 | 92.03 | 77.71 | 24.91 | 85.32 |
 
 - Multi-Part (7 classes): switch, audiojack, pcb, regulator, transistor1, usb, terminalblock. Smooth (6 classes): porcelain_doll, phone_battery, plastic_plug, rolled_strip_base, toothbrush, fire_hood.
-- `hyb_k32_b2_gptq_256k` lifts Multi-Part AUPRO@5 from 88.35 to 89.68 (+1.32 pp WIN, 6/7) and Multi-Part I-AUROC from 84.68 to 88.29 (+3.62 pp WIN, 7/7; e.g. terminalblock +9.63 pp, regulator +7.27 pp) while keeping Smooth AUPRO@5 at 88.15 (+10.44 pp above LocalSubspaceAD-B's 77.71 collapse on 6/6 smooth classes). It still trails uncompressed K=128 LocalSubspaceAD-B (93.32) on Multi-Part AUPRO@5 by -3.64 pp.
+- `hyb_k32_b2_gptq_256k` lifts Multi-Part AUPRO@5 from 88.35 to 89.68 (+1.33 pp WIN, 6/7) and Multi-Part I-AUROC from 84.68 to 88.29 (+3.62 pp WIN, 7/7; e.g. terminalblock +9.63 pp, regulator +7.27 pp) while keeping Smooth AUPRO@5 at 88.15 (+10.44 pp above LocalSubspaceAD-B's 77.71 collapse on 6/6 smooth classes). It still trails uncompressed K=128 LocalSubspaceAD-B (93.32) on Multi-Part AUPRO@5 by -3.64 pp.
 
 ## 3. Real-IAD (30 classes): Paired class-level statistical contrasts (Wilcoxon + Holm, +/-0.50 pp)
 

@@ -1773,6 +1773,9 @@ def latency_vram_same_gpu(w, h) -> list[dict]:
          "5,857.2 KiB / 425.1 KiB; Dev-27 means: 5,842.2 KiB / 427.0 KiB in `subspacead_g_compression.md`).",
          "For DINOv2-S/14 (D = 384), the full complement fits in 37.0 KiB — well below the 64 KiB cap (consistent with the 36.76 KiB "
          "Dev-27 mean in `benchmark_100pct_results.md`), so the bank is full-rank rather than truncated to 64 KiB.",
+         "Shared and per-class sizes for PatchCore WRN50 (262.8 MiB) and STFPM-MobileNetV2 (2.1 MiB shared, 2,119.2 KiB student) "
+         "reflect the full FP32 torchvision modules instantiated by the timing harness, whereas `sota_lowmem_comparison.md` reports "
+         "truncated/FP16 parameter accounting (95.0 MiB for WRN50; 0.9 MiB / 972.0 KiB for STFPM).",
          "Backbone timing exhibits run-to-run clock/thermal drift on the shared T4 (60.42–64.70 ms for identical DINOv2-B/14 passes; "
          "310.08–352.80 ms for identical DINOv2-G/14 passes), so differences in total p50 latency across rows sharing the same backbone "
          "should not be attributed to compression. Only the scoring and class-switch times isolate codec overhead: DINOv2-B scoring drops "
@@ -3778,7 +3781,7 @@ def local_subspace_lasq(w, h) -> dict:
             sub_body,
             ["Multi-Part (7 classes): switch, audiojack, pcb, regulator, transistor1, usb, terminalblock. "
              "Smooth (6 classes): porcelain_doll, phone_battery, plastic_plug, rolled_strip_base, toothbrush, fire_hood.",
-             "`hyb_k32_b2_gptq_256k` lifts Multi-Part AUPRO@5 from 88.35 to 89.68 (+1.32 pp WIN, 6/7) and Multi-Part I-AUROC "
+             "`hyb_k32_b2_gptq_256k` lifts Multi-Part AUPRO@5 from 88.35 to 89.68 (+1.33 pp WIN, 6/7) and Multi-Part I-AUROC "
              "from 84.68 to 88.29 (+3.62 pp WIN, 7/7; e.g. terminalblock +9.63 pp, regulator +7.27 pp) while keeping Smooth "
              "AUPRO@5 at 88.15 (+10.44 pp above LocalSubspaceAD-B's 77.71 collapse on 6/6 smooth classes). It still trails "
              "uncompressed K=128 LocalSubspaceAD-B (93.32) on Multi-Part AUPRO@5 by -3.64 pp."],
