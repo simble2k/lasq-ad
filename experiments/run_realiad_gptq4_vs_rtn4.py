@@ -58,7 +58,6 @@ import torch.nn.functional as F
 
 REPO_URLS = (
     "https://github.com/simble2k/lasq-ad.git",
-    "https://github.com/simble2k/lasq-ad.git",
 )
 REPO_DIR = Path("/tmp/lasq-ad")
 WORK_TMP = Path("/tmp/sc203_realiad_tier3_tmp")

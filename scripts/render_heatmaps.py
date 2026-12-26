@@ -86,6 +86,16 @@ def make_gt_overlay(rgb_256: np.ndarray, gt_mask: np.ndarray) -> np.ndarray:
     return np.clip(out, 0.0, 1.0)
 
 
+def default_bundles(out_dir: Path) -> list[Path]:
+    """The 2-model bundles under out_dir/bundles (the multi-model bundle is for build_fig_qualitative.py)."""
+    found = []
+    for path in sorted((out_dir / "bundles").glob("*.npz")):
+        with np.load(path, allow_pickle=False) as z:
+            if "selection_modes" in z.files:
+                found.append(path)
+    return found
+
+
 def load_bundles(bundle_paths: list[Path]) -> list[dict[str, Any]]:
     """Load and merge records from one or more .npz bundles, deduplicated and ordered."""
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -278,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
     bundle_paths = (
         [Path(p) for p in args.bundles]
         if args.bundles
-        else sorted((out_dir / "bundles").glob("*.npz"))
+        else default_bundles(out_dir)
     )
     if not bundle_paths:
         raise FileNotFoundError(f"No .npz bundles found under {out_dir / 'bundles'}")

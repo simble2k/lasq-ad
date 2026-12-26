@@ -43,7 +43,6 @@ import torch
 
 REPO_URLS = (
     "https://github.com/simble2k/lasq-ad.git",
-    "https://github.com/simble2k/lasq-ad.git",
 )
 REPO_DIR = Path("/tmp/lasq-ad")
 DATA_TMP = Path("/tmp/sc203_dev27_data")
@@ -79,6 +78,8 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
     if not (repo_dir / "lasq_ad" / "features.py").is_file():
+        if repo_dir_override is not None and repo_dir.exists():
+            raise FileNotFoundError(f"No lasq_ad/ package in --repo-dir {repo_dir}: update that checkout or drop the option")
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err = None

@@ -56,7 +56,6 @@ import torch
 
 REPO_URLS = (
     "https://github.com/simble2k/lasq-ad.git",
-    "https://github.com/simble2k/lasq-ad.git",
 )
 REPO_DIR = Path("/tmp/lasq-ad")
 DATA_TMP = Path("/tmp/sc203_dev27_data")

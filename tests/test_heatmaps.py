@@ -271,3 +271,11 @@ def test_build_paper_plots_smoke(tmp_path):
     ):
         assert (tmp_path / f"{stem}.pdf").is_file()
         assert (tmp_path / f"{stem}.png").is_file()
+
+
+def test_default_bundles_skip_the_multi_model_bundle():
+    paths = render_heatmaps.default_bundles(REPO / "assets" / "heatmaps")
+    names = {p.name for p in paths}
+    assert {"mvtec_selected.npz", "visa_selected.npz", "realiad_selected.npz"} <= names
+    assert "paper_qualitative_selected.npz" not in names
+    assert render_heatmaps.load_bundles(paths)

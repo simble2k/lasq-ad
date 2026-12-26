@@ -61,7 +61,7 @@ python experiments/benchmark_cpu_multisku_systems.py    # add --quick --mock-enc
 python experiments/run_realiad_followup.py              # add --self-test for synthetic CPU check
 
 # 3h. Dev-27 DINOv2-S/14 16 KiB and full-complement follow-up
-python experiments/run_dinov2s_16k_dev27.py             # add --self-test for synthetic CPU check
+python experiments/run_dinov2s_16k_dev27.py             # add --smoke-test for two classes only (needs the datasets)
 
 # 3i. Unified Table 8 systems benchmark (isolated 1,000-SKU RSS, CPU-4T encode, T4 + CPU-4T latency)
 python experiments/benchmark_table8_unified_systems.py  # add --quick --mock-encoder for fast dry-run
@@ -78,4 +78,10 @@ python scripts/build_qualitative_gallery.py --inputs ./outputs/qualitative_pool
 python scripts/build_fig_qualitative.py --inputs assets/heatmaps/bundles/paper_qualitative_selected.npz --preset all
 ```
 
-Every runner also supports `--smoke-test` for fast synthetic CPU verification without downloading datasets or backbone weights.
+Fast checks on synthetic data, on CPU, without datasets or backbone weights (under 2 minutes each):
+
+- `--smoke-test`: `run_ablation_100pct`, `run_subspacead_g`, `run_subspacead_g_dev27`, `run_subspacead_g_realiad`, `benchmark_latency_vram`.
+- `--self-test`: `run_gptq_optimality_dev27`, `run_realiad_followup`, `run_local_subspace_lasq`.
+- `--quick --mock-encoder`: `benchmark_systems_t4`, `benchmark_cpu_multisku_systems`, `benchmark_table8_unified_systems`.
+
+In the other runners that have it, `--smoke-test` processes one or two real classes, so it needs the datasets and a GPU.
