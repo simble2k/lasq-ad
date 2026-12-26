@@ -238,7 +238,7 @@ Real-IAD, MVTec AD and KolektorSDD2 are derived from CC BY-NC-SA data and are me
 @techreport{lasqad2026,
   title       = {{LASQ-AD}: Leakage-Aware Subspace Quantization for Industrial Anomaly Localization
                  under a Per-Class Memory Budget},
-  author      = {Truong, Quang Bao Duong and Vo, Gia Minh and Tran, Quoc Huy and Pham, Quoc Bao and Do, Trong Le},
+  author      = {Truong, Quang Bao Duong and Vo, Gia Minh and Tran, Quoc Huy and Pham, Quoc Bao},
   institution = {Faculty of Information Technology, University of Science, Vietnam National University, Ho Chi Minh City},
   type        = {{SC203} course report},
   year        = {2026}
@@ -258,10 +258,5 @@ thank the authors of MVTec AD, VisA, Real-IAD, MPDD and KolektorSDD2 for releasi
 - **Vo Gia Minh** ([`MikaelVo639`](https://github.com/MikaelVo639)): low-memory comparison on Real-IAD, MVTec AD and VisA, and the benchmark harness.
 - **Tran Quoc Huy** ([`tqhuy0602`](https://github.com/tqhuy0602)): repository review and verification.
 - **Pham Quoc Bao** ([`simble2k`](https://github.com/simble2k)): companion baseline replication and this repository.
-- **Do Trong Le**: mentor.
 
 Faculty of Information Technology, University of Science, Vietnam National University, Ho Chi Minh City.
-
-This repository is a curated, renamed extract of
-[`baoduong2342007/sc203-subspace-compression`](https://github.com/baoduong2342007/sc203-subspace-compression) at
-commit `83e9a29`; old internal names map to the new ones in [NAMING.md](NAMING.md).

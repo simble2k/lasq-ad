@@ -85,11 +85,11 @@ METHODS: tuple[Method, ...] = (
     _m("Comp-LDCT-GPTQ4", "ours", "Comp", "LDCT", "GPTQ", 4,
        "PCA complement basis, left DCT, GPTQ INT4 with build-covariance Hessian, QR at load. Proposed model for 16-156 KiB.",
        "S2", "SC203-INT4", "SC203 S2 (GPTQ INT4)", "SC203_S2_64", "lock_v2: S2",
-       "\"v3\" / \"v3 (ours)\" in the 10 Dec 2026 mentor slides"),
+       "\"v3\" / \"v3 (ours)\" in the 10 Dec 2026 slides"),
     # ---------------------------------------------------------------- ablations
     _m("Comp-LDCT-RTN4", "ablation", "Comp", "LDCT", "RTN", 4,
        "Same rotation as the proposed INT4 model but plain round-to-nearest (isolates the GPTQ gain).",
-       "C1", "SC203-INT4-LeftRTN", "C1 left-DCT INT4", "\"v3-RTN\" in the mentor slides"),
+       "C1", "SC203-INT4-LeftRTN", "C1 left-DCT INT4", "\"v3-RTN\" in the slides"),
     _m("Comp-DCT2D-RTN4", "ablation", "Comp", "DCT2D", "RTN", 4,
        "First INT4 codec of the project: 2D DCT + round-to-nearest.",
        "C0", "SC203 v3", "SC203-INT4-RTN", "v3 DCT-INT4", "adaptive-2D-DCT-INT4", "SC203 v3 C0 (2D-DCT INT4)"),
