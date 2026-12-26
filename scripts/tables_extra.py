@@ -2055,7 +2055,7 @@ def sota_lowmem_realiad_extra(w, h) -> dict:
              "[sota_lowmem_comparison.md](sota_lowmem_comparison.md) had been seen. Same harness (code id `dbe3cac3c36a`), splits, "
              "frame and scoring; four Kaggle notebooks on Tesla T4. Per-class rows: `data/sota_lowmem/sota_lowmem_seeds_per_class.csv` "
              "and `data/sota_lowmem/sota_lowmem_realiad_extra_per_class.csv`.",
-             "Neither set was planned before Real-IAD was seen; they answer reviewer-style questions (seed variance, and whether "
+             "Neither set was planned before Real-IAD was seen; they answer follow-up questions (seed variance, and whether "
              "a simpler codec on the same features would do as well) and do not change the pre-registered primary test."]
     w.md_sections("sota_lowmem_realiad_extra", "Real-IAD: three seeds and same-feature compression baselines", intro, sections)
     cols = ["table", "method", "seed0", "seed1", "seed2", "mean", "sd", "identical_seeds", "class_kib", *keys]
@@ -2635,7 +2635,7 @@ def gptq_optimality_dev27(w, h) -> dict:
            "Obj(H_gamma)", "Ratio", "sigma_min", "Enc (ms)"]
     intro = [
         f"Post-hoc Dev-27 100%-train full-frame (256x256, Tesla T4x2, PyTorch {meta['env']['torch']}, "
-        f"{meta['elapsed_min']:.1f} min) reviewer-hardening study covering: (A) stronger byte-matched RTN baselines "
+        f"{meta['elapsed_min']:.1f} min) robustness study covering: (A) stronger byte-matched RTN baselines "
         "(56-grid MSE-clip, diag(H_gamma)-weighted clip, asymmetric min-max, and group-64 scales), (B) 1-pass GPTQ "
         "vs. 10-pass exact coordinate descent, (C) exact projected Hessian (I-P_m)C_s(I-P_m) vs. full damped C_s, "
         "(D) 16 KiB damping/off-diagonal sensitivity and 3-bit/2-bit RTN controls, (E) spectral decomposition of the "

@@ -66,7 +66,7 @@ WORKERS: int = 4
 SEED: int = 203
 PNG_MAX_SIDE: int = 512
 
-REPO_URL = "https://github.com/simble2k/sc203-kilobyte-subspaces.git"
+REPO_URL = "https://github.com/simble2k/lasq-ad.git"
 
 # 26 data-driven classes selected from sota_lowmem_per_class.csv & ablation CSVs
 TARGET_CLASSES: dict[str, list[dict[str, str]]] = {
@@ -165,7 +165,7 @@ def ensure_packages() -> None:
 
 
 def ensure_sc203_repo(repo_dir: Path | None = None) -> Path:
-    """Locate local sc203-kilobyte-subspaces repo or shallow-clone it into /tmp."""
+    """Locate local lasq-ad repo or shallow-clone it into /tmp."""
     candidates: list[Path] = []
     if repo_dir is not None:
         candidates.append(repo_dir)
@@ -173,7 +173,8 @@ def ensure_sc203_repo(repo_dir: Path | None = None) -> Path:
     candidates.extend([
         here.parents[2] / "Final-Final" / "sc203-kilobyte-subspaces",
         Path("/tmp/sc203_repo"),
-        WORK_ROOT / "sc203-kilobyte-subspaces",
+        WORK_ROOT / "lasq-ad",
+        WORK_ROOT / "sc203-kilobyte-subspaces",  # name before the repository was renamed
     ])
     for cand in candidates:
         if (cand / "sc203" / "bank.py").is_file() and (cand / "experiments" / "streaming_pca.py").is_file():

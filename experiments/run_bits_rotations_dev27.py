@@ -1,5 +1,5 @@
 """
-Kaggle GPU T4 x2 (auto-parallel) / T4 x1 script for Tier 3 Reviewer Ablations (M3.1 & M3.2)
+Kaggle GPU T4 x2 (auto-parallel) / T4 x1 script for Tier 3 Ablations (M3.1 & M3.2)
 on Dev-27 (MVTec AD 15 + VisA 12, 100%-train, full-frame, 256x256 exact protocol):
 
   1. Bit-width vs. column-count sweep (Left-DCT, complement side, exact byte-packed budget):
@@ -56,9 +56,9 @@ import torch
 
 REPO_URLS = (
     "https://github.com/simble2k/lasq-ad.git",
-    "https://github.com/simble2k/sc203-kilobyte-subspaces.git",
+    "https://github.com/simble2k/lasq-ad.git",
 )
-REPO_DIR = Path("/tmp/sc203-kilobyte-subspaces")
+REPO_DIR = Path("/tmp/lasq-ad")
 DATA_TMP = Path("/tmp/sc203_dev27_data")
 IS_KAGGLE = Path("/kaggle/working").is_dir()
 WORK_ROOT = Path("/kaggle/working") if IS_KAGGLE else Path.cwd()
@@ -571,7 +571,7 @@ def paired_stats_family(
 
 
 # ==============================================================================
-# Repo & Dataset Setup (Reuses official lasq-ad / sc203-kilobyte-subspaces)
+# Repo & Dataset Setup (Reuses official lasq-ad)
 # ==============================================================================
 def ensure_deps_and_repo() -> Path:
     for pkg in ("timm", "huggingface_hub", "scipy"):

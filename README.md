@@ -1,16 +1,17 @@
-# LASQ-AD: Leakage-Aware Subspace Quantization for Anomaly Detection
+# LASQ-AD: Leakage-Aware Subspace Quantization for Industrial Anomaly Localization under a Per-Class Memory Budget
 
-Official code, result files and benchmark harness for the paper
-**"LASQ-AD: Leakage-Aware Subspace Quantization for Anomaly Detection"** (venue and year to be announced).
+Code, result files and benchmark harness for the SC203 (Scientific Method) course report
+**"LASQ-AD: Leakage-Aware Subspace Quantization for Industrial Anomaly Localization under a Per-Class Memory Budget"** (2026).
 
-[Paper](#citation) · [Results tables](results/tables/README.md) · [Method](docs/METHOD.md) · [Benchmark harness](benchmark/README.md)
+[Citation](#citation) · [Results tables](results/tables/README.md) · [Method](docs/METHOD.md) · [Benchmark harness](benchmark/README.md)
 
-[![CI](https://github.com/simble2k/sc203-kilobyte-subspaces/actions/workflows/ci.yml/badge.svg)](https://github.com/simble2k/sc203-kilobyte-subspaces/actions/workflows/ci.yml)
+[![CI](https://github.com/simble2k/lasq-ad/actions/workflows/ci.yml/badge.svg)](https://github.com/simble2k/lasq-ad/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
 **Training-free industrial anomaly localization with a frozen DINOv2 backbone, where the per-product "memory" of what
-normal looks like shrinks from about 1.7 MB to 64 KiB with almost no loss in accuracy.**
+normal looks like shrinks from about 1.7 MB to 64 KiB. On Real-IAD this costs 1.0 pp AUPRO@5 % and 3.7 pp Pixel AP against
+the uncompressed detector on the same features.**
 
 The detector (SubspaceAD-style) fits a PCA model to the patch features of defect-free images and flags patches that
 fall outside the normal subspace. The stored subspace is the only per-product cost: 1,700.85 KiB per class in FP16.
@@ -26,7 +27,7 @@ covariance of normal patches so that quantization error does not leak into the a
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [Datasets](#datasets)
-- [Reproducing the paper](#reproducing-the-paper)
+- [Reproducing the report](#reproducing-the-report)
 - [Repository structure](#repository-structure)
 - [Limitations](#limitations)
 - [License](#license) · [Citation](#citation) · [Acknowledgements](#acknowledgements)
@@ -57,10 +58,19 @@ number quoted here appears in a generated table. Metric: AUPRO@5 % false-positiv
 classes (equal-dataset macro). Statistics: bootstrap with a ±0.50 pp equivalence margin. Protocol and caveats:
 [docs/RESULTS.md](docs/RESULTS.md).
 
+**Which numbers match the report.** Dev-27 was scored under two protocols, so two sets of Dev-27 numbers appear in this repository:
+
+- **Report (main tables):** 100 % of the official train split, full frame, 256×256 maps. LASQ-AD scores 84.39 AUPRO@5 at 63.97 KiB,
+  and uncompressed PCA-FP16 scores 85.13 at 1,689.80 KiB ([table](results/tables/benchmark_100pct_results.md)).
+- **Dev-27 rows below:** the earlier Stage 0–9 protocol (80 % build split, center-crop MVTec AD, 224×224 maps), which gives 83.27 at 64 KiB
+  and 84.07 for PCA-FP16 at 1,700.85 KiB.
+
+The two sets must not be mixed in one comparison. The Real-IAD row (89.16) is the one in the report.
+
 | Claim | Evidence |
 | :--- | :--- |
 | Full rank, same detector, about 10× smaller | 156.12 KiB vs 1,700.85 KiB for PCA-FP16; 83.97 vs 84.07 AUPRO@5 ([table](results/tables/dev27_full_rank.md)) |
-| Best at 64 KiB among same-feature banks | 83.27 vs RP-PCA-Tight-FP16 82.52, PCA-LDCT-GPTQ4 80.85, Coreset-PQ16-1NN 66.17 ([table](results/tables/dev27_64k.md), [figure](results/figures/fig2_dev27_64k.png)) |
+| Highest mean at 64 KiB among same-feature banks, but not separable from RP-PCA-Tight-FP16 | 83.27 vs PCA-LDCT-GPTQ4 80.85 and Coreset-PQ16-1NN 66.17; the +0.75 pp gap to RP-PCA-Tight-FP16 (82.52) is inconclusive. On Real-IAD that gap is also inconclusive, and RP-PCA-Tight-FP16 has higher Pixel AP (43.14 vs 40.28) ([table](results/tables/dev27_64k.md), [figure](results/figures/fig2_dev27_64k.png)) |
 | Still usable at 16 KiB | 76.71 vs Comp-LDCT-RTN4 70.25 and Comp-INT8 67.16 ([table](results/tables/dev27_rate_quality.md)) |
 | Each part is needed | at 64 KiB: no rotation 77.41 → left DCT 82.67 → + GPTQ 83.27 ([ablation](results/tables/ablation_64k.md)) |
 | Holds on unseen data with frozen settings | KolektorSDD2 (pre-registered) 94.62 vs 94.35 for uncompressed PCA-FP16; MPDD 87.47 vs 84.17 for RP-PCA-Tight-FP16 ([table](results/tables/external_64k.md)) |
@@ -70,7 +80,7 @@ classes (equal-dataset macro). Statistics: bootstrap with a ±0.50 pp equivalenc
 | Cheap to deploy | 5,000 product types in 436.93 MiB instead of 8,429.51 MiB; Tesla T4 scoring 1.31 ms instead of 2.89 ms per image ([footprint](results/tables/multi_sku_footprint.md), [same-GPU latency and VRAM](results/tables/latency_vram_same_gpu.md)) |
 | Little left for a better 4-bit quantizer | The unquantized oracle with the same columns is at most 0.18 pp above from 16 to 128 KiB ([table](results/tables/stage9_ceiling.md)) |
 
-Every design choice and the usual reviewer questions (heads, DINOv2 blocks, damping, τ, blur, byte split, QR, error
+Every design choice and the most common questions (heads, DINOv2 blocks, damping, τ, blur, byte split, QR, error
 bound, bit-width, rotation family, few build images, statistics) have their own table: start from
 [results/tables/ablations.md](results/tables/ablations.md). The 100 %-train full-frame track and follow-up studies are
 reported separately:
@@ -92,7 +102,7 @@ Side-by-side 256×256 overlays comparing uncompressed `PCA-FP16` (full rank) aga
 - **Top-scoring classes (MVTec AD, VisA, Real-IAD):** [assets/heatmaps/fig_qualitative_main.png](assets/heatmaps/fig_qualitative_main.png)
 - **Failure / challenging cases (`transistor`, `toothbrush`):** [assets/heatmaps/fig_qualitative_failures.png](assets/heatmaps/fig_qualitative_failures.png)
 - **Per-class panels (11 PNGs):** [`assets/heatmaps/panels/`](assets/heatmaps/panels/)
-- **Paper LNCS multi-model figures** (see [`assets/heatmaps/README.md`](assets/heatmaps/README.md) for qualitative figure roles/notation and [`assets/paper_figures/README.md`](assets/paper_figures/README.md) for quantitative LNCS plots):
+- **Multi-model figures of the report (LNCS size)** (see [`assets/heatmaps/README.md`](assets/heatmaps/README.md) for qualitative figure roles/notation and [`assets/paper_figures/README.md`](assets/paper_figures/README.md) for quantitative LNCS plots):
   [dataset overview](assets/heatmaps/fig_paper_dataset_overview.png) · [main 6-col](assets/heatmaps/fig_paper_qualitative_main.png) · [main 5-col](assets/heatmaps/fig_paper_qualitative_main_5col.png) · [ablation](assets/heatmaps/fig_paper_qualitative_ablation.png) · [memory trade-off](assets/paper_figures/fig_paper_tradeoff.png) · [budget curve](assets/paper_figures/fig_paper_budget.png) · [SubspaceAD-G compression](assets/paper_figures/fig_paper_subspacead_g.png) · [Real-IAD 30-class](assets/paper_figures/fig_paper_realiad_per_class.png) · [latency & VRAM](assets/paper_figures/fig_paper_latency_vram.png)
 
 To re-render from the stored bundles on CPU or extract maps from images on a GPU:
@@ -111,8 +121,8 @@ python experiments/extract_qualitative_pool.py                     # GPU: full 2
 Python 3.10 or newer. The codec, the tests and the table builder run on CPU.
 
 ```bash
-git clone https://github.com/simble2k/sc203-kilobyte-subspaces
-cd sc203-kilobyte-subspaces
+git clone https://github.com/simble2k/lasq-ad
+cd lasq-ad
 python -m venv .venv && source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
@@ -140,7 +150,7 @@ scores, maps = score_images(test_tokens, load_bank(bank["payload"]))
 ```
 
 `sc203/features.py` extracts the tokens (two-scale DINOv2-B/14 with registers at 392 and 784 px, blocks 5–8).
-Defaults follow the paper's main protocol (center-crop, 224×224 maps); for the full-frame track pass
+Defaults follow the Stage 0–9 protocol (center-crop, 224×224 maps); for the report's full-frame track pass
 `preprocessing="full-frame"` when extracting and `out_size=(256, 256)` to `score_images`.
 No trained weights are needed: the method is training-free and DINOv2 weights are downloaded by `timm`.
 
@@ -159,7 +169,7 @@ Datasets are not redistributed. Download them from their owners and respect thei
 Folder layouts and download helpers: [experiments/README.md](experiments/README.md) (MVTec AD, VisA, Real-IAD loaders)
 and [benchmark/README.md](benchmark/README.md#datasets).
 
-## Reproducing the paper
+## Reproducing the report
 
 Two levels. **(a)** Every table and figure is rebuilt from the stored per-class results in seconds on CPU:
 
@@ -224,14 +234,14 @@ Real-IAD, MVTec AD and KolektorSDD2 are derived from CC BY-NC-SA data and are me
 
 ## Citation
 
-<!-- Fill in authors and venue once the paper is accepted. -->
-
 ```bibtex
-@inproceedings{lasqad2026,
-  title     = {{LASQ-AD}: Leakage-Aware Subspace Quantization for Anomaly Detection},
-  author    = {Authors to be announced},
-  booktitle = {Venue to be announced},
-  year      = {2026}
+@techreport{lasqad2026,
+  title       = {{LASQ-AD}: Leakage-Aware Subspace Quantization for Industrial Anomaly Localization
+                 under a Per-Class Memory Budget},
+  author      = {Truong, Quang Bao Duong and Vo, Gia Minh and Tran, Quoc Huy and Pham, Quoc Bao and Do, Trong Le},
+  institution = {Faculty of Information Technology, University of Science, Vietnam National University, Ho Chi Minh City},
+  type        = {{SC203} course report},
+  year        = {2026}
 }
 ```
 
@@ -242,15 +252,16 @@ implementations listed in [`benchmark/third_party.lock.json`](benchmark/third_pa
 and PaDiM via [anomalib](https://github.com/open-edge-platform/anomalib), STFPM, ProCon, RAD, ADiT and others). We
 thank the authors of MVTec AD, VisA, Real-IAD, MPDD and KolektorSDD2 for releasing their data.
 
-<!-- AUTHORS-BEGIN: remove this block for an anonymised copy -->
 ## Authors
 
-- **Truong Quang Bao Duong** (GitHub `baoduong2342007`): method, Stage 0–9 experiments and the original code.
-- `simble2k`: companion baseline replication and this repository.
-- `tqhuy0602` (Trần Quốc Huy): repository review and verification.
-- `MikaelVo639`: low-memory comparison on Real-IAD, MVTec AD and VisA, and the benchmark harness.
+- **Truong Quang Bao Duong** ([`baoduong2342007`](https://github.com/baoduong2342007)): method, Stage 0–9 experiments and the original code.
+- **Vo Gia Minh** ([`MikaelVo639`](https://github.com/MikaelVo639)): low-memory comparison on Real-IAD, MVTec AD and VisA, and the benchmark harness.
+- **Tran Quoc Huy** ([`tqhuy0602`](https://github.com/tqhuy0602)): repository review and verification.
+- **Pham Quoc Bao** ([`simble2k`](https://github.com/simble2k)): companion baseline replication and this repository.
+- **Do Trong Le**: mentor.
+
+Faculty of Information Technology, University of Science, Vietnam National University, Ho Chi Minh City.
 
 This repository is a curated, renamed extract of
 [`baoduong2342007/sc203-subspace-compression`](https://github.com/baoduong2342007/sc203-subspace-compression) at
 commit `83e9a29`; old internal names map to the new ones in [NAMING.md](NAMING.md).
-<!-- AUTHORS-END -->

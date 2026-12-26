@@ -23,7 +23,7 @@ Final run (2026-12-14, T4, seed 0, 57/57 ok): MVTec AD mean image AUROC 92.4 (pu
 
 ## Extra Real-IAD runs (2026-12-15, four parts)
 
-Added after the 30-class Real-IAD results had been seen, to answer three questions a reviewer will ask; nothing here changes the locked
+Added after the 30-class Real-IAD results had been seen, to answer three follow-up questions; nothing here changes the locked
 model or the primary test.
 
 1. `realiad_extra.py` extracts the DINOv2-B tokens of our model once per class and scores, on the same tokens:

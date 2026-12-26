@@ -96,7 +96,7 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 - `subspacead_g_dev27_per_class.csv` and `subspacead_g_dev27_contrasts.csv`: 540 per-class rows (15 MVTec AD + 12 VisA × 20 arms) and 15 paired image-cluster bootstrap contrasts exported from `sc203_subspacead_g_results_export.zip` (Drive file ID `1KAeIm_BE4aJR7rwKmtqoUlfV0rAvt15K`).
 - `subspacead_g_run_metadata.json`: model settings and SHA-256 digests of the source archives (provenance only).
 
-**21 follow-up Kaggle / Colab Tesla T4 / T4×2 files (`data/benchmark_100pct/`, `data/sota_lowmem/`, `data/efficiency/`).** Post-hoc reviewer ablations and unified systems profiling (all scripts in `experiments/`):
+**21 follow-up Kaggle / Colab Tesla T4 / T4×2 files (`data/benchmark_100pct/`, `data/sota_lowmem/`, `data/efficiency/`).** Post-hoc ablations and unified systems profiling (all scripts in `experiments/`):
 - `benchmark_100pct/rppca_16_32_dev27_per_class.csv` (54 rows: `RP-PCA-Tight-FP16` @ 16/32 KiB) and `benchmark_100pct/rtn4_32_128_dev27_per_class.csv` (108 rows: `Comp-LDCT-RTN4` & `Comp-RTN4` @ 32/128 KiB), extending the 100%-train Dev-27 track from 86 to 92 arms.
 - `benchmark_100pct/bits_rotations_dev27_per_class.csv` (513 rows: 27 Dev-27 classes × 19 arms) and `bits_rotations_dev27_summary.json`: post-hoc 2/3/4-bit quantization and orthogonal rotation (DCT-II, Block-Hadamard-256, 3-seed Haar) sweep (`experiments/run_bits_rotations_dev27.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
 - `sota_lowmem/realiad_gptq4_vs_rtn4_per_class.csv` (180 rows: 30 Real-IAD classes × 6 arms) and `realiad_gptq4_vs_rtn4_summary.json`: paired 30-class Real-IAD ablation of `Comp-LDCT-GPTQ4` vs. `Comp-LDCT-RTN4` vs. `Comp-FP32` oracle at 64 KiB and 16 KiB (`experiments/run_realiad_gptq4_vs_rtn4.py`, Kaggle T4×2, Python 3.13.16, PyTorch 2.11.0+cu130).
@@ -123,14 +123,3 @@ The Stage 9 headroom table is cross-checked against `stage9_0_headroom_summary.j
 ## Old names
 
 The original names (`B+`, `S2`, `C0`, `C1`, `S1`, `Raw4`, `top_fp16`, `SC203-INT4`, "v3", …) map one-to-one to the new names in [NAMING.md](../NAMING.md). Every per-class row in `results/per_class/` keeps its original label in the `legacy_label` column, and every contrast in `results/tables/statistical_contrasts.csv` keeps its original identifier in `source_contrast_id`.
-
-## Anonymous review copy
-
-For a double-blind submission, do not link this repository. Instead:
-
-1. Make a copy whose `README.md` has the block between `AUTHORS-BEGIN` and `AUTHORS-END` removed.
-2. Mirror it with [anonymous.4open.science](https://anonymous.4open.science), listing as terms to hide: every author name and
-   GitHub handle, the owner of this repository, and the original code base's owner. Check the rendered mirror: this
-   file, `NAMING.md` and `benchmark/README.md` name the original code base, which also has to be hidden.
-3. Put the mirror's URL in the submission; replace it with this repository's URL in the camera-ready version.
-

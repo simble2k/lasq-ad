@@ -3,7 +3,7 @@ Kaggle GPU T4 x2 (auto-parallel) / T4 x1 script for Tier 5 GPTQ Optimality, Stro
 Oracle-Surpass Mechanism, and Low-Sample Covariance Stability on Dev-27
 (MVTec AD 15 + VisA 12, 100%-train, full-frame, 256x256 exact protocol — ZERO touch on Real-IAD).
 
-Covers ALL 6 Dev-27 reviewer-hardening experiments in ONE single DINOv2-B/14 forward pass per class:
+Covers ALL 6 Dev-27 robustness experiments in ONE single DINOv2-B/14 forward pass per class:
   A. Stronger RTN baselines vs. GPTQ (exact byte-matched budgets @ 16 KiB 4-bit & 64 KiB 3-bit, + 64 KiB 4-bit):
        - Symmetric peak RTN (parity anchor)
        - Fine 56-grid MSE-optimal clipped RTN (0 extra bytes)
@@ -60,9 +60,9 @@ import torch
 
 REPO_URLS = (
     "https://github.com/simble2k/lasq-ad.git",
-    "https://github.com/simble2k/sc203-kilobyte-subspaces.git",
+    "https://github.com/simble2k/lasq-ad.git",
 )
-REPO_DIR = Path("/tmp/sc203-kilobyte-subspaces")
+REPO_DIR = Path("/tmp/lasq-ad")
 DATA_TMP = Path("/tmp/sc203_dev27_data")
 IS_KAGGLE = Path("/kaggle/working").is_dir()
 WORK_ROOT = Path("/kaggle/working") if IS_KAGGLE else Path.cwd()

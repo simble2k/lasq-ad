@@ -61,9 +61,9 @@ DEFAULT_OUT_ZIP = WORK_ROOT / "local_subspace_lasq.zip"
 # ==============================================================================
 REPO_URLS = (
     "https://github.com/simble2k/lasq-ad.git",
-    "https://github.com/simble2k/sc203-kilobyte-subspaces.git",
+    "https://github.com/simble2k/lasq-ad.git",
 )
-DEFAULT_REPO_DIR = Path("/tmp/sc203-kilobyte-subspaces")
+DEFAULT_REPO_DIR = Path("/tmp/lasq-ad")
 
 # Exact byte-accounting constants
 GLOBAL_SC3B_HEADER_BYTES = 704  # Matches Tier 5 Dev-27 & Real-IAD global parity anchors
@@ -3471,7 +3471,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--stage", type=str, default="dev27", choices=["dev27", "realiad", "merge"],
                    help="Execution stage: dev27 (Stage 1), realiad (Stage 2), or merge (Stage 3)")
     p.add_argument("inputs", nargs="*", help="Stage=merge: shard zip files and/or checkpoint directories")
-    p.add_argument("--repo-dir", type=str, default="", help="Optional local sc203-kilobyte-subspaces path")
+    p.add_argument("--repo-dir", type=str, default="", help="Optional local lasq-ad path")
     p.add_argument("--out-dir", type=str, default=str(DEFAULT_OUT_DIR))
     p.add_argument("--out-zip", type=str, default=str(DEFAULT_OUT_ZIP))
     p.add_argument("--batch-size", type=int, default=8)

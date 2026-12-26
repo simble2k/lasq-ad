@@ -2,7 +2,7 @@
 
 Extra Real-IAD runs added on 2026-12-15, after the seed-0 results of [sota_lowmem_comparison.md](sota_lowmem_comparison.md) had been seen. Same harness (code id `dbe3cac3c36a`), splits, frame and scoring; four Kaggle notebooks on Tesla T4. Per-class rows: `data/sota_lowmem/sota_lowmem_seeds_per_class.csv` and `data/sota_lowmem/sota_lowmem_realiad_extra_per_class.csv`.
 
-Neither set was planned before Real-IAD was seen; they answer reviewer-style questions (seed variance, and whether a simpler codec on the same features would do as well) and do not change the pre-registered primary test.
+Neither set was planned before Real-IAD was seen; they answer follow-up questions (seed variance, and whether a simpler codec on the same features would do as well) and do not change the pre-registered primary test.
 
 ## Real-IAD, 30 classes: three seeds of the stochastic methods, AUPRO@5 (Comp-LDCT-GPTQ4 ★ is deterministic: 89.16)
 

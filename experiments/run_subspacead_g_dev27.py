@@ -890,7 +890,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--mvtec-root", default="", help="Explicit MVTec AD root (auto-downloaded if empty)")
     p.add_argument("--visa-root", default="", help="Explicit VisA root (auto-downloaded if empty)")
     p.add_argument("--out-dir", default="./outputs/subspacead_g_dev27", help="Output directory")
-    p.add_argument("--sc203-repo", default="", help="Optional path to sc203-kilobyte-subspaces repo")
+    p.add_argument("--sc203-repo", default="", help="Optional path to lasq-ad repo")
     p.add_argument("--img-size", type=int, default=DEFAULT_IMG_SIZE, help="Single-scale input resolution (default: 672)")
     p.add_argument("--blocks", default=",".join(str(b) for b in DEFAULT_BLOCKS), help="Comma-separated 0-based blocks")
     p.add_argument("--tau", type=float, default=DEFAULT_TAU, help="PCA explained variance threshold (default: 0.99)")

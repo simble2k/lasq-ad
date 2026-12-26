@@ -89,9 +89,9 @@ import torch.nn.functional as F
 
 REPO_URLS = (
     "https://github.com/simble2k/lasq-ad.git",
-    "https://github.com/simble2k/sc203-kilobyte-subspaces.git",
+    "https://github.com/simble2k/lasq-ad.git",
 )
-REPO_DIR = Path("/tmp/sc203-kilobyte-subspaces")
+REPO_DIR = Path("/tmp/lasq-ad")
 WORK_TMP = Path("/tmp/sc203_realiad_tier5_tmp")
 IS_KAGGLE = Path("/kaggle/working").is_dir()
 WORK_ROOT = Path("/kaggle/working") if IS_KAGGLE else Path.cwd()
@@ -2031,7 +2031,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--worker", action="store_true")
     ap.add_argument("--smoke-test", action="store_true", help="Run eraser only")
     ap.add_argument("--self-test", action="store_true", help="Fast CPU synthetic test of all 3 tracks (<15s)")
-    ap.add_argument("--repo-dir", type=str, default="", help="Optional local sc203-kilobyte-subspaces path")
+    ap.add_argument("--repo-dir", type=str, default="", help="Optional local lasq-ad path")
     ap.add_argument("--out-dir", type=str, default="", help="Optional output directory override")
     ap.add_argument("--out-zip", type=str, default="", help="Optional output zip override")
     ap.add_argument("--batch-size", type=int, default=8)

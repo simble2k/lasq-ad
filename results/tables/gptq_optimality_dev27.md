@@ -1,6 +1,6 @@
 # Dev-27 GPTQ optimality, stronger RTN baselines, 16 KiB oracle mechanism, and low-sample stability (100% train)
 
-Post-hoc Dev-27 100%-train full-frame (256x256, Tesla T4x2, PyTorch 2.11.0+cu130, 65.6 min) reviewer-hardening study covering: (A) stronger byte-matched RTN baselines (56-grid MSE-clip, diag(H_gamma)-weighted clip, asymmetric min-max, and group-64 scales), (B) 1-pass GPTQ vs. 10-pass exact coordinate descent, (C) exact projected Hessian (I-P_m)C_s(I-P_m) vs. full damped C_s, (D) 16 KiB damping/off-diagonal sensitivity and 3-bit/2-bit RTN controls, (E) spectral decomposition of the 16 KiB oracle-surpass effect, and (F) low-sample (N = 10, 20, 50 x 3 seeds) covariance stability.
+Post-hoc Dev-27 100%-train full-frame (256x256, Tesla T4x2, PyTorch 2.11.0+cu130, 65.6 min) robustness study covering: (A) stronger byte-matched RTN baselines (56-grid MSE-clip, diag(H_gamma)-weighted clip, asymmetric min-max, and group-64 scales), (B) 1-pass GPTQ vs. 10-pass exact coordinate descent, (C) exact projected Hessian (I-P_m)C_s(I-P_m) vs. full damped C_s, (D) 16 KiB damping/off-diagonal sensitivity and 3-bit/2-bit RTN controls, (E) spectral decomposition of the 16 KiB oracle-surpass effect, and (F) low-sample (N = 10, 20, 50 x 3 seeds) covariance stability.
 
 Source: `data/benchmark_100pct/gptq_optimality_dev27_per_class.csv` (86 arms x 27 classes = 2,322 rows); runner: `experiments/run_gptq_optimality_dev27.py`.
 
