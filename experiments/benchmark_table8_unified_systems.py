@@ -24,7 +24,7 @@ Zero dataset downloads required (~5-7 min on Kaggle Tesla T4 x1, Internet ON):
 
   Part 3 — Unified Inference, Class Switch, Decoded RAM & Peak VRAM (Tesla T4 GPU + CPU-4T):
     - All backbones benchmarked in ONE unified run under identical PyTorch/CUDA/CPU runtime,
-      strictly flushing GPU memory between backbones (`memory_allocated < 1 MiB` asserted):
+      strictly flushing GPU memory between backbones (asserted: under 2 MiB left beyond PyTorch's own workspace):
         * DINOv2-B/14 (392+784 px, blocks 5..8, D=768; exact Tier 4/5 synthetic spectrum, seed=42):
             - `lasq_64k_qr`        (LASQ-AD, 64 KiB, with QR)
             - `lasq_64k_no_qr`     (LASQ-AD, 64 KiB, no QR)
@@ -331,6 +331,21 @@ def flush_gpu(device: torch.device) -> float:
         torch.cuda.reset_peak_memory_stats(device)
         return float(torch.cuda.memory_allocated(device)) / (1024.0 ** 2)
     return 0.0
+
+
+def gpu_workspace_mib(device: torch.device) -> float:
+    """MiB that PyTorch keeps for itself after its first matrix product (about 8 MiB on 2.7, not a leak)."""
+    if device.type == "cuda":
+        a = torch.ones((64, 64), device=device)
+        _ = a @ a
+        del a, _
+    return flush_gpu(device)
+
+
+def assert_clean_gpu(device: torch.device, workspace_mib: float, name: str) -> None:
+    """Fail when an earlier backbone left tensors on the GPU (they would inflate the next peak VRAM)."""
+    left = flush_gpu(device) - workspace_mib
+    assert left < 2.0, f"Expected clean GPU before {name}, got {left:.2f} MiB beyond the PyTorch workspace"
 
 
 def tensor_bytes_recursive(obj: Any, *, cuda_only: bool = False, seen: set[int] | None = None) -> int:
@@ -1018,6 +1033,7 @@ def benchmark_part3_unified(
     encoded_b14: dict[str, dict[str, Any]],
     *,
     device: torch.device,
+    workspace_mib: float = 0.0,
     mock_encoder: bool = False,
     n_gpu_warmup: int = 15,
     n_gpu_iters: int = 60,
@@ -1046,8 +1062,7 @@ def benchmark_part3_unified(
 
     # ------------------------------------------------------------------ 3A: DINOv2-B/14 (5 codecs)
     print("\n--- Part 3A: DINOv2-B/14 (392+784 px, D=768, 5 codecs) ---", flush=True)
-    mem_before = flush_gpu(device)
-    assert mem_before < 2.0, f"Expected clean GPU before DINOv2-B, got {mem_before:.2f} MiB"
+    assert_clean_gpu(device, workspace_mib, "DINOv2-B")
 
     enc_b14 = None
     if not mock_encoder:
@@ -1153,8 +1168,7 @@ def benchmark_part3_unified(
 
     # ------------------------------------------------------------------ 3B: DINOv2-S/14 (full comp.)
     print("\n--- Part 3B: DINOv2-S/14 (392+784 px, D=384, calibrated to Real-IAD k_top=(298, 290)) ---", flush=True)
-    mem_before = flush_gpu(device)
-    assert mem_before < 2.0, f"Expected clean GPU before DINOv2-S, got {mem_before:.2f} MiB"
+    assert_clean_gpu(device, workspace_mib, "DINOv2-S")
 
     spectra_s14, _, covs_s14 = make_exact_rank_synthetic_spectra(384, (298, 290), seed=202)
     enc_s14_bank = encode_bank(
@@ -1222,8 +1236,7 @@ def benchmark_part3_unified(
 
     # ------------------------------------------------------------------ 3C: DINOv2-G/14 (SubspaceAD-G)
     print("\n--- Part 3C: DINOv2-G/14 (672 px, blocks 22..28, D=1536, calibrated k_top=975) ---", flush=True)
-    mem_before = flush_gpu(device)
-    assert mem_before < 2.0, f"Expected clean GPU before DINOv2-G, got {mem_before:.2f} MiB"
+    assert_clean_gpu(device, workspace_mib, "DINOv2-G")
 
     spectra_g14, _, covs_g14 = make_exact_rank_synthetic_spectra(1536, (975,), seed=303)
     vitg_fp32_obj = serialize_fp32_subspace_bank(spectra_g14[0])
@@ -1665,6 +1678,7 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    workspace_mib = gpu_workspace_mib(device)  # measured first, while the GPU is still empty
     gpu_name = torch.cuda.get_device_name(0) if device.type == "cuda" else "none"
     cpu_name = platform.processor() or platform.machine()
     print(f"CPU: {cpu_name} | GPU: {gpu_name} | PyTorch: {torch.__version__} | Quick: {args.quick} | Mock: {args.mock_encoder}", flush=True)
@@ -1697,6 +1711,7 @@ def main() -> int:
     part3 = benchmark_part3_unified(
         encoded_b14,
         device=device,
+        workspace_mib=workspace_mib,
         mock_encoder=args.mock_encoder,
         n_gpu_warmup=n_gpu_warmup,
         n_gpu_iters=n_gpu_iters,

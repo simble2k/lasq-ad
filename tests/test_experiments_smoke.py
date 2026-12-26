@@ -10,7 +10,16 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from experiments import benchmark_latency_vram, run_subspacead_g, run_subspacead_g_dev27, run_subspacead_g_realiad
+import pytest
+import torch
+
+from experiments import (
+    benchmark_latency_vram,
+    benchmark_table8_unified_systems,
+    run_subspacead_g,
+    run_subspacead_g_dev27,
+    run_subspacead_g_realiad,
+)
 
 
 def test_unified_subspacead_g_realiad_smoke(tmp_path):
@@ -49,3 +58,12 @@ def test_latency_vram_benchmark_smoke_and_rfc4180_csv(tmp_path):
     assert len(rows) == 1
     assert rows[0]["method"] == "Comp-LDCT-GPTQ4 @ 64 KiB (DINOv2-B, 392+784)"
     assert rows[0]["peak_vram_mib"] == "225.2"
+
+
+def test_table8_clean_gpu_check_ignores_the_pytorch_workspace(monkeypatch):
+    t8, cpu = benchmark_table8_unified_systems, torch.device("cpu")
+    assert t8.gpu_workspace_mib(cpu) == 0.0
+    monkeypatch.setattr(t8, "flush_gpu", lambda device: 8.12)
+    t8.assert_clean_gpu(cpu, 8.12, "DINOv2-B")
+    with pytest.raises(AssertionError, match="DINOv2-B"):
+        t8.assert_clean_gpu(cpu, 0.0, "DINOv2-B")
