@@ -54,17 +54,17 @@ from experiments.datasets.mvtec_visa import (  # noqa: E402
     load_mvtec_category,
     load_visa_category,
 )
-from sc203.bank import encode_bank, load_bank  # noqa: E402
-from sc203.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches  # noqa: E402
-from sc203.metrics import (  # noqa: E402
+from lasq_ad.bank import encode_bank, load_bank  # noqa: E402
+from lasq_ad.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches  # noqa: E402
+from lasq_ad.metrics import (  # noqa: E402
     ExtendedLocalization,
     _fast_aupro_curve_per_image,
     _integrate_pro_batch,
     evaluate_predictions,
 )
-from sc203.pca import PCASpectrum, select_basis  # noqa: E402
-from sc203.scoring import apply_blur, mtop1p_score  # noqa: E402
-from sc203.stats import holm_bonferroni_adjust, stratified_class_level_inference  # noqa: E402
+from lasq_ad.pca import PCASpectrum, select_basis  # noqa: E402
+from lasq_ad.scoring import apply_blur, mtop1p_score  # noqa: E402
+from lasq_ad.stats import holm_bonferroni_adjust, stratified_class_level_inference  # noqa: E402
 from experiments.streaming_pca import OnlineCovAccumulator  # noqa: E402
 
 GIANT_MODEL_NAME = "vit_giant_patch14_reg4_dinov2.lvd142m"
@@ -110,26 +110,26 @@ SUBSPACEAD_G_REF: dict[str, dict[str, float]] = {
 ARM_SPECS: tuple[dict[str, Any], ...] = (
     # Uncompressed references
     {"arm": "SubspaceAD-G-FP32", "group": "reference", "kind": "fp32_ref", "method": "SubspaceAD-G-FP32", "budget": "full", "budget_kib": None},
-    {"arm": "PCA-FP16_full", "group": "reference", "kind": "sc203", "method": "PCA-FP16", "budget": "full", "budget_kib": None},
-    {"arm": "Comp-FP16_full", "group": "reference", "kind": "sc203", "method": "Comp-FP16", "budget": "full", "budget_kib": None},
+    {"arm": "PCA-FP16_full", "group": "reference", "kind": "lasq_ad", "method": "PCA-FP16", "budget": "full", "budget_kib": None},
+    {"arm": "Comp-FP16_full", "group": "reference", "kind": "lasq_ad", "method": "Comp-FP16", "budget": "full", "budget_kib": None},
     # Proposed Comp-LDCT-GPTQ4 rate-quality curve
-    {"arm": "Comp-LDCT-GPTQ4_64k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "64k", "budget_kib": 64.0},
-    {"arm": "Comp-LDCT-GPTQ4_128k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "128k", "budget_kib": 128.0},
-    {"arm": "Comp-LDCT-GPTQ4_256k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
-    {"arm": "Comp-LDCT-GPTQ4_512k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "512k", "budget_kib": 512.0},
-    {"arm": "Comp-LDCT-GPTQ4_full", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "full", "budget_kib": None},
+    {"arm": "Comp-LDCT-GPTQ4_64k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "64k", "budget_kib": 64.0},
+    {"arm": "Comp-LDCT-GPTQ4_128k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "128k", "budget_kib": 128.0},
+    {"arm": "Comp-LDCT-GPTQ4_256k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "Comp-LDCT-GPTQ4_512k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "512k", "budget_kib": 512.0},
+    {"arm": "Comp-LDCT-GPTQ4_full", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "full", "budget_kib": None},
     # INT8 reference
-    {"arm": "Comp-INT8_256k", "group": "int8_ref", "kind": "sc203", "method": "Comp-INT8", "budget": "256k", "budget_kib": 256.0},
-    {"arm": "Comp-INT8_full", "group": "int8_ref", "kind": "sc203", "method": "Comp-INT8", "budget": "full", "budget_kib": None},
+    {"arm": "Comp-INT8_256k", "group": "int8_ref", "kind": "lasq_ad", "method": "Comp-INT8", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "Comp-INT8_full", "group": "int8_ref", "kind": "lasq_ad", "method": "Comp-INT8", "budget": "full", "budget_kib": None},
     # Ablation: RTN4 (without GPTQ)
-    {"arm": "Comp-LDCT-RTN4_64k", "group": "ablation_rtn", "kind": "sc203", "method": "Comp-LDCT-RTN4", "budget": "64k", "budget_kib": 64.0},
-    {"arm": "Comp-LDCT-RTN4_128k", "group": "ablation_rtn", "kind": "sc203", "method": "Comp-LDCT-RTN4", "budget": "128k", "budget_kib": 128.0},
-    {"arm": "Comp-LDCT-RTN4_256k", "group": "ablation_rtn", "kind": "sc203", "method": "Comp-LDCT-RTN4", "budget": "256k", "budget_kib": 256.0},
-    {"arm": "Comp-LDCT-RTN4_full", "group": "ablation_rtn", "kind": "sc203", "method": "Comp-LDCT-RTN4", "budget": "full", "budget_kib": None},
+    {"arm": "Comp-LDCT-RTN4_64k", "group": "ablation_rtn", "kind": "lasq_ad", "method": "Comp-LDCT-RTN4", "budget": "64k", "budget_kib": 64.0},
+    {"arm": "Comp-LDCT-RTN4_128k", "group": "ablation_rtn", "kind": "lasq_ad", "method": "Comp-LDCT-RTN4", "budget": "128k", "budget_kib": 128.0},
+    {"arm": "Comp-LDCT-RTN4_256k", "group": "ablation_rtn", "kind": "lasq_ad", "method": "Comp-LDCT-RTN4", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "Comp-LDCT-RTN4_full", "group": "ablation_rtn", "kind": "lasq_ad", "method": "Comp-LDCT-RTN4", "budget": "full", "budget_kib": None},
     # Ablation: PCA side (without complement duality)
-    {"arm": "PCA-LDCT-GPTQ4_64k", "group": "ablation_pca", "kind": "sc203", "method": "PCA-LDCT-GPTQ4", "budget": "64k", "budget_kib": 64.0},
-    {"arm": "PCA-LDCT-GPTQ4_128k", "group": "ablation_pca", "kind": "sc203", "method": "PCA-LDCT-GPTQ4", "budget": "128k", "budget_kib": 128.0},
-    {"arm": "PCA-LDCT-GPTQ4_256k", "group": "ablation_pca", "kind": "sc203", "method": "PCA-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "PCA-LDCT-GPTQ4_64k", "group": "ablation_pca", "kind": "lasq_ad", "method": "PCA-LDCT-GPTQ4", "budget": "64k", "budget_kib": 64.0},
+    {"arm": "PCA-LDCT-GPTQ4_128k", "group": "ablation_pca", "kind": "lasq_ad", "method": "PCA-LDCT-GPTQ4", "budget": "128k", "budget_kib": 128.0},
+    {"arm": "PCA-LDCT-GPTQ4_256k", "group": "ablation_pca", "kind": "lasq_ad", "method": "PCA-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
     # Quantization ceiling oracle (exact same complement columns kept unquantized in FP32)
     {"arm": "Comp-Oracle-FP32_64k", "group": "oracle", "kind": "oracle", "method": "Comp-Oracle-FP32", "budget": "64k", "budget_kib": 64.0, "match_arm": "Comp-LDCT-GPTQ4_64k"},
     {"arm": "Comp-Oracle-FP32_128k", "group": "oracle", "kind": "oracle", "method": "Comp-Oracle-FP32", "budget": "128k", "budget_kib": 128.0, "match_arm": "Comp-LDCT-GPTQ4_128k"},
@@ -255,7 +255,7 @@ def build_all_arms(
                 "orthonorm_fro_err": 0.0,
                 "build_energy_ratio": 0.0,
             }
-        elif kind == "sc203":
+        elif kind == "lasq_ad":
             method = spec["method"]
             budget_kib = spec["budget_kib"]
             side_override = "minor" if method.startswith("Comp-") else ("top" if method.startswith("PCA-") else None)

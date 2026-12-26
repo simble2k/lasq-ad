@@ -12,7 +12,7 @@ flowchart LR
     G[(Per-class bank<br/>mu, basis Q)] --> D
 ```
 
-For every product class, the defect-free training images give patch tokens. Their mean `mu` and covariance `Sigma` are computed exactly in float64 (`sc203/pca.py: fit_pca_spectrum`). The eigenvectors are split at the smallest `k` that explains `tau = 0.99` of the variance:
+For every product class, the defect-free training images give patch tokens. Their mean `mu` and covariance `Sigma` are computed exactly in float64 (`lasq_ad/pca.py: fit_pca_spectrum`). The eigenvectors are split at the smallest `k` that explains `tau = 0.99` of the variance:
 
 - `U_top` (k columns, the **PCA** side, ~600 of 768 on DINOv2), and
 - `U_comp` (768 − k columns, the **Comp**lement side, ~168 of 768).
@@ -58,7 +58,7 @@ Bytes per stored column (D = 768): FP16 1,536 · INT8 770 · INT4 386 (384 code 
 
 One file per class: `b"SC3B"` + header length + JSON header (dimensions, side, codec, column counts) + raw arrays (`mu` in FP16, codes, FP16 scales). `bank.serialize_class_bank` / `deserialize_class_bank`. The parity tests check that this package writes the same bytes as the original code for every method and budget.
 
-## 5. How results are measured (`sc203/metrics.py`)
+## 5. How results are measured (`lasq_ad/metrics.py`)
 
 The metric code is copied verbatim from the original repository, and `tests/test_metrics.py` checks it against the original output.
 
@@ -75,15 +75,15 @@ The metric code is copied verbatim from the original repository, and `tests/test
   - The 95 % interval of the difference gives the verdict with a ±0.50 pp equivalence margin.
 - `exact_aupro_reference` is a slow all-threshold implementation that validates the fast one, including on tied scores and skewed resamples.
 
-## 6. Ablation controls and protocol variants in `sc203/`
+## 6. Ablation controls and protocol variants in `lasq_ad/`
 
 The package defaults match the locked Stage 0–9 protocol: two-scale DINOv2-B/14-reg4 with fixed input resolutions (`392` and `784` px) and fixed transformer blocks (`5–8`), `preprocessing="center-crop"`, `tau = 0.99`, `gamma = 0.01`, descending Hessian-diagonal row order (`order_mode="desc"`), load-time QR enabled (`use_qr=True`), fusion weights `(0.4, 0.6)`, Gaussian blur (`k = 3`, `sigma = 4`), and `224×224` anomaly maps.
 
 The library also exposes the controls needed for the sensitivity, mechanism, and cross-backbone ablations (including the separate 100%-train full-frame track evaluated at `256×256`):
 
-- **Feature extractors (`sc203/features.py`):** DINOv2-B/14-reg4 and DINOv2-S/14-reg4 (`load_dinov2_encoder(arch="b14"|"s14")`, fixed scales `392` + `784` and blocks `5–8`), single-scale CLIP ViT-B/16 (`224` px, blocks `5–8`, post-norm average), and single-scale WideResNet-50-2 (`224` px, `layer2` + upsampled `layer3` with 3×3 average pooling). Pass `preprocessing="full-frame"` for full-frame resizing.
+- **Feature extractors (`lasq_ad/features.py`):** DINOv2-B/14-reg4 and DINOv2-S/14-reg4 (`load_dinov2_encoder(arch="b14"|"s14")`, fixed scales `392` + `784` and blocks `5–8`), single-scale CLIP ViT-B/16 (`224` px, blocks `5–8`, post-norm average), and single-scale WideResNet-50-2 (`224` px, `layer2` + upsampled `layer3` with 3×3 average pooling). Pass `preprocessing="full-frame"` for full-frame resizing.
 - **Threshold and side controls:** `pca.make_spectrum_for_tau` sweeps `tau` without refitting PCA; `bank.encode_bank` accepts `side_mode="minor"` to force the complement side on non-DINOv2 backbones, `use_qr=False` for `-noQR` controls, `gamma`, `order_mode`, `hessian_mode`, `offdiag_lambda`, `minor_strategy`, `allocation_mode`, and `scale_weights` (defaulting to `(0.4, 0.6)` for two-scale banks and `(1.0,)` for single-scale banks).
-- **Scoring controls (`sc203/scoring.py`):** `score_images` / `score_multiscale_bank` accept `out_size` (e.g. `(256, 256)` for the 100%-train track), `blur_mode` (`"none"`, `"box3"`, `"gaussian_k3_s4"`, `"gaussian_k25_s4"`), `scale_weights`, and `mtop_frac`.
+- **Scoring controls (`lasq_ad/scoring.py`):** `score_images` / `score_multiscale_bank` accept `out_size` (e.g. `(256, 256)` for the 100%-train track), `blur_mode` (`"none"`, `"box3"`, `"gaussian_k3_s4"`, `"gaussian_k25_s4"`), `scale_weights`, and `mtop_frac`.
 
 ## 7. Baselines on the same features
 

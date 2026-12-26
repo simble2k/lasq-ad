@@ -71,7 +71,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
                 print(f"Installing {pkg} ...", flush=True)
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (repo_dir / "sc203" / "features.py").is_file():
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err: Exception | None = None
@@ -205,7 +205,7 @@ def forward_dinov2_multiscale_one(
     device: torch.device,
 ) -> list[torch.Tensor]:
     """Exact match to `experiments/benchmark_latency_vram.py::_forward_dinov2_multiscale_one`."""
-    from sc203.features import BLOCKS
+    from lasq_ad.features import BLOCKS
 
     dtype = torch.float16 if device.type == "cuda" else torch.float32
     outs: list[torch.Tensor] = []
@@ -292,8 +292,8 @@ def benchmark_table12(
     n_switch_reps: int = 25,
 ) -> dict[str, Any]:
     """Exact Table 12 timing & peak VRAM benchmark (batch size 1, matching benchmark_latency_vram.py)."""
-    from sc203.bank import encode_bank, load_bank
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.bank import encode_bank, load_bank
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.baselines import encode_and_load_rp_pca_tight, score_rp_pca_bank
 
     x392 = torch.randn(1, 3, 392, 392)
@@ -451,8 +451,8 @@ def benchmark_offline_build(
     n_codec_repeats: int = 10,
 ) -> dict[str, Any]:
     """Measure offline build time and peak Host/GPU RAM separated into Extraction vs. Codec."""
-    from sc203.bank import encode_bank
-    from sc203.features import BLOCKS
+    from lasq_ad.bank import encode_bank
+    from lasq_ad.features import BLOCKS
     from experiments.baselines import encode_and_load_rp_pca_tight
     from experiments.streaming_pca import OnlineCovAccumulator
 
@@ -607,7 +607,7 @@ def main() -> int:
     t_start = perf_counter()
     encoder = None
     if not args.mock_encoder:
-        from sc203.features import load_dinov2_encoder
+        from lasq_ad.features import load_dinov2_encoder
         print("Loading frozen DINOv2-B/14-reg4 (blocks 0..8, FP16) ...", flush=True)
         encoder = load_dinov2_encoder(arch="b14", device=device, max_block=8)
 

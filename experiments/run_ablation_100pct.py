@@ -47,19 +47,19 @@ def _ensure_repo_on_path() -> None:
 
 _ensure_repo_on_path()
 
-from sc203.bank import deserialize_class_bank, encode_bank, load_bank  # noqa: E402
-from sc203.features import BLOCKS, SIZES, _iter_batches, load_dinov2_encoder  # noqa: E402
-from sc203.metrics import (  # noqa: E402
+from lasq_ad.bank import deserialize_class_bank, encode_bank, load_bank  # noqa: E402
+from lasq_ad.features import BLOCKS, SIZES, _iter_batches, load_dinov2_encoder  # noqa: E402
+from lasq_ad.metrics import (  # noqa: E402
     ExtendedLocalization,
     _fast_aupro_curve_per_image,
     _integrate_pro_batch,
     evaluate_predictions,
 )
-from sc203.pca import PCASpectrum, select_basis  # noqa: E402
-from sc203.quantizers import dequantize_int8_columns, unpack_dequant_int4_columns  # noqa: E402
-from sc203.rotation import dct2_matrix  # noqa: E402
-from sc203.scoring import score_multiscale_bank  # noqa: E402
-from sc203.stats import holm_bonferroni_adjust, stratified_class_level_inference  # noqa: E402
+from lasq_ad.pca import PCASpectrum, select_basis  # noqa: E402
+from lasq_ad.quantizers import dequantize_int8_columns, unpack_dequant_int4_columns  # noqa: E402
+from lasq_ad.rotation import dct2_matrix  # noqa: E402
+from lasq_ad.scoring import score_multiscale_bank  # noqa: E402
+from lasq_ad.stats import holm_bonferroni_adjust, stratified_class_level_inference  # noqa: E402
 
 from experiments.baselines import (  # noqa: E402
     encode_and_load_rp_pca_tight,
@@ -1007,7 +1007,7 @@ def rebuild_summary(out_dir: Path) -> None:
 
 def run_smoke_test(out_dir: Path, groups: set[str], bootstrap_resamples: int) -> int:
     """Fast CPU synthetic end-to-end test covering all 87 arms, M3 checks, stats, and bootstrap."""
-    from sc203.synthetic import make_tokens
+    from lasq_ad.synthetic import make_tokens
 
     device = torch.device("cpu")
     print(f"[smoke-test] Running synthetic 100% ablation pipeline on CPU -> {out_dir}")
@@ -1082,7 +1082,7 @@ def run_smoke_test(out_dir: Path, groups: set[str], bootstrap_resamples: int) ->
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="SC203 100%-train full-frame complete ablation runner")
-    ap.add_argument("--sc203-repo", type=Path, default=None, help="Path containing the sc203 package")
+    ap.add_argument("--sc203-repo", type=Path, default=None, help="Path containing the lasq_ad package")
     ap.add_argument("--datasets", nargs="+", choices=["mvtec_ad", "visa"], default=["mvtec_ad", "visa"])
     ap.add_argument("--categories", nargs="+", default=None, help="Optional subset of categories to run")
     ap.add_argument("--mvtec-root", type=Path, default=None, help="MVTec AD root (auto-discovered if omitted)")

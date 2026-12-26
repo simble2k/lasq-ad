@@ -290,7 +290,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
                 print(f"Installing {pkg} ...", flush=True)
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (repo_dir / "sc203" / "features.py").is_file():
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err: Exception | None = None
@@ -410,7 +410,7 @@ def make_exact_rank_synthetic_spectra(
     EXACTLY, matching Real-IAD 30-class means (DINOv2-S: k_top=(298, 290) -> 36.2 KiB;
     DINOv2-G: k_top=975 -> 5,857 KiB FP32, 255.3 KiB @ 256 KiB, 63.8 KiB @ 64 KiB).
     """
-    from sc203.pca import PCASpectrum
+    from lasq_ad.pca import PCASpectrum
 
     rng = np.random.default_rng(seed)
     spectra, mus_f64, covs_f64 = [], [], []
@@ -451,7 +451,7 @@ def finalize_spectrum_from_cov(
     n_tokens: int = 4096,
 ):
     """Exact match to `OnlineCovAccumulator.finalize` starting from `(mu_f64, cov_f64)`."""
-    from sc203.pca import PCASpectrum
+    from lasq_ad.pca import PCASpectrum
 
     cov = 0.5 * (cov_f64 + cov_f64.T)
     evals, evecs = torch.linalg.eigh(cov)
@@ -479,7 +479,7 @@ def finalize_spectrum_from_cov(
 # --------------------------------------------------------------------------- Containers & loaders
 def serialize_fp32_subspace_bank(spectrum) -> dict[str, Any]:
     """Honest raw uncompressed FP32 binary container for SubspaceAD-G (matching disk/RAM serialization)."""
-    from sc203.pca import select_basis
+    from lasq_ad.pca import select_basis
 
     side, u_top, _ = select_basis(spectrum, "top")
     dim, m = int(u_top.shape[0]), int(u_top.shape[1])
@@ -618,7 +618,7 @@ def forward_dinov2_multiscale_one(
     encoder: torch.nn.Module,
     device: torch.device,
 ) -> list[torch.Tensor]:
-    from sc203.features import BLOCKS
+    from lasq_ad.features import BLOCKS
 
     dtype = torch.float16 if device.type == "cuda" else torch.float32
     outs: list[torch.Tensor] = []
@@ -666,8 +666,8 @@ def benchmark_part1_multisku(
     cpu_threads: int = 4,
 ) -> dict[str, Any]:
     """Part 1: Isolated-subprocess 1,000-SKU OS VmRSS delta + rapid 200-class switching (CPU-4T & T4)."""
-    from sc203.bank import load_bank
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.bank import load_bank
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.baselines import score_rp_pca_bank
 
     codec_order = ("lasq_64k_qr", "comp_int8_256k", "rp_pca_tight_64k", "pca_fp16")
@@ -794,9 +794,9 @@ def benchmark_part2_cpu_encode(
     cpu_threads: int = 4,
 ) -> dict[str, Any]:
     """Apples-to-apples CPU-4T offline encode for ALL 4 catalog codecs (both full-from-cov & codec-only)."""
-    from sc203.bank import encode_bank
-    from sc203.pca import select_basis
-    from sc203.quantizers import quantize_int4_columns
+    from lasq_ad.bank import encode_bank
+    from lasq_ad.pca import select_basis
+    from lasq_ad.quantizers import quantize_int4_columns
     from experiments.baselines import encode_and_load_rp_pca_tight
 
     cpu = torch.device("cpu")
@@ -857,7 +857,7 @@ def benchmark_part2_cpu_encode(
         codec_only[key] = {**stats, "file_kib": round(res["raw_bytes"] / 1024.0, 2)}
 
     # Pure quantize_int4_columns (exact Tier 5 Part C parity: 366.5 ms)
-    from sc203.bank import SubspaceCodecConfig, allocate_columns_for_budget
+    from lasq_ad.bank import SubspaceCodecConfig, allocate_columns_for_budget
 
     cfg64 = SubspaceCodecConfig(side_mode="minor", codec="int4_dct", use_qr=True, budget_bytes=64 * 1024, allocation_mode="equal")
     caps64, _ = allocate_columns_for_budget(spectra, cfg64)
@@ -1023,8 +1023,8 @@ def benchmark_part3_unified(
     n_cpu_fwd_iters: int = 5,
 ) -> dict[str, Any]:
     """Unified T4 GPU + CPU-4T benchmark for DINOv2-B (5 codecs), DINOv2-S (full), DINOv2-G (FP32 / 256K / 64K)."""
-    from sc203.bank import encode_bank, load_bank
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.bank import encode_bank, load_bank
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.baselines import score_rp_pca_bank
     from experiments.run_subspacead_g_dev27 import (
         forward_dinov2_giant_batch,
@@ -1044,7 +1044,7 @@ def benchmark_part3_unified(
 
     enc_b14 = None
     if not mock_encoder:
-        from sc203.features import load_dinov2_encoder
+        from lasq_ad.features import load_dinov2_encoder
 
         enc_b14 = load_dinov2_encoder(arch="b14", device=device, max_block=8)
 
@@ -1162,7 +1162,7 @@ def benchmark_part3_unified(
 
     enc_s14_model = None
     if not mock_encoder:
-        from sc203.features import load_dinov2_encoder
+        from lasq_ad.features import load_dinov2_encoder
 
         enc_s14_model = load_dinov2_encoder(arch="s14", device=device, max_block=8)
 
@@ -1331,7 +1331,7 @@ def benchmark_part3_unified(
 
     # ------------------------------------------------------------------ 3D: Standalone CPU FP32 backbone forward
     if not mock_encoder:
-        from sc203.features import load_dinov2_encoder
+        from lasq_ad.features import load_dinov2_encoder
 
         print("\n--- Part 3D: Standalone CPU FP32 Backbone Forward (DINOv2-B & DINOv2-S, 1T & 4T) ---", flush=True)
         orig_threads = torch.get_num_threads()
@@ -1663,7 +1663,7 @@ def main() -> int:
     print(f"CPU: {cpu_name} | GPU: {gpu_name} | PyTorch: {torch.__version__} | Quick: {args.quick} | Mock: {args.mock_encoder}", flush=True)
 
     t_start = perf_counter()
-    from sc203.bank import encode_bank
+    from lasq_ad.bank import encode_bank
     from experiments.baselines import encode_and_load_rp_pca_tight
 
     print("Generating DINOv2-B Tier 4/5 parity synthetic spectra (D=768, seed=42) ...", flush=True)

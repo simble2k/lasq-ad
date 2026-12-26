@@ -50,8 +50,8 @@ from experiments.run_subspacead_g_dev27 import (  # noqa: E402
     load_dinov2_giant_encoder,
     score_token_batch_single_head,
 )
-from sc203.bank import encode_bank, load_bank  # noqa: E402
-from sc203.features import (  # noqa: E402
+from lasq_ad.bank import encode_bank, load_bank  # noqa: E402
+from lasq_ad.features import (  # noqa: E402
     BLOCKS as DINO_B_BLOCKS,
     IMAGENET_MEAN,
     IMAGENET_STD,
@@ -59,8 +59,8 @@ from sc203.features import (  # noqa: E402
     build_transform,
     load_dinov2_encoder,
 )
-from sc203.pca import select_basis  # noqa: E402
-from sc203.scoring import apply_blur, mtop1p_score, score_multiscale_bank  # noqa: E402
+from lasq_ad.pca import select_basis  # noqa: E402
+from lasq_ad.scoring import apply_blur, mtop1p_score, score_multiscale_bank  # noqa: E402
 from experiments.streaming_pca import OnlineCovAccumulator  # noqa: E402
 
 

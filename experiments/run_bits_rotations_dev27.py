@@ -66,7 +66,7 @@ INPUT_ROOT = Path("/kaggle/input") if IS_KAGGLE else Path("/content")
 OUT_DIR = WORK_ROOT / "tier3_bits_rotations_dev27"
 OUT_ZIP = WORK_ROOT / "tier3_bits_rotations_dev27.zip"
 
-# Conservative container overhead matching SC3B header + 32B slack in sc203/bank.py
+# Conservative container overhead matching SC3B header + 32B slack in lasq_ad/bank.py
 # Exact per-class overhead is computed dynamically from _estimate_fixed_overhead_bytes when available.
 DEFAULT_HEADER_OVERHEAD_BYTES = 704  # ~670 B JSON header + 32 B safety margin
 S2_GAMMA = 0.01
@@ -419,7 +419,7 @@ def build_loaded_bank_from_arm(
     rot_cache: dict,
     header_bytes: int = DEFAULT_HEADER_OVERHEAD_BYTES,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Build a bank dict directly compatible with `sc203.scoring.score_multiscale_bank`."""
+    """Build a bank dict directly compatible with `lasq_ad.scoring.score_multiscale_bank`."""
     dims = [int(sp.dim) for sp in spectra]
     # Complement side (matches LASQ-AD on DINOv2-B where k_s > D - k_s on 27/27 classes)
     max_cols = [int(sp.dim - sp.k_top) for sp in spectra]
@@ -581,7 +581,7 @@ def ensure_deps_and_repo() -> Path:
             print(f"Installing {pkg} ...", flush=True)
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (REPO_DIR / "sc203" / "features.py").is_file():
+    if not (REPO_DIR / "lasq_ad" / "features.py").is_file():
         if REPO_DIR.exists():
             shutil.rmtree(REPO_DIR)
         last_err = None
@@ -683,9 +683,9 @@ def run_worker(
     workers: int,
     no_resume: bool,
 ) -> list[dict]:
-    from sc203.features import load_dinov2_encoder
-    from sc203.metrics import ExtendedLocalization
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.features import load_dinov2_encoder
+    from lasq_ad.metrics import ExtendedLocalization
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.datasets.mvtec_visa import (
         EXPECTED_OFFICIAL_TRAIN_TOTALS,
         MVTEC_CATEGORIES,
@@ -1027,7 +1027,7 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     if n_gpus >= 2:
         mode = f"parallel_t4x2 ({n_gpus} GPUs)"
-        from sc203.features import load_dinov2_encoder
+        from lasq_ad.features import load_dinov2_encoder
         from experiments.datasets.mvtec_visa import find_mvtec_root, find_visa_root
         ensure_datasets(find_mvtec_root, find_visa_root, ["mvtec_ad", "visa"])
         prewarm_dinov2(load_dinov2_encoder)

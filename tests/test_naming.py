@@ -9,8 +9,8 @@ import sys
 
 import pytest
 
-from sc203.bank import RECIPES
-from sc203.naming import (
+from lasq_ad.bank import RECIPES
+from lasq_ad.naming import (
     ARM_TO_METHOD,
     ARM_VARIANTS,
     EXCLUDED_ARMS,

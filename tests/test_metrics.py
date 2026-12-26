@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import torch
 
-from sc203.metrics import (
+from lasq_ad.metrics import (
     ExtendedLocalization,
     _fast_aupro_curve_per_image,
     _integrate_pro_batch,
@@ -123,7 +123,7 @@ def test_fast_bootstrap_aupro_matches_exact_reference_with_ties_and_skewed_resam
 
 def test_class_level_inference_matches_stage8_json_and_holm():
     import csv
-    from sc203 import holm_bonferroni_adjust, stratified_class_level_inference
+    from lasq_ad import holm_bonferroni_adjust, stratified_class_level_inference
 
     repo = Path(__file__).resolve().parents[1]
     table = list(csv.DictReader((repo / "data/dev27/stage8_table8_dev27.csv").open(encoding="utf-8", newline="")))

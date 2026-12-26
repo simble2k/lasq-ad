@@ -30,10 +30,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from sc203.bank import encode_bank, load_bank  # noqa: E402
-from sc203.features import BLOCKS, SIZES, _iter_batches, load_dinov2_encoder  # noqa: E402
-from sc203.metrics import ExtendedLocalization, binary_auroc_and_ap  # noqa: E402
-from sc203.scoring import score_images  # noqa: E402
+from lasq_ad.bank import encode_bank, load_bank  # noqa: E402
+from lasq_ad.features import BLOCKS, SIZES, _iter_batches, load_dinov2_encoder  # noqa: E402
+from lasq_ad.metrics import ExtendedLocalization, binary_auroc_and_ap  # noqa: E402
+from lasq_ad.scoring import score_images  # noqa: E402
 
 from experiments.datasets.mvtec_visa import (  # noqa: E402
     ClassSplit,

@@ -22,10 +22,10 @@ import numpy as np
 import pytest
 import torch
 
-from sc203.bank import RECIPES, encode_bank, load_bank
-from sc203.pca import PCASpectrum, compute_build_cov_f64, fit_pca_spectrum
-from sc203.scoring import score_images
-from sc203.synthetic import make_tokens
+from lasq_ad.bank import RECIPES, encode_bank, load_bank
+from lasq_ad.pca import PCASpectrum, compute_build_cov_f64, fit_pca_spectrum
+from lasq_ad.scoring import score_images
+from lasq_ad.synthetic import make_tokens
 
 FIX = Path(__file__).parent / "fixtures"
 GOLDEN = json.loads((FIX / "golden.json").read_text(encoding="utf-8"))

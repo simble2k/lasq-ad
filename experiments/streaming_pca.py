@@ -1,8 +1,8 @@
 """Exact single-pass float64 online PCA and covariance accumulator.
 
 Uses Chan's parallel batch update in float64 so that build-set mean, sample
-covariance (/(N-1)), and PCA spectrum match two-pass ``sc203.pca.fit_pca_spectrum``
-and ``sc203.pca.compute_build_cov_f64`` to ~1e-12 while keeping only O(D^2)
+covariance (/(N-1)), and PCA spectrum match two-pass ``lasq_ad.pca.fit_pca_spectrum``
+and ``lasq_ad.pca.compute_build_cov_f64`` to ~1e-12 while keeping only O(D^2)
 memory (~5 MB for D=768) regardless of the number of training images.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import torch
 
-from sc203.pca import PCASpectrum
+from lasq_ad.pca import PCASpectrum
 
 
 class OnlineCovAccumulator:

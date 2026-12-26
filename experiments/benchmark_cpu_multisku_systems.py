@@ -86,7 +86,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
                 print(f"Installing {pkg} ...", flush=True)
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (repo_dir / "sc203" / "features.py").is_file():
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err: Exception | None = None
@@ -243,7 +243,7 @@ def forward_dinov2_multiscale_one_cpu(
     encoder: torch.nn.Module,
 ) -> list[torch.Tensor]:
     """FP32 CPU dual-scale DINOv2 forward (blocks 5..8 mean, 392+784 px)."""
-    from sc203.features import BLOCKS
+    from lasq_ad.features import BLOCKS
 
     outs: list[torch.Tensor] = []
     for x in (x392, x784):
@@ -407,8 +407,8 @@ def benchmark_part_a_cpu(
     n_enc_iters: int = 5,
 ) -> dict[str, Any]:
     """Part A: CPU inference, class-switch latency, and decoded RAM (1-thread & 4-thread)."""
-    from sc203.bank import load_bank
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.bank import load_bank
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.baselines import score_rp_pca_bank
 
     cpu = torch.device("cpu")
@@ -469,7 +469,7 @@ def benchmark_part_a_cpu(
 
     # Measure DINOv2-B/14 and DINOv2-S/14 CPU forward latency (FP32)
     if not mock_encoder:
-        from sc203.features import load_dinov2_encoder
+        from lasq_ad.features import load_dinov2_encoder
 
         for arch, label in (("b14", "dinov2_b14"), ("s14", "dinov2_s14")):
             print(f"  Loading {label} on CPU (FP32, blocks 0..8) ...", flush=True)
@@ -505,8 +505,8 @@ def benchmark_part_b_multisku(
     cpu_threads: int = 4,
 ) -> dict[str, Any]:
     """Part B: 1,000-SKU catalog resident RAM & rapid class-switch throughput (CPU 4T + CUDA if avail)."""
-    from sc203.bank import load_bank
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.bank import load_bank
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.baselines import score_rp_pca_bank
 
     codec_order = ("lasq_64k_qr", "comp_int8_256k", "rp_pca_tight_64k", "pca_fp16")
@@ -727,16 +727,16 @@ def benchmark_part_c_encode_cost(
     n_cd_sweeps: int = 10,
 ) -> dict[str, Any]:
     """Part C: Pure offline encode cost & exact objective/energy audits on CPU 4-thread."""
-    from sc203.bank import SubspaceCodecConfig, allocate_columns_for_budget, principal_angle_sin_max
-    from sc203.pca import select_basis
-    from sc203.quantizers import (
+    from lasq_ad.bank import SubspaceCodecConfig, allocate_columns_for_budget, principal_angle_sin_max
+    from lasq_ad.pca import select_basis
+    from lasq_ad.quantizers import (
         S2_GAMMA,
         _build_hessian_in_transform_space,
         _choose_s1_clipped_scales,
         _pack_int4_signed,
         quantize_int4_columns,
     )
-    from sc203.rotation import dct2_matrix
+    from lasq_ad.rotation import dct2_matrix
     from experiments.baselines import encode_and_load_rp_pca_tight
 
     cpu = torch.device("cpu")
@@ -1114,7 +1114,7 @@ def main() -> int:
     print(f"CPU: {cpu_name} | GPU: {gpu_name} | PyTorch: {torch.__version__} | Quick: {args.quick}", flush=True)
 
     t_start = perf_counter()
-    from sc203.bank import encode_bank
+    from lasq_ad.bank import encode_bank
     from experiments.baselines import encode_and_load_rp_pca_tight
 
     print("Generating synthetic dual-scale spectra (D=768, k_392~580, k_784~550) on CPU ...", flush=True)

@@ -49,11 +49,11 @@ from experiments.datasets.realiad import (  # noqa: E402
     load_realiad_category,
     prepare_realiad_category_images,
 )
-from sc203.bank import encode_bank, load_bank  # noqa: E402
-from sc203.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches  # noqa: E402
-from sc203.metrics import ExtendedLocalization, binary_auroc_and_ap  # noqa: E402
-from sc203.pca import PCASpectrum, select_basis  # noqa: E402
-from sc203.scoring import apply_blur, mtop1p_score  # noqa: E402
+from lasq_ad.bank import encode_bank, load_bank  # noqa: E402
+from lasq_ad.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches  # noqa: E402
+from lasq_ad.metrics import ExtendedLocalization, binary_auroc_and_ap  # noqa: E402
+from lasq_ad.pca import PCASpectrum, select_basis  # noqa: E402
+from lasq_ad.scoring import apply_blur, mtop1p_score  # noqa: E402
 from experiments.streaming_pca import OnlineCovAccumulator  # noqa: E402
 
 GIANT_MODEL_NAME = "vit_giant_patch14_reg4_dinov2.lvd142m"
@@ -101,16 +101,16 @@ REALIAD_SUBSPACEAD_G_REF: dict[str, dict[str, float]] = {
 # 12 high-value arms scored in ONE single-pass DINOv2-G sweep (memmap-backed, < 2.5 GB RAM on Real-IAD).
 REALIAD_ARM_SPECS: tuple[dict[str, Any], ...] = (
     {"arm": "SubspaceAD-G-FP32", "group": "reference", "kind": "fp32_ref", "method": "SubspaceAD-G-FP32", "budget": "full", "budget_kib": None},
-    {"arm": "PCA-FP16_full", "group": "reference", "kind": "sc203", "method": "PCA-FP16", "budget": "full", "budget_kib": None},
-    {"arm": "Comp-FP16_full", "group": "reference", "kind": "sc203", "method": "Comp-FP16", "budget": "full", "budget_kib": None},
-    {"arm": "Comp-LDCT-GPTQ4_64k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "64k", "budget_kib": 64.0},
-    {"arm": "Comp-LDCT-GPTQ4_128k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "128k", "budget_kib": 128.0},
-    {"arm": "Comp-LDCT-GPTQ4_256k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
-    {"arm": "Comp-LDCT-GPTQ4_512k", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "512k", "budget_kib": 512.0},
-    {"arm": "Comp-LDCT-GPTQ4_full", "group": "proposed", "kind": "sc203", "method": "Comp-LDCT-GPTQ4", "budget": "full", "budget_kib": None},
-    {"arm": "Comp-INT8_256k", "group": "int8_ref", "kind": "sc203", "method": "Comp-INT8", "budget": "256k", "budget_kib": 256.0},
-    {"arm": "Comp-LDCT-RTN4_256k", "group": "ablation_rtn", "kind": "sc203", "method": "Comp-LDCT-RTN4", "budget": "256k", "budget_kib": 256.0},
-    {"arm": "PCA-LDCT-GPTQ4_256k", "group": "ablation_pca", "kind": "sc203", "method": "PCA-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "PCA-FP16_full", "group": "reference", "kind": "lasq_ad", "method": "PCA-FP16", "budget": "full", "budget_kib": None},
+    {"arm": "Comp-FP16_full", "group": "reference", "kind": "lasq_ad", "method": "Comp-FP16", "budget": "full", "budget_kib": None},
+    {"arm": "Comp-LDCT-GPTQ4_64k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "64k", "budget_kib": 64.0},
+    {"arm": "Comp-LDCT-GPTQ4_128k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "128k", "budget_kib": 128.0},
+    {"arm": "Comp-LDCT-GPTQ4_256k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "Comp-LDCT-GPTQ4_512k", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "512k", "budget_kib": 512.0},
+    {"arm": "Comp-LDCT-GPTQ4_full", "group": "proposed", "kind": "lasq_ad", "method": "Comp-LDCT-GPTQ4", "budget": "full", "budget_kib": None},
+    {"arm": "Comp-INT8_256k", "group": "int8_ref", "kind": "lasq_ad", "method": "Comp-INT8", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "Comp-LDCT-RTN4_256k", "group": "ablation_rtn", "kind": "lasq_ad", "method": "Comp-LDCT-RTN4", "budget": "256k", "budget_kib": 256.0},
+    {"arm": "PCA-LDCT-GPTQ4_256k", "group": "ablation_pca", "kind": "lasq_ad", "method": "PCA-LDCT-GPTQ4", "budget": "256k", "budget_kib": 256.0},
     {"arm": "Comp-Oracle-FP32_256k", "group": "oracle", "kind": "oracle", "method": "Comp-Oracle-FP32", "budget": "256k", "budget_kib": 256.0, "match_arm": "Comp-LDCT-GPTQ4_256k"},
 )
 
@@ -212,7 +212,7 @@ def build_arms(
                 "orthonorm_fro_err": 0.0,
                 "build_energy_ratio": 0.0,
             }
-        elif kind == "sc203":
+        elif kind == "lasq_ad":
             method = spec["method"]
             budget_kib = spec["budget_kib"]
             side_override = "minor" if method.startswith("Comp-") else ("top" if method.startswith("PCA-") else None)
@@ -354,7 +354,7 @@ def _evaluate_fp16_exact_hist(
 ) -> dict[str, float | None]:
     """Exact O(N) 65,536-bin float16 histogram evaluator (0 GPU VRAM, <100 MB RAM, ~3s on 250M pixels).
 
-    Bit-exact (< 1e-14) match with ``sc203.metrics.evaluate_predictions`` because every finite float16
+    Bit-exact (< 1e-14) match with ``lasq_ad.metrics.evaluate_predictions`` because every finite float16
     takes one of at most 65,536 distinct ordered values, preserving every tie group identically.
     """
     img_auroc, img_ap = binary_auroc_and_ap(labels, img_scores)

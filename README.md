@@ -141,7 +141,7 @@ python examples/demo_synthetic.py      # 10-second CPU demo: compress a syntheti
 On your own features:
 
 ```python
-from sc203 import fit_pca_spectrum, compute_build_cov_f64, encode_bank, load_bank, score_images
+from lasq_ad import fit_pca_spectrum, compute_build_cov_f64, encode_bank, load_bank, score_images
 
 spectra = [fit_pca_spectrum(t) for t in build_tokens]          # one per input scale (392, 784)
 covs = [compute_build_cov_f64(t)[1] for t in build_tokens]     # GPTQ Hessians
@@ -149,7 +149,7 @@ bank = encode_bank(spectra, "Comp-LDCT-GPTQ4", budget_kib=64, covs=covs)
 scores, maps = score_images(test_tokens, load_bank(bank["payload"]))
 ```
 
-`sc203/features.py` extracts the tokens (two-scale DINOv2-B/14 with registers at 392 and 784 px, blocks 5–8).
+`lasq_ad/features.py` extracts the tokens (two-scale DINOv2-B/14 with registers at 392 and 784 px, blocks 5–8).
 Defaults follow the Stage 0–9 protocol (center-crop, 224×224 maps); for the report's full-frame track pass
 `preprocessing="full-frame"` when extracting and `out_size=(256, 256)` to `score_images`.
 No trained weights are needed: the method is training-free and DINOv2 weights are downloaded by `timm`.
@@ -183,7 +183,7 @@ python -m pytest                       # codec parity with the original code, me
 
 | Result | Table | Re-run from images |
 | :--- | :--- | :--- |
-| Stage 0–9 (80 % build split, Dev-27, holdouts, external, MVTec AD 2 server) | [dev27_64k](results/tables/dev27_64k.md), [external_64k](results/tables/external_64k.md), [ablations](results/tables/ablations.md) | Original code base at commit `83e9a29` ([docs/PROVENANCE.md](docs/PROVENANCE.md)); the codec in `sc203/` is checked bank-for-bank against it by `tests/test_parity.py` |
+| Stage 0–9 (80 % build split, Dev-27, holdouts, external, MVTec AD 2 server) | [dev27_64k](results/tables/dev27_64k.md), [external_64k](results/tables/external_64k.md), [ablations](results/tables/ablations.md) | Original code base at commit `83e9a29` ([docs/PROVENANCE.md](docs/PROVENANCE.md)); the codec in `lasq_ad/` is checked bank-for-bank against it by `tests/test_parity.py` |
 | 100 %-train full-frame track | [benchmark_100pct_results](results/tables/benchmark_100pct_results.md) | `python -m experiments.run_ablation_100pct` ([experiments/README.md](experiments/README.md)) |
 | Low-memory comparison on Real-IAD, MVTec AD, VisA | [sota_lowmem_comparison](results/tables/sota_lowmem_comparison.md), [sota_lowmem_realiad_extra](results/tables/sota_lowmem_realiad_extra.md) | `benchmark/` harness, `code_id dbe3cac3c36a` ([benchmark/README.md](benchmark/README.md)) |
 | SubspaceAD-G compression (57 classes) | [subspacead_g_compression](results/tables/subspacead_g_compression.md) | `python -m experiments.run_subspacead_g --dataset all` |
@@ -203,7 +203,7 @@ Where each data file comes from (commit, archive, SHA-256): [docs/PROVENANCE.md]
 
 | Path | Contents |
 | :--- | :--- |
-| [`sc203/`](sc203/) | The codec and detector: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank and QR loader (`bank.py`), scoring (`scoring.py`), metrics (`metrics.py`), class-level statistics (`stats.py`), feature extractors (`features.py`), method names (`naming.py`) |
+| [`lasq_ad/`](lasq_ad/) | The codec and detector: PCA (`pca.py`), rotations (`rotation.py`), INT8 / INT4 RTN / MSE-clip / GPTQ quantizers (`quantizers.py`), byte-budgeted bank and QR loader (`bank.py`), scoring (`scoring.py`), metrics (`metrics.py`), class-level statistics (`stats.py`), feature extractors (`features.py`), method names (`naming.py`) |
 | [`experiments/`](experiments/README.md) | GPU runners: 100 %-train ablation suite, SubspaceAD-G compression, latency/VRAM profiler, dataset loaders, same-feature baselines |
 | [`benchmark/`](benchmark/README.md) | Harness of the low-memory comparison (competitor code fetched at pinned commits, not redistributed) |
 | [`data/`](data/README.md) | 130 per-class result files with SHA-256 in `data/MANIFEST.csv` |

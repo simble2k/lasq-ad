@@ -124,7 +124,7 @@ def ensure_deps_and_repo() -> Path:
             print(f"Installing {pkg} ...", flush=True)
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (REPO_DIR / "sc203" / "features.py").is_file():
+    if not (REPO_DIR / "lasq_ad" / "features.py").is_file():
         if REPO_DIR.exists():
             shutil.rmtree(REPO_DIR)
         last_err = None
@@ -186,7 +186,7 @@ def _pixel_metrics_block_streaming(
 ) -> dict[str, Any]:
     """Exact block-streaming pixel AUROC, Pixel AP, and AUPRO@5/10/30% on GPU (<4 GB VRAM,
     ~0 extra CPU RAM, bit-exact match with `benchmark/harness/evaluate.py`)."""
-    from sc203.metrics import ExtendedLocalization
+    from lasq_ad.metrics import ExtendedLocalization
 
     ev = ExtendedLocalization(masks)
     s = maps.to(device, torch.float32).reshape(-1)
@@ -269,11 +269,11 @@ def evaluate_streaming_realiad(
     """Exact Real-IAD evaluation matching `benchmark/harness/evaluate.py` without GPU/CPU OOM.
 
     - Bilinearly upsamples 224x224 fp16 maps to masks' 256x256 in chunks of 64.
-    - Image AUROC uses all test images via `sc203.metrics.binary_auroc_and_ap(labels, scores)`.
+    - Image AUROC uses all test images via `lasq_ad.metrics.binary_auroc_and_ap(labels, scores)`.
     - Pixel metrics exclude anomalous images with empty GT masks (`ok` filter).
     - Returns values in [0, 1] (multiply by 100 for %).
     """
-    from sc203.metrics import binary_auroc_and_ap
+    from lasq_ad.metrics import binary_auroc_and_ap
 
     size = int(masks.shape[-1])
     maps_eval = maps_cpu_f16
@@ -325,7 +325,7 @@ def fit_streaming_spectra_and_covs(
     workers: int = 4,
 ) -> tuple[list, list[torch.Tensor]]:
     from experiments.streaming_pca import OnlineCovAccumulator
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
 
     accs: list[OnlineCovAccumulator | None] = [None, None]
     for b392, b784 in _iter_batches(train_paths, "full-frame", batch_size, sizes=SIZES, workers=workers):
@@ -403,8 +403,8 @@ def score_realiad_test_multi_banks(
 ) -> tuple[dict[str, np.ndarray], dict[str, torch.Tensor]]:
     """Single-pass DINOv2-B extraction in chunks of 256 images -> score all 6 banks at 224x224
     (exact main Real-IAD protocol), storing fp16 maps on CPU to keep RAM <2.5 GB."""
-    from sc203.features import BLOCKS, SIZES, _iter_batches
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.scoring import score_multiscale_bank
 
     n_test = len(test_paths)
     scores_out = {k: np.empty(n_test, dtype=np.float32) for k in banks}
@@ -500,8 +500,8 @@ def run_worker(
     chunk_size: int,
     no_resume: bool,
 ) -> list[dict]:
-    from sc203.bank import encode_bank, load_bank
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.bank import encode_bank, load_bank
+    from lasq_ad.features import load_dinov2_encoder
     from experiments.datasets.realiad import (
         cleanup_realiad_category,
         ensure_realiad_jsons,
@@ -763,7 +763,7 @@ def main() -> int:
     ensure_deps_and_repo()
 
     from experiments.datasets.realiad import REALIAD_CATEGORIES, ensure_realiad_jsons
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.features import load_dinov2_encoder
 
     if args.smoke_test:
         cats = ["eraser"]

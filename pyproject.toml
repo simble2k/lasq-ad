@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sc203"
+name = "lasq-ad"
 version = "1.0.0"
 description = "Kilobyte-scale quantized PCA-complement subspaces for training-free industrial anomaly localization (DINOv2)"
 readme = "README.md"
@@ -20,7 +20,7 @@ features = ["timm>=1.0", "torchvision>=0.17", "Pillow>=10.0"]
 dev = ["pytest>=8.0", "matplotlib>=3.7"]
 
 [tool.setuptools]
-packages = ["sc203"]
+packages = ["lasq_ad"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

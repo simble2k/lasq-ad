@@ -242,7 +242,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps:
                 print(f"Installing {pkg} ...", flush=True)
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (repo_dir / "sc203" / "features.py").is_file():
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err = None
@@ -306,7 +306,7 @@ def load_dinov2_giant_encoder(
 
 def prewarm_models(tracks: list[str]) -> None:
     """Pre-download weights on CPU before spawning T4 x2 worker processes."""
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.features import load_dinov2_encoder
 
     if TRACK_DINOV2_S in tracks:
         print("Pre-warming DINOv2-S/14-reg4 weights on CPU ...", flush=True)
@@ -804,8 +804,8 @@ def build_s14_banks(
     covs_f64: list[torch.Tensor],
     device: torch.device,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
-    """Build all 6 Track 1 (DINOv2-S/14) banks using exact official `sc203.bank.encode_bank`."""
-    from sc203.bank import encode_bank, load_bank
+    """Build all 6 Track 1 (DINOv2-S/14) banks using exact official `lasq_ad.bank.encode_bank`."""
+    from lasq_ad.bank import encode_bank, load_bank
 
     banks: dict[str, dict[str, Any]] = {}
     metas: dict[str, dict[str, Any]] = {}
@@ -901,7 +901,7 @@ class StreamingFP16HistEvaluator:
     """Streaming exact 65,536-bin float16 histogram evaluator across multiple arms simultaneously."""
 
     def __init__(self, labels: np.ndarray, masks: np.ndarray, arm_names: list[str]) -> None:
-        from sc203.metrics import ExtendedLocalization
+        from lasq_ad.metrics import ExtendedLocalization
 
         self.labels = np.asarray(labels, dtype=np.int64).ravel()
         self.n_test = int(len(self.labels))
@@ -958,7 +958,7 @@ class StreamingFP16HistEvaluator:
         self.valid_cursor += n_ok
 
     def finalize_arm(self, arm: str) -> dict[str, Any]:
-        from sc203.metrics import binary_auroc_and_ap
+        from lasq_ad.metrics import binary_auroc_and_ap
 
         img_auroc, _ = binary_auroc_and_ap(self.labels, self.scores[arm].astype(np.float64))
         bg_h = self.bg_hist[arm]
@@ -1014,7 +1014,7 @@ def fit_streaming_dual_scale(
     workers: int = 4,
 ) -> tuple[list, list[torch.Tensor]]:
     from experiments.streaming_pca import OnlineCovAccumulator
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
 
     in_dtype = torch.float16 if device.type == "cuda" else torch.float32
     accs: list[OnlineCovAccumulator | None] = [None, None]
@@ -1063,8 +1063,8 @@ def score_dual_scale_streaming_hist(
 ) -> dict[str, dict[str, Any]]:
     """Single-pass chunked extraction -> score all arms at 224x224 -> upsample to mask size (256x256)
     -> update exact 65,536-bin FP16 histogram immediately (zero map buffering!)."""
-    from sc203.features import BLOCKS, SIZES, _iter_batches
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.scoring import score_multiscale_bank
 
     in_dtype = torch.float16 if device.type == "cuda" else torch.float32
     arm_names = list(banks.keys())
@@ -1145,7 +1145,7 @@ def fit_streaming_vitg(
     workers: int = 4,
 ) -> tuple[list, list[torch.Tensor]]:
     from experiments.streaming_pca import OnlineCovAccumulator
-    from sc203.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches
+    from lasq_ad.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches
 
     dim = int(getattr(encoder, "embed_dim", 1536))
     acc = OnlineCovAccumulator(dim=dim, device=device)
@@ -1173,8 +1173,8 @@ def score_vitg_streaming_hist(
     workers: int = 4,
 ) -> dict[str, dict[str, Any]]:
     """Single-pass ViT-g 672 px test scoring into exact FP16 histograms (0 MiB map storage)."""
-    from sc203.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.features import IMAGENET_MEAN, IMAGENET_STD, _iter_batches
+    from lasq_ad.scoring import score_multiscale_bank
 
     arm_names = list(banks.keys())
     hist_ev = StreamingFP16HistEvaluator(labels, masks, arm_names)
@@ -1355,7 +1355,7 @@ def run_worker(
     chunk_size: int,
     no_resume: bool,
 ) -> None:
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.features import load_dinov2_encoder
     from experiments.datasets.realiad import (
         cleanup_realiad_category,
         ensure_realiad_jsons,
@@ -1863,7 +1863,7 @@ def _synthetic_spectra(dims: list[int], k_targets: list[int], seed: int) -> tupl
 def run_self_test(repo_dir_override: Path | None, out_dir_arg: str, out_zip_arg: str) -> int:
     t0 = perf_counter()
     ensure_deps_and_repo(repo_dir_override, install_deps=False)
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.scoring import score_multiscale_bank
 
     print("=== Running Tier 5 Real-IAD Follow-Up CPU Self-Test ===", flush=True)
     device = torch.device("cpu")
@@ -1908,7 +1908,7 @@ def run_self_test(repo_dir_override: Path | None, out_dir_arg: str, out_zip_arg:
 
     # 2. Verify StreamingFP16HistEvaluator accuracy vs direct evaluate_predictions on synthetic maps
     print("[2/3] Verifying StreamingFP16HistEvaluator + end-to-end 5-class pipeline ...", flush=True)
-    from sc203.metrics import evaluate_predictions
+    from lasq_ad.metrics import evaluate_predictions
 
     rng = np.random.default_rng(7)
     n_test = 12

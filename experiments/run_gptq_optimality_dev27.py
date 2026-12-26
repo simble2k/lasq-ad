@@ -842,7 +842,7 @@ def extract_single_pass_with_lown(
     simultaneously accumulating OnlineCovAccumulator for N in {10, 20, 50} x seeds {0, 1, 2}
     during the SAME single streaming pass (ZERO extra DINOv2 forward passes!).
     """
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
     from experiments.streaming_pca import OnlineCovAccumulator
 
     all_indices = list(BLOCKS)
@@ -1003,7 +1003,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
                 print(f"Installing {pkg} ...", flush=True)
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (repo_dir / "sc203" / "features.py").is_file():
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err = None
@@ -1105,9 +1105,9 @@ def run_worker(
     workers: int,
     no_resume: bool,
 ) -> list[dict]:
-    from sc203.features import load_dinov2_encoder
-    from sc203.metrics import ExtendedLocalization
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.features import load_dinov2_encoder
+    from lasq_ad.metrics import ExtendedLocalization
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.datasets.mvtec_visa import (
         EXPECTED_OFFICIAL_TRAIN_TOTALS,
         MVTEC_CATEGORIES,
@@ -1695,7 +1695,7 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     if n_gpus >= 2:
         mode = f"parallel_t4x2 ({n_gpus} GPUs)"
-        from sc203.features import load_dinov2_encoder
+        from lasq_ad.features import load_dinov2_encoder
         from experiments.datasets.mvtec_visa import find_mvtec_root, find_visa_root
         ensure_datasets(find_mvtec_root, find_visa_root, ["mvtec_ad", "visa"])
         prewarm_dinov2(load_dinov2_encoder)

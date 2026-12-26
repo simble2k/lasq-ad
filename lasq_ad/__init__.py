@@ -2,7 +2,7 @@
 
 Typical use (CPU is fine once features exist)::
 
-    from sc203 import fit_pca_spectrum, compute_build_cov_f64, encode_bank, load_bank, score_images
+    from lasq_ad import fit_pca_spectrum, compute_build_cov_f64, encode_bank, load_bank, score_images
 
     spectra = [fit_pca_spectrum(t) for t in build_tokens]           # one per scale (392, 784)
     covs = [compute_build_cov_f64(t)[1] for t in build_tokens]      # GPTQ Hessians
@@ -10,7 +10,7 @@ Typical use (CPU is fine once features exist)::
     loaded = load_bank(bank["payload"])                              # dequantize + QR
     scores, maps = score_images(test_tokens, loaded)
 
-Method names are defined in :mod:`sc203.naming` (see NAMING.md).
+Method names are defined in :mod:`lasq_ad.naming` (see NAMING.md).
 """
 
 from .bank import RECIPES, encode_bank, load_bank

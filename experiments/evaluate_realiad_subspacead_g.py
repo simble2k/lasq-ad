@@ -32,7 +32,7 @@ def _ensure_repo_on_path() -> None:
 _ensure_repo_on_path()
 
 from experiments.datasets.realiad import REALIAD_CATEGORIES  # noqa: E402
-from sc203.stats import holm_bonferroni_adjust  # noqa: E402
+from lasq_ad.stats import holm_bonferroni_adjust  # noqa: E402
 
 REALIAD_CONTRASTS: tuple[tuple[str, str, str], ...] = (
     ("Comp-LDCT-GPTQ4_full_vs_FP32_ref", "Comp-LDCT-GPTQ4_full", "SubspaceAD-G-FP32"),

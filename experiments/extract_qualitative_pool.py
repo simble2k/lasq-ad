@@ -177,10 +177,10 @@ def ensure_sc203_repo(repo_dir: Path | None = None) -> Path:
         WORK_ROOT / "sc203-kilobyte-subspaces",  # name before the repository was renamed
     ])
     for cand in candidates:
-        if (cand / "sc203" / "bank.py").is_file() and (cand / "experiments" / "streaming_pca.py").is_file():
+        if (cand / "lasq_ad" / "bank.py").is_file() and (cand / "experiments" / "streaming_pca.py").is_file():
             if str(cand) not in sys.path:
                 sys.path.insert(0, str(cand))
-            print(f"[setup] Using sc203 repo: {cand}", flush=True)
+            print(f"[setup] Using lasq_ad repo: {cand}", flush=True)
             return cand
 
     clone_dst = Path("/tmp/sc203_repo")
@@ -650,7 +650,7 @@ def fit_streaming_spectra_and_covs(
     workers: int = 4,
 ) -> tuple[list, list[torch.Tensor]]:
     from experiments.streaming_pca import OnlineCovAccumulator
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
 
     accs: list[OnlineCovAccumulator | None] = [None, None]
     for b392, b784 in _iter_batches(train_paths, "full-frame", batch_size, sizes=SIZES, workers=workers):
@@ -696,8 +696,8 @@ def score_paths_multi_banks(
     out_size: tuple[int, int] = (256, 256),
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
     """Extract DINOv2-B tokens ONCE per chunk and score ALL 6 banks simultaneously."""
-    from sc203.features import BLOCKS, SIZES, _iter_batches
-    from sc203.scoring import score_images
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.scoring import score_images
 
     scores_acc: dict[str, list[np.ndarray]] = {k: [] for k in banks}
     maps_acc: dict[str, list[np.ndarray]] = {k: [] for k in banks}
@@ -742,7 +742,7 @@ def rank_anomalous_candidates(
     defect_types: Sequence[str],
 ) -> list[AnomCandidate]:
     """Compute exact per-image AUPRO@5 and Pixel AP across all available models."""
-    from sc203.metrics import ExtendedLocalization, binary_auroc_and_ap
+    from lasq_ad.metrics import ExtendedLocalization, binary_auroc_and_ap
 
     cpu = torch.device("cpu")
     model_keys = list(maps_by_model.keys())
@@ -1045,10 +1045,10 @@ def run_pipeline(args: argparse.Namespace) -> int:
     ensure_packages()
     ensure_sc203_repo(Path(args.repo_dir) if args.repo_dir else None)
 
-    from sc203.bank import encode_bank, load_bank
-    from sc203.features import load_dinov2_encoder
-    from sc203.metrics import ExtendedLocalization, binary_auroc_and_ap
-    from sc203.scoring import gaussian_blur_separable
+    from lasq_ad.bank import encode_bank, load_bank
+    from lasq_ad.features import load_dinov2_encoder
+    from lasq_ad.metrics import ExtendedLocalization, binary_auroc_and_ap
+    from lasq_ad.scoring import gaussian_blur_separable
 
     datasets = list(args.datasets) if args.datasets else list(RUN_DATASETS)
     smoke = bool(args.smoke_test or SMOKE_TEST)

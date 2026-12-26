@@ -6,17 +6,17 @@ import numpy as np
 import pytest
 import torch
 
-from sc203.bank import encode_bank, load_bank
-from sc203.pca import compute_build_cov_f64, fit_pca_spectrum, select_basis
-from sc203.quantizers import (
+from lasq_ad.bank import encode_bank, load_bank
+from lasq_ad.pca import compute_build_cov_f64, fit_pca_spectrum, select_basis
+from lasq_ad.quantizers import (
     _choose_s1_clipped_scales,
     quantize_int4_columns,
     quantize_pack_int4_columns,
     unpack_dequant_int4_columns,
 )
-from sc203.rotation import dct2_matrix, dct_2d, left_dct, peak_to_l2
-from sc203.scoring import score_single_scale_tokens
-from sc203.synthetic import make_tokens
+from lasq_ad.rotation import dct2_matrix, dct_2d, left_dct, peak_to_l2
+from lasq_ad.scoring import score_single_scale_tokens
+from lasq_ad.synthetic import make_tokens
 
 CPU = torch.device("cpu")
 
@@ -149,7 +149,7 @@ def test_encode_bank_ablation_knobs():
 
 
 def test_scoring_micro_controls():
-    from sc203.scoring import score_images
+    from lasq_ad.scoring import score_images
 
     build = make_tokens(64, n_images=60, grids=(4, 8), seed=14)
     test = make_tokens(64, n_images=4, grids=(4, 8), seed=15, anomaly_strength=3.0)
@@ -175,7 +175,7 @@ def test_scoring_micro_controls():
 
 
 def test_make_spectrum_for_tau_matches_refit():
-    from sc203.pca import make_spectrum_for_tau
+    from lasq_ad.pca import make_spectrum_for_tau
 
     tokens = make_tokens(64, n_images=50, grids=(4,), seed=16)[0]
     base = fit_pca_spectrum(tokens, ev_threshold=0.99)
@@ -189,7 +189,7 @@ def test_make_spectrum_for_tau_matches_refit():
 
 def test_feature_ablation_plumbing_on_cpu(monkeypatch):
     from pathlib import Path
-    from sc203 import features
+    from lasq_ad import features
 
     # 1) WRN50 PatchCore-style aggregation shape
     f2 = torch.randn(2, 512, 28, 28)
@@ -224,7 +224,7 @@ def test_feature_ablation_plumbing_on_cpu(monkeypatch):
 
 
 def test_single_scale_encode_and_score_defaults():
-    from sc203.scoring import score_images
+    from lasq_ad.scoring import score_images
 
     build = make_tokens(64, n_images=50, grids=(4,), seed=17)
     test = make_tokens(64, n_images=4, grids=(4,), seed=18, anomaly_strength=3.0)

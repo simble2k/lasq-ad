@@ -24,7 +24,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from sc203.scoring import gaussian_blur_separable, mtop1p_score
+from lasq_ad.scoring import gaussian_blur_separable, mtop1p_score
 
 MAGIC_RP_PCA = b"S8RP"
 RP_PCA_SEED = 20308
@@ -319,9 +319,9 @@ def encode_int4_weighted_byte_split(
     side_mode: str = "adaptive",
 ) -> dict[str, Any]:
     """Encode Comp-LDCT-GPTQ4 splitting remaining bytes by ``split_weights`` (e.g. 0.4/0.6 Stage 6 ablation)."""
-    from sc203.bank import SubspaceCodecConfig, _estimate_fixed_overhead_bytes, serialize_class_bank
-    from sc203.pca import select_basis
-    from sc203.quantizers import bytes_per_column, quantize_int4_columns
+    from lasq_ad.bank import SubspaceCodecConfig, _estimate_fixed_overhead_bytes, serialize_class_bank
+    from lasq_ad.pca import select_basis
+    from lasq_ad.quantizers import bytes_per_column, quantize_int4_columns
 
     budget_bytes = int(round(float(budget_kib) * 1024))
     cfg = SubspaceCodecConfig(

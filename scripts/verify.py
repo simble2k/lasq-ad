@@ -23,7 +23,7 @@ import sys
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from sc203.naming import EXCLUDED_ARMS, UnknownLegacyName, parse_legacy  # noqa: E402
+from lasq_ad.naming import EXCLUDED_ARMS, UnknownLegacyName, parse_legacy  # noqa: E402
 
 LEGACY_TOKENS = re.compile(r"(?<![\w-])(B\+|S1|S2|S3|C0|C1|Raw4|v3|Bplus\w*|top_fp16\w*|SC203-INT[48]\w*|SC203 B\+)(?![\w-])")
 DOCS_WITH_OLD_NAMES_ALLOWED = {"NAMING.md", "docs/PROVENANCE.md", "data/README.md",

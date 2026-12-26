@@ -78,7 +78,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None) -> Path:
                 print(f"Installing {pkg} ...", flush=True)
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (repo_dir / "sc203" / "features.py").is_file():
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err = None
@@ -202,7 +202,7 @@ def extract_single_pass_s14(
     workers: int = 4,
     ev_threshold: float = 0.99,
 ) -> tuple[list, list[torch.Tensor], list[torch.Tensor]]:
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
     from experiments.streaming_pca import OnlineCovAccumulator
 
     in_dtype = torch.float16 if device.type == "cuda" else torch.float32
@@ -259,7 +259,7 @@ def build_s14_banks(
     covs_f64: list[torch.Tensor],
     device: torch.device,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
-    from sc203.bank import encode_bank, load_bank
+    from lasq_ad.bank import encode_bank, load_bank
 
     banks: dict[str, dict[str, Any]] = {}
     metas: dict[str, dict[str, Any]] = {}
@@ -376,9 +376,9 @@ def run_worker(
     workers: int,
     no_resume: bool,
 ) -> list[dict]:
-    from sc203.features import load_dinov2_encoder
-    from sc203.metrics import ExtendedLocalization
-    from sc203.scoring import score_multiscale_bank
+    from lasq_ad.features import load_dinov2_encoder
+    from lasq_ad.metrics import ExtendedLocalization
+    from lasq_ad.scoring import score_multiscale_bank
     from experiments.datasets.mvtec_visa import (
         EXPECTED_OFFICIAL_TRAIN_TOTALS,
         MVTEC_CATEGORIES,
@@ -615,7 +615,7 @@ def main() -> None:
     args = ap.parse_args()
 
     ensure_deps_and_repo()
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.features import load_dinov2_encoder
     from experiments.datasets.mvtec_visa import find_mvtec_root, find_visa_root
 
     if args.worker_dataset:

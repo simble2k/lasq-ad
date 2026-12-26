@@ -4,7 +4,7 @@
     python scripts/build_results.py --check   # fail if results/ is not up to date
 
 Only the Python standard library is needed for the tables; figures need matplotlib.
-Every legacy experiment label is translated with sc203.naming.parse_legacy, so
+Every legacy experiment label is translated with lasq_ad.naming.parse_legacy, so
 the outputs only use the technique-chain names (see NAMING.md).
 
 Aggregation rules (same as the original repository):
@@ -30,7 +30,7 @@ import tempfile
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from sc203.naming import METHOD_BY_NAME, ROLE_ORDER, parse_legacy  # noqa: E402
+from lasq_ad.naming import METHOD_BY_NAME, ROLE_ORDER, parse_legacy  # noqa: E402
 
 DATA = REPO / "data"
 BUDGET_ORDER = ["floor_3k", "floor_6k", "16k", "32k", "64k", "128k", "256k", "512k", "full", "full_1156k"]

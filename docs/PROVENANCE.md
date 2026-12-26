@@ -6,7 +6,7 @@
 - Full experiment archive (caches, MVTec AD 2 submission tarballs, figures, Colab bundles): Google Drive folder `SC203_FINAL_MODEL` (<https://drive.google.com/drive/folders/1cpKJ78CwmpLPKRYYzScuE_r3V0bmqAvN>), access managed by the team.
 - Stage 0–9 outputs were extracted from that commit; later tracks (100%-train full-frame and low-memory SOTA comparison) are documented under **Data** below.
 
-## Code (`sc203/`)
+## Code (`lasq_ad/`)
 
 Every function was copied from the original package with its body unchanged; only module layout, public names and docstrings changed. Each module docstring lists its source functions. The main ones:
 

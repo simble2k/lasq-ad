@@ -18,9 +18,9 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sc203 import compute_build_cov_f64, encode_bank, fit_pca_spectrum, load_bank  # noqa: E402
-from sc203.scoring import score_single_scale_tokens  # noqa: E402
-from sc203.synthetic import make_tokens  # noqa: E402
+from lasq_ad import compute_build_cov_f64, encode_bank, fit_pca_spectrum, load_bank  # noqa: E402
+from lasq_ad.scoring import score_single_scale_tokens  # noqa: E402
+from lasq_ad.synthetic import make_tokens  # noqa: E402
 
 METHODS = ["PCA-FP16", "PCA-INT8", "Comp-INT8", "Comp-RTN4", "Comp-DCT2D-RTN4", "Comp-LDCT-RTN4", "Comp-LDCT-GPTQ4"]
 BUDGETS = [None, 64.0, 16.0]

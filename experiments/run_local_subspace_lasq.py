@@ -116,7 +116,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps:
     local_checkout = Path(__file__).resolve().parents[1]
     if repo_dir_override is not None:
         repo_dir = repo_dir_override
-    elif (local_checkout / "sc203" / "features.py").is_file():
+    elif (local_checkout / "lasq_ad" / "features.py").is_file():
         repo_dir = local_checkout
     else:
         repo_dir = DEFAULT_REPO_DIR
@@ -128,7 +128,7 @@ def ensure_deps_and_repo(repo_dir_override: Path | None = None, *, install_deps:
                 print(f"Installing {pkg} ...", flush=True)
                 subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=True)
 
-    if not (repo_dir / "sc203" / "features.py").is_file():
+    if not (repo_dir / "lasq_ad" / "features.py").is_file():
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         last_err = None
@@ -431,7 +431,7 @@ def fit_multiscale_local_models(
       - "fit_times_s": dict[str, float]
     """
     from experiments.streaming_pca import OnlineCovAccumulator
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
 
     t_start = perf_counter()
     tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -1404,7 +1404,7 @@ def score_local_bank(
     routing_cache: dict[tuple[Any, int], torch.Tensor] | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Score a multi-scale or single-scale local/global bank -> (image_scores (N,), maps (N, H, W))."""
-    from sc203.scoring import gaussian_blur_separable, mtop1p_score
+    from lasq_ad.scoring import gaussian_blur_separable, mtop1p_score
 
     heads = bank["heads"]
     routing = bank["routing"]
@@ -1476,7 +1476,7 @@ class StreamingFP16HistEvaluator:
     Supports bit-identical GPU bincount acceleration via `update_chunk_tensors` (~300x faster on Colab!)."""
 
     def __init__(self, labels: np.ndarray, masks: np.ndarray, arm_names: list[str], device: torch.device | None = None) -> None:
-        from sc203.metrics import ExtendedLocalization
+        from lasq_ad.metrics import ExtendedLocalization
 
         self.labels = np.asarray(labels, dtype=np.int64).ravel()
         self.n_test = int(len(self.labels))
@@ -1618,7 +1618,7 @@ class StreamingFP16HistEvaluator:
         self.valid_cursor += n_ok
 
     def finalize_arm(self, arm: str) -> dict[str, Any]:
-        from sc203.metrics import binary_auroc_and_ap
+        from lasq_ad.metrics import binary_auroc_and_ap
 
         self._sync_device_hists(arm)
         img_auroc, _ = binary_auroc_and_ap(self.labels, self.scores[arm].astype(np.float64))
@@ -2109,7 +2109,7 @@ def extract_test_tokens_dual_scale(
     batch_size: int = 8,
     workers: int = 4,
 ) -> list[torch.Tensor]:
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
 
     in_dtype = torch.float16 if device.type == "cuda" else torch.float32
     t392_l, t784_l = [], []
@@ -2151,7 +2151,7 @@ def evaluate_one_dev27_class(
     arms: list[dict[str, Any]],
     device: torch.device,
 ) -> list[dict[str, Any]]:
-    from sc203.metrics import ExtendedLocalization, evaluate_predictions
+    from lasq_ad.metrics import ExtendedLocalization, evaluate_predictions
 
     dim = int(test_tokens[0].shape[-1])
     hess_cache = HessianCholeskyCache(dim, device)
@@ -2236,7 +2236,7 @@ def run_dev27_worker(
     no_resume: bool,
     arms: list[dict[str, Any]],
 ) -> None:
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.features import load_dinov2_encoder
     from experiments.datasets.mvtec_visa import load_mvtec_category, load_visa_category
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2809,7 +2809,7 @@ def score_realiad_local_streaming(
 ) -> dict[str, dict[str, Any]]:
     """Single-pass chunked extraction (chunk_size=64 keeps Colab Free RAM < 5.5 GiB!) ->
     score all arms at 224x224 -> bilinear upsample to 256x256 -> update FP16 histograms."""
-    from sc203.features import BLOCKS, SIZES, _iter_batches
+    from lasq_ad.features import BLOCKS, SIZES, _iter_batches
 
     in_dtype = torch.float16 if device.type == "cuda" else torch.float32
     arm_names = list(banks.keys())
@@ -2941,7 +2941,7 @@ def run_realiad_worker(
     no_resume: bool,
     hf_token_override: str,
 ) -> None:
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.features import load_dinov2_encoder
     from experiments.datasets.realiad import (
         cleanup_realiad_category,
         ensure_realiad_jsons,
@@ -3499,7 +3499,7 @@ def _run_dev27_stage(args: argparse.Namespace) -> int:
     repo_override = Path(args.repo_dir) if args.repo_dir else None
 
     t_wall = perf_counter()
-    ensure_deps_and_repo(repo_override, install_deps=(repo_override is None and not (Path(__file__).resolve().parents[1] / "sc203").is_dir()))
+    ensure_deps_and_repo(repo_override, install_deps=(repo_override is None and not (Path(__file__).resolve().parents[1] / "lasq_ad").is_dir()))
 
     from experiments.datasets.mvtec_visa import (
         EXPECTED_OFFICIAL_TRAIN_TOTALS,
@@ -3509,7 +3509,7 @@ def _run_dev27_stage(args: argparse.Namespace) -> int:
         find_mvtec_root,
         find_visa_root,
     )
-    from sc203.features import load_dinov2_encoder
+    from lasq_ad.features import load_dinov2_encoder
 
     if args._worker_gpu != -999:
         tasks = [tuple(x.split(":", 1)) for x in args._worker_tasks.split(",") if x]
@@ -3589,8 +3589,8 @@ def _run_realiad_stage(args: argparse.Namespace) -> int:
     else:
         raise SystemExit("Stage=realiad requires --shard 1..6, --categories ..., or --all.")
 
-    ensure_deps_and_repo(repo_override, install_deps=(repo_override is None and not (Path(__file__).resolve().parents[1] / "sc203").is_dir()))
-    from sc203.features import load_dinov2_encoder
+    ensure_deps_and_repo(repo_override, install_deps=(repo_override is None and not (Path(__file__).resolve().parents[1] / "lasq_ad").is_dir()))
+    from lasq_ad.features import load_dinov2_encoder
 
     if args._worker_gpu != -999:
         run_realiad_worker(

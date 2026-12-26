@@ -2,7 +2,7 @@
 
     python tools/make_golden.py --source <path to a checkout of sc203-subspace-compression @ 83e9a29>
 
-For every method in ``sc203.bank.RECIPES`` (plus the -noQR control) and several
+For every method in ``lasq_ad.bank.RECIPES`` (plus the -noQR control) and several
 byte budgets it encodes synthetic banks with the original functions
 (``subspace_codec.encode_class_bank`` and ``stage8_mechanisms.encode_stage8_subspace_bank``),
 decodes them with the original ``load_class_bank`` and scores synthetic test
@@ -14,7 +14,7 @@ images with the original ``score_multiscale_bank``. It writes
                               test tokens and payloads (lets CI on another OS check
                               decoding exactly and encoding up to BLAS rounding)
 
-The new package (``sc203``) is NOT imported here except for the shared recipe
+The new package (``lasq_ad``) is NOT imported here except for the shared recipe
 table and the deterministic synthetic data generator.
 """
 
@@ -33,8 +33,8 @@ import torch
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from sc203.bank import RECIPES  # noqa: E402  (recipe table only)
-from sc203.synthetic import make_maps, make_tokens  # noqa: E402
+from lasq_ad.bank import RECIPES  # noqa: E402  (recipe table only)
+from lasq_ad.synthetic import make_maps, make_tokens  # noqa: E402
 
 CONFIGS = {
     # name: (dim, n_build_images, budgets in KiB (None = full rank))

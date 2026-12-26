@@ -8,7 +8,7 @@ Sources (copied verbatim, numerics and byte layout unchanged):
   sc203_bplus/stage8_mechanisms.py   encode_stage8_subspace_bank (here: encode_int4_bank)
 
 The high-level entry point is :func:`encode_bank`, which takes a method name from
-:mod:`sc203.naming` (e.g. ``"Comp-LDCT-GPTQ4"``) and a budget in KiB.
+:mod:`lasq_ad.naming` (e.g. ``"Comp-LDCT-GPTQ4"``) and a budget in KiB.
 
 Byte layout ("SC3B" container, one per product class)::
 
@@ -502,9 +502,9 @@ def encode_bank(
     offdiag_lambda: float | None = None,
     s1_diag_weighted: bool | None = None,
 ) -> dict[str, Any]:
-    """Encode one class bank with a named method (see :mod:`sc203.naming`).
+    """Encode one class bank with a named method (see :mod:`lasq_ad.naming`).
 
-    ``spectra``: one :class:`~sc203.pca.PCASpectrum` per input scale (e.g. 392 and 784
+    ``spectra``: one :class:`~lasq_ad.pca.PCASpectrum` per input scale (e.g. 392 and 784
     for two-scale DINOv2, or a single 224 px scale for CLIP / WideResNet-50).
     ``budget_kib``: hard cap on the serialized payload (KiB = 1024 bytes); ``None`` = full rank.
     ``covs``: float64 build covariance per scale, required by the INT4 methods
