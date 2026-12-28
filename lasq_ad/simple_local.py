@@ -661,6 +661,7 @@ def quantize_bases_gptq(
             "encode_ms": encode_ms,
             "load_ms": 0.0,
             "scale_e_post": e_scale,
+            "per_cluster_e_post": exact_e_vec.detach().cpu().tolist(),
         }
 
     w_dev = torch.matmul(t_dct[None, :, :], u_dev)
@@ -750,6 +751,7 @@ def quantize_bases_gptq(
         "encode_ms": encode_ms,
         "load_ms": load_ms,
         "scale_e_post": e_scale,
+        "per_cluster_e_post": post_e_vec.detach().cpu().tolist(),
     }
 
 
@@ -858,13 +860,28 @@ def encode_local_bank(
     use_proj_mean: bool = True,
     combine: str = "min",
     fusion: str = "fuse_raw",
+    cluster_norm: str = "div_m",
+    rank_policy: str = "per_cluster",
     scale_weights: Sequence[float] | None = None,
     budget_splits: Sequence[float] | None = None,
     soft_temp: float = 0.5,
     caches: list[SimpleCholeskyCache] | None = None,
     device: torch.device | str = "cpu",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Encode a 1/2/3-scale Global (K=1) or Local-K bank with exact byte accounting."""
+    """Encode a 1/2/3-scale Global (K=1) or Local-K bank with exact byte accounting.
+
+    Args:
+        cluster_norm: Per-cluster score normalization before min/soft combination:
+            - ``"div_m"`` (default): divide each cluster's squared residual by its complement
+              dimension ``m_c`` to eliminate variable-rank dimensionality bias in ``min_c``.
+            - ``"div_energy"``: divide by damped per-cluster expected normal energy
+              ``e_c + 0.1 * median(e)`` (stored as FP16, 2 B/cluster).
+            - ``"none"``: raw unnormalized squared norm (legacy behavior / global parity).
+        rank_policy: How cluster complement column counts ``m_c`` are chosen:
+            - ``"per_cluster"``: each cluster keeps ``min(D - k_top_c, m_budget)``.
+            - ``"uniform_min"``: all clusters share ``min(min_c(D - k_top_c), m_budget)``,
+              guaranteeing zero top-variance leakage and always taking the fast batched GEMM path.
+    """
     dev = torch.device(device)
     n_s = len(scale_fits)
     ks_tuple = tuple([int(ks)] * n_s) if isinstance(ks, int) else tuple(int(k) for k in ks)
@@ -872,6 +889,10 @@ def encode_local_bank(
         raise ValueError(f"len(ks)={len(ks_tuple)} != len(scale_fits)={n_s}")
     if combine not in ("min", "soft"):
         raise ValueError(f"Unsupported combine={combine!r}")
+    if cluster_norm not in ("div_m", "div_energy", "none"):
+        raise ValueError(f"Unsupported cluster_norm={cluster_norm!r}")
+    if rank_policy not in ("per_cluster", "uniform_min"):
+        raise ValueError(f"Unsupported rank_policy={rank_policy!r}")
 
     scale_models = [sf["by_k"][k] for sf, k in zip(scale_fits, ks_tuple)]
     if caches is None:
@@ -889,21 +910,29 @@ def encode_local_bank(
     else:
         # Check if any cluster may use full mean (non-projected or top side)
         b_cols = [bytes_per_col(int(sm["D"]), bits) for sm in scale_models]
+        e_fixed_per_scale = [
+            int(sm["K"]) * 2 if cluster_norm == "div_energy" else 0
+            for sm in scale_models
+        ]
         # Preliminary estimate assuming minor + proj_mean (or full mean if not use_proj_mean)
         fixed_prelim = [
-            0 if use_proj_mean else int(sm["K"]) * 2 * int(sm["D"])
-            for sm in scale_models
+            e_fixed_per_scale[i] + (0 if use_proj_mean else int(sm["K"]) * 2 * int(sm["D"]))
+            for i, sm in enumerate(scale_models)
         ]
         cpc_prelim = [
             int(sm["K"]) * (b_cols[i] + (2 if use_proj_mean else 0))
             for i, sm in enumerate(scale_models)
         ]
-        caps = [
-            max(1, int(sm["D"]) - min(int(kt) for kt in sm["k_tops"]))
-            if side_mode == "minor"
-            else max(1, int(sm["D"]) - 1)
-            for sm in scale_models
-        ]
+        caps = []
+        for sm in scale_models:
+            d_i = int(sm["D"])
+            if side_mode == "minor":
+                if rank_policy == "uniform_min":
+                    caps.append(max(1, d_i - max(int(kt) for kt in sm["k_tops"])))
+                else:
+                    caps.append(max(1, d_i - min(int(kt) for kt in sm["k_tops"])))
+            else:
+                caps.append(max(1, d_i - 1))
         m_prelim = _allocate_cols_multiscale(
             budget_bytes - header_reserve, fixed_prelim, cpc_prelim, caps, budget_splits
         )
@@ -925,7 +954,7 @@ def encode_local_bank(
                             n_top += 1
                         max_need = max(max_need, m_c)
                     n_minor = k_eff - n_top
-                    fixed_adj.append(n_top * 2 * d)
+                    fixed_adj.append(e_fixed_per_scale[i] + n_top * 2 * d)
                     cpc_adj.append(k_eff * b_cols[i] + n_minor * 2)
                     caps_adj.append(min(caps[i], max(max_need, m_cur[i] if n_top == 0 else max_need)))
                 try:
@@ -986,6 +1015,9 @@ def encode_local_bank(
                 n_top_clusters += 1
 
         all_minor = all(s == "minor" for s in sides_c)
+        if rank_policy == "uniform_min" and all_minor:
+            m_unif = max(1, min(ms_c))
+            ms_c = [m_unif] * k_eff
         uniform_m = len(set(ms_c)) == 1
         c_key = (s_idx, "local", int(sm["K_requested"]), k_eff)
 
@@ -997,6 +1029,19 @@ def encode_local_bank(
             q_dev, basis_bytes, q_meta = quantize_bases_gptq(
                 u_true, sm["covs"], sm["counts"], cache, c_key, bits=bits, sides=sides_c
             )
+            e_post_c = torch.tensor(q_meta["per_cluster_e_post"], dtype=torch.float64)
+            cluster_e_dev = None
+            if cluster_norm == "div_energy":
+                med_e = float(torch.median(e_post_c).item())
+                e_norm_f64 = (e_post_c + max(0.1 * med_e, 1e-6)).clamp_min(1e-4)
+                if is_fp32:
+                    cluster_e_dev = e_norm_f64.float().to(dev)
+                    raw_fp32_bytes += k_eff * 4
+                else:
+                    e_cpu, e_bytes = _encode_fp16_roundtrip(e_norm_f64)
+                    payload.extend(e_bytes)
+                    cluster_e_dev = e_cpu.clamp_min(1e-4).to(dev)
+
             if is_fp32:
                 raw_fp32_bytes += q_meta["raw_basis_bytes"]
                 if use_proj_mean:
@@ -1021,7 +1066,14 @@ def encode_local_bank(
                     mu_full = mu_full_cpu.to(dev)
                     mu_proj = None
 
-            e_scale_16 = np.float16(max(q_meta["scale_e_post"], 1e-3))
+            if cluster_norm == "div_m":
+                e_scale_raw = float(q_meta["scale_e_post"]) / float(max(m_s, 1))
+            elif cluster_norm == "div_energy" and cluster_e_dev is not None:
+                n_w_c = sm["counts"] / sm["counts"].sum().clamp_min(1.0)
+                e_scale_raw = float((n_w_c * (e_post_c / cluster_e_dev.double().cpu())).sum().item())
+            else:
+                e_scale_raw = float(q_meta["scale_e_post"])
+            e_scale_16 = np.float16(max(e_scale_raw, 1e-4))
             actual_header += struct.pack("<HHHH", s_idx, k_eff, m_s, int(e_scale_16.view(np.uint16)))
             heads.append({
                 "kind": "local_batched",
@@ -1030,10 +1082,12 @@ def encode_local_bank(
                 "D": d,
                 "m": m_s,
                 "side": "minor",
-                "Q": q_dev,            # (K, D, m) fp32 on dev
-                "mu_proj": mu_proj,    # (K, m) fp32 on dev or None
-                "mu_full": mu_full,    # (K, D) fp32 on dev or None
-                "e_scale": max(float(e_scale_16.astype(np.float32)), 1e-3),
+                "cluster_norm": cluster_norm,
+                "Q": q_dev,                      # (K, D, m) fp32 on dev
+                "mu_proj": mu_proj,              # (K, m) fp32 on dev or None
+                "mu_full": mu_full,              # (K, D) fp32 on dev or None
+                "cluster_e_scales": cluster_e_dev,  # (K,) fp32 on dev or None
+                "e_scale": max(float(e_scale_16.astype(np.float32)), 1e-4),
             })
             tot_enc_ms += q_meta["encode_ms"]
             tot_load_ms += q_meta["load_ms"]
@@ -1048,7 +1102,7 @@ def encode_local_bank(
             # Per-cluster path (when clusters have mixed sides or variable ranks)
             cols_per_scale.append(int(round(float(np.mean(ms_c)))))
             clusters_out = []
-            scale_e_num, scale_e_den = 0.0, 0.0
+            raw_e_list: list[float] = []
             for c_i in range(k_eff):
                 s_c = sides_c[c_i]
                 m_c = ms_c[c_i]
@@ -1087,16 +1141,22 @@ def encode_local_bank(
                         mu_f_c = mu_f_cpu.to(dev)
                         mu_p_c = None
 
+                # For top-PCA cluster, residual energy is tr(Sigma_c) - tr(Q_top^T Sigma_c Q_top)
+                if s_c == "top":
+                    tot_tr = float(torch.trace(sm["covs"][c_i]).item())
+                    e_res_c = max(tot_tr - float(qm_c["scale_e_post"]), 1e-6)
+                else:
+                    e_res_c = float(qm_c["scale_e_post"])
+                raw_e_list.append(e_res_c)
+
                 clusters_out.append({
                     "side": s_c,
                     "m": m_c,
                     "Q": q_mat_c,
                     "mu_proj": mu_p_c,
                     "mu_full": mu_f_c,
+                    "e_scale_norm": 1.0,
                 })
-                cnt_ci = float(sm["counts"][c_i].item())
-                scale_e_num += cnt_ci * qm_c["scale_e_post"]
-                scale_e_den += cnt_ci
                 tot_enc_ms += qm_c["encode_ms"]
                 tot_load_ms += qm_c["load_ms"]
                 max_delta = max(max_delta, qm_c["delta_spec_norm"])
@@ -1107,8 +1167,34 @@ def encode_local_bank(
                 pass_fracs.append(qm_c["prop1_bound_pass_frac"])
                 all_holds = min(all_holds, qm_c["prop1_bound_holds"])
 
+            e_post_c = torch.tensor(raw_e_list, dtype=torch.float64)
+            if cluster_norm == "div_energy":
+                med_e = float(torch.median(e_post_c).item())
+                e_norm_f64 = (e_post_c + max(0.1 * med_e, 1e-6)).clamp_min(1e-4)
+                if is_fp32:
+                    e_vals = e_norm_f64.float().tolist()
+                    raw_fp32_bytes += k_eff * 4
+                else:
+                    e_cpu, e_bytes = _encode_fp16_roundtrip(e_norm_f64)
+                    payload.extend(e_bytes)
+                    e_vals = e_cpu.clamp_min(1e-4).tolist()
+                for cl, ev_c in zip(clusters_out, e_vals):
+                    cl["e_scale_norm"] = float(ev_c)
+
+            scale_e_num, scale_e_den = 0.0, 0.0
+            for c_i, cl in enumerate(clusters_out):
+                cnt_ci = float(sm["counts"][c_i].item())
+                e_ci = raw_e_list[c_i]
+                if cluster_norm == "div_m":
+                    dim_eff = cl["m"] if cl["side"] == "minor" else max(d - cl["m"], 1)
+                    e_ci = e_ci / float(max(dim_eff, 1))
+                elif cluster_norm == "div_energy":
+                    e_ci = e_ci / float(cl["e_scale_norm"])
+                scale_e_num += cnt_ci * e_ci
+                scale_e_den += cnt_ci
+
             e_scale_val = scale_e_num / max(scale_e_den, 1.0)
-            e_scale_16 = np.float16(max(e_scale_val, 1e-3))
+            e_scale_16 = np.float16(max(e_scale_val, 1e-4))
             actual_header += struct.pack("<HHHH", s_idx, k_eff, cols_per_scale[-1], int(e_scale_16.view(np.uint16)))
             heads.append({
                 "kind": "local_mixed",
@@ -1116,8 +1202,9 @@ def encode_local_bank(
                 "K": k_eff,
                 "D": d,
                 "m": cols_per_scale[-1],
+                "cluster_norm": cluster_norm,
                 "clusters": clusters_out,
-                "e_scale": max(float(e_scale_16.astype(np.float32)), 1e-3),
+                "e_scale": max(float(e_scale_16.astype(np.float32)), 1e-4),
             })
 
     if is_fp32:
@@ -1134,6 +1221,8 @@ def encode_local_bank(
         "heads": heads,
         "combine": combine,
         "fusion": fusion,
+        "cluster_norm": cluster_norm,
+        "rank_policy": rank_policy,
         "scale_weights": sw,
         "soft_temp": float(soft_temp),
     }
@@ -1396,6 +1485,8 @@ def score_simple_head(
                 err_t = _combine_cluster_scores(s_nk, combine, tau)
             elif kind == "local_batched":
                 k = int(head["K"])
+                m = int(head["m"])
+                c_norm = head.get("cluster_norm", "none")
                 q_mat = head["Q"]          # (K, D, m)
                 mu_p = head["mu_proj"]     # (K, m) or None
                 mu_f = head["mu_full"]     # (K, D) or None
@@ -1404,17 +1495,25 @@ def score_simple_head(
                         err_t = (x @ q_mat[0] - mu_p[0]).square().sum(dim=-1)
                     else:
                         err_t = ((x - mu_f[0]) @ q_mat[0]).square().sum(dim=-1)
-                elif mu_p is not None:
-                    m = int(head["m"])
-                    q_flat = q_mat.permute(1, 0, 2).reshape(dim, k * m)
-                    proj = (x @ q_flat).reshape(-1, k, m)
-                    s_nk = (proj - mu_p[None, :, :]).square().sum(dim=-1)
-                    err_t = _combine_cluster_scores(s_nk, combine, tau)
+                    if c_norm == "div_m":
+                        err_t = err_t / float(max(m, 1))
+                    elif c_norm == "div_energy" and head.get("cluster_e_scales") is not None:
+                        err_t = err_t / head["cluster_e_scales"][0]
                 else:
-                    cols = [((x - mu_f[c]) @ q_mat[c]).square().sum(dim=-1) for c in range(k)]
-                    s_nk = torch.stack(cols, dim=1)
+                    if mu_p is not None:
+                        q_flat = q_mat.permute(1, 0, 2).reshape(dim, k * m)
+                        proj = (x @ q_flat).reshape(-1, k, m)
+                        s_nk = (proj - mu_p[None, :, :]).square().sum(dim=-1)
+                    else:
+                        cols = [((x - mu_f[c]) @ q_mat[c]).square().sum(dim=-1) for c in range(k)]
+                        s_nk = torch.stack(cols, dim=1)
+                    if c_norm == "div_m":
+                        s_nk = s_nk / float(max(m, 1))
+                    elif c_norm == "div_energy" and head.get("cluster_e_scales") is not None:
+                        s_nk = s_nk / head["cluster_e_scales"][None, :]
                     err_t = _combine_cluster_scores(s_nk, combine, tau)
             elif kind == "local_mixed":
+                c_norm = head.get("cluster_norm", "none")
                 cols = []
                 for cl in head["clusters"]:
                     q_c = cl["Q"]
@@ -1423,10 +1522,16 @@ def score_simple_head(
                             r_c = (x @ q_c - cl["mu_proj"]).square().sum(dim=-1)
                         else:
                             r_c = ((x - cl["mu_full"]) @ q_c).square().sum(dim=-1)
+                        dim_eff = int(cl["m"])
                     else:
                         z = x - cl["mu_full"]
                         proj = z @ q_c
                         r_c = (z - proj @ q_c.T).square().sum(dim=-1)
+                        dim_eff = max(dim - int(cl["m"]), 1)
+                    if c_norm == "div_m":
+                        r_c = r_c / float(max(dim_eff, 1))
+                    elif c_norm == "div_energy":
+                        r_c = r_c / float(cl.get("e_scale_norm", 1.0))
                     cols.append(r_c)
                 s_nk = torch.stack(cols, dim=1)
                 err_t = _combine_cluster_scores(s_nk, combine, tau)
@@ -1477,7 +1582,9 @@ def score_simple_local_bank(
 
         if len(heads) > 1:
             if fus == "fuse_divm":
-                up = up / float(max(int(head["m"]), 1))
+                # Avoid double-dividing when score_simple_head already divided each cluster by m_c
+                if head.get("cluster_norm", "none") != "div_m":
+                    up = up / float(max(int(head["m"]), 1))
             elif fus == "fuse_eq":
                 up = (e0 / float(head["e_scale"])) * up
             elif fus == "fuse_raw":

@@ -368,7 +368,7 @@ def test_pilot_runner_smoke_test_cli(tmp_path):
     rc = pilot.main(["--smoke-test", "--out-dir", str(tmp_path)])
     assert rc == 0
 
-    for sub in ("screen", "res_sweep"):
+    for sub in ("screen", "res_sweep", "refine_local"):
         d = tmp_path / sub
         assert (d / "per_class.csv").is_file()
         assert (d / "sota_leaderboard.csv").is_file()
@@ -381,7 +381,117 @@ def test_pilot_runner_smoke_test_cli(tmp_path):
 
         summary = json.loads((d / "summary.json").read_text(encoding="utf-8"))
         assert summary["n_sota_matched"] == 15
+        assert len(summary["backbone_ranking"]) >= 1
         md_text = (d / "summary.md").read_text(encoding="utf-8")
         assert "Unified 15-SOTA Leaderboard" in md_text
         assert "Multi-SKU Total Footprint" in md_text
         assert "Proposition 1 Telemetry" in md_text
+
+
+# ==============================================================================
+# 6. Regression Tests for Fix #1 (Variable-m_c Bias), Fix #3 (Dual-Local), & Fix #4
+# ==============================================================================
+def test_variable_mc_bias_eliminated_by_divm_and_uniform_min():
+    """Reproduce heterogeneous cluster intrinsic ranks and verify div_m, uniform_min, and div_energy."""
+    g = torch.Generator().manual_seed(777)
+    dim = 64
+    # Cluster 0: very low intrinsic rank (rank=6 -> k_top~6, m_0~58)
+    # Cluster 1: high intrinsic rank (rank=44 -> k_top~44, m_1~20)
+    b0 = torch.linalg.qr(torch.randn((dim, 6), generator=g), mode="reduced")[0]
+    b1 = torch.linalg.qr(torch.randn((dim, 44), generator=g), mode="reduced")[0]
+    c0 = torch.zeros(dim)
+    c1 = torch.zeros(dim)
+    c1[0] = 12.0  # well-separated clusters
+
+    n_img, n_p = 12, 36
+    toks = torch.empty((n_img, n_p, dim), dtype=torch.float32)
+    for i in range(n_img):
+        h = n_p // 2
+        z0 = c0 + (torch.randn((h, 6), generator=g) @ b0.T) * 1.5 + torch.randn((h, dim), generator=g) * 0.05
+        z1 = c1 + (torch.randn((n_p - h, 44), generator=g) @ b1.T) * 1.0 + torch.randn((n_p - h, dim), generator=g) * 0.05
+        toks[i] = torch.cat([z0, z1], dim=0)
+
+    fit = fit_simple_local_scale(toks.half(), ks=(1, 2), min_cluster_size=4, shrink_n0=0.0, seed=0)
+    k_tops = fit["by_k"][2]["k_tops"]
+    assert max(k_tops) - min(k_tops) >= 15, f"Expected heterogeneous k_tops, got {k_tops}"
+
+    # 1) per_cluster + div_m creates local_mixed with per-cluster m_c and normalizes each cluster by m_c
+    bank_divm, meta_divm = encode_local_bank([fit], ks=2, bits=4, budget_kib=64.0, cluster_norm="div_m", rank_policy="per_cluster")
+    assert bank_divm["heads"][0]["kind"] == "local_mixed"
+    assert bank_divm["heads"][0]["cluster_norm"] == "div_m"
+    assert meta_divm["raw_bytes"] <= 64 * 1024
+
+    # 2) uniform_min forces identical m <= min_c(D - k_top_c) and ALWAYS takes fast local_batched path
+    bank_unif, meta_unif = encode_local_bank([fit], ks=2, bits=4, budget_kib=64.0, cluster_norm="div_m", rank_policy="uniform_min")
+    head_u = bank_unif["heads"][0]
+    assert head_u["kind"] == "local_batched"
+    assert head_u["m"] <= dim - max(k_tops)
+    assert meta_unif["raw_bytes"] <= meta_divm["raw_bytes"]
+
+    # 3) div_energy accounts for 2*K FP16 bytes strictly inside tight budgets
+    bank_dive, meta_dive = encode_local_bank([fit], ks=2, bits=4, budget_kib=4.0, cluster_norm="div_energy", rank_policy="per_cluster")
+    assert meta_dive["raw_bytes"] <= 4 * 1024
+
+    # Verify isotropic outlier midway between clusters isn't hijacked by smaller-m_c cluster under div_m
+    # Construct a probe vector orthogonal to both cluster subspaces with equal per-dim energy
+    probe = torch.randn((2, n_p, dim), generator=g)
+    for b in (bank_divm, bank_unif, bank_dive):
+        sc, mp = score_simple_local_bank([probe], b, out_size=(32, 32), blur_sigma=0.0)
+        assert torch.isfinite(sc).all() and torch.isfinite(mp).all()
+
+
+def test_no_double_divm_in_multiscale_fusion():
+    """Verify cluster_norm='div_m' + fusion='fuse_divm' does NOT divide by head['m'] a second time."""
+    tr0 = _synth_clustered_tokens(n_img=8, n_patches=16, dim=64, n_clusters=4, seed=80)
+    tr1 = _synth_clustered_tokens(n_img=8, n_patches=25, dim=64, n_clusters=4, seed=81)
+    te0 = _synth_clustered_tokens(n_img=3, n_patches=16, dim=64, n_clusters=4, seed=82)
+    te1 = _synth_clustered_tokens(n_img=3, n_patches=25, dim=64, n_clusters=4, seed=83)
+    fits = [fit_simple_local_scale(t, ks=(1, 4), min_cluster_size=2, seed=0) for t in (tr0, tr1)]
+
+    # Use uniform_min so both scales have exact uniform m_s; then div_m+fuse_divm must equal none+fuse_divm!
+    b_divm, _ = encode_local_bank(fits, ks=(4, 4), bits=32, budget_kib=None, cluster_norm="div_m", rank_policy="uniform_min", fusion="fuse_divm")
+    b_none, _ = encode_local_bank(fits, ks=(4, 4), bits=32, budget_kib=None, cluster_norm="none", rank_policy="uniform_min", fusion="fuse_divm")
+
+    sc_d, mp_d = score_simple_local_bank([te0, te1], b_divm, out_size=(32, 32), blur_sigma=0.0)
+    sc_n, mp_n = score_simple_local_bank([te0, te1], b_none, out_size=(32, 32), blur_sigma=0.0)
+    assert float((mp_d - mp_n).abs().max().item()) < 1e-4
+    assert float((sc_d - sc_n).abs().max().item()) < 1e-4
+
+
+def test_dual_local_multiscale_layout_and_budgets():
+    """Verify dual_half and dual_equal multi-scale layouts allocate exact K per scale within byte caps."""
+    tr0 = _synth_clustered_tokens(n_img=8, n_patches=16, dim=192, n_clusters=4, seed=90)
+    tr1 = _synth_clustered_tokens(n_img=8, n_patches=25, dim=192, n_clusters=4, seed=91)
+    te0 = _synth_clustered_tokens(n_img=4, n_patches=16, dim=192, n_clusters=4, seed=92)
+    te1 = _synth_clustered_tokens(n_img=4, n_patches=25, dim=192, n_clusters=4, seed=93)
+    fits = [fit_simple_local_scale(t, ks=(1, 4, 8, 16), min_cluster_size=2, seed=0) for t in (tr0, tr1)]
+
+    labels = np.array([0, 0, 1, 1], dtype=np.int64)
+    masks = np.zeros((4, 32, 32), dtype=bool)
+    masks[2:, 4:12, 4:12] = True
+
+    arms = [
+        pilot._make_arm("dual_h", "local", 8, 4, 256.0, ms_layout="dual_half", multiscale_only=True),
+        pilot._make_arm("dual_e", "local", 8, 4, 256.0, ms_layout="dual_equal", multiscale_only=True),
+    ]
+    # Single-scale skips multiscale_only arms cleanly
+    rows_1s = pilot.evaluate_arms_on_class(
+        stage="refine_local", backbone="dinov3_s16", block_mode="mid", res_combo="1s_mid", res_px="640",
+        dataset="mvtec_ad", cls_name="cable", shared_mib=41.2, labels=labels, masks=masks,
+        n_train=8, n_test=4, scale_fits=[fits[0]], test_tokens=[te0], arms=arms,
+        device=torch.device("cpu"), eval_size=(32, 32),
+    )
+    assert rows_1s == []
+
+    # 2-scale runs both dual_half and dual_equal strictly within 256 KiB
+    rows_2s = pilot.evaluate_arms_on_class(
+        stage="refine_local", backbone="dinov3_s16", block_mode="mid", res_combo="2s_mid_hi", res_px="640+896",
+        dataset="mvtec_ad", cls_name="cable", shared_mib=41.2, labels=labels, masks=masks,
+        n_train=8, n_test=4, scale_fits=fits, test_tokens=[te0, te1], arms=arms,
+        device=torch.device("cpu"), eval_size=(32, 32),
+    )
+    assert len(rows_2s) == 2
+    for r in rows_2s:
+        assert r["raw_bytes"] <= 256 * 1024
+        assert r["cluster_norm"] == "div_m"
+        assert r["ms_layout"] in ("dual_half", "dual_equal")

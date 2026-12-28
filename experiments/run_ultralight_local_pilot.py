@@ -151,15 +151,25 @@ DEFAULT_SCREEN_BACKBONES: tuple[str, ...] = tuple(
     k for k, v in LIGHTWEIGHT_BACKBONES.items() if v.get("default_screen", False)
 )
 DEFAULT_RES_SWEEP_BACKBONES: tuple[str, ...] = (
-    "dinov3_t16_eupe",
+    "dinov3_sp16",
     "dinov3_s16",
-    "dinov3_cnxt_tiny",
+    "dinov2_s14",
 )
+DEFAULT_REFINE_BACKBONES: tuple[str, ...] = (
+    "dinov3_sp16",
+    "dinov3_s16",
+)
+REFINE_LEVEL_INDICES: tuple[int, int] = (1, 2)  # mid (640/518) and hi (896/784)
+REFINE_COMBOS: dict[str, tuple[int, ...]] = {
+    "1s_mid": (0,),
+    "2s_mid_hi": (0, 1),
+}
 
 PER_CLASS_CSV_COLS: list[str] = [
     "stage", "backbone", "block_mode", "res_combo", "res_px",
     "dataset", "cls", "tier", "arm", "family", "k", "bits", "budget_kib",
-    "side_mode", "combine", "shared_mib", "raw_bytes", "kib",
+    "side_mode", "combine", "cluster_norm", "rank_policy", "ms_layout",
+    "shared_mib", "raw_bytes", "kib",
     "cols_per_scale", "k_top_frac", "n_top_clusters",
     "aupro_05_pct", "aupro_30_pct", "small_aupro_05_pct",
     "pixel_ap_pct", "pixel_auroc_pct", "image_auroc_pct",
@@ -169,52 +179,65 @@ PER_CLASS_CSV_COLS: list[str] = [
 ]
 
 
-def make_screen_arms() -> list[dict[str, Any]]:
-    """Compact 22-arm suite covering Global, Shared-K/W, Local 4/3/2-bit (64-1024 KiB + full + FP32)."""
-    def _a(
-        arm: str,
-        family: str,
-        k: int,
-        bits: int,
-        budget_kib: float | None,
-        *,
-        side_mode: str = "minor",
-        weighted: bool = False,
-        combine: str = "min",
-        fusion: str | None = None,
-    ) -> dict[str, Any]:
-        if fusion is None:
-            # Global uses locked fuse_raw for exact main-paper parity; multi-scale Hybrid Local/Shared uses fuse_divm
-            fusion = "fuse_raw" if family == "global" else "fuse_divm"
-        return {
-            "arm": arm,
-            "family": family,
-            "k": int(k),
-            "bits": int(bits),
-            "budget_kib": budget_kib,
-            "side_mode": side_mode,
-            "weighted": weighted,
-            "combine": combine,
-            "fusion": fusion,
-        }
+def _make_arm(
+    arm: str,
+    family: str,
+    k: int,
+    bits: int,
+    budget_kib: float | None,
+    *,
+    side_mode: str = "minor",
+    weighted: bool = False,
+    combine: str = "min",
+    fusion: str | None = None,
+    cluster_norm: str | None = None,
+    rank_policy: str = "per_cluster",
+    ms_layout: str = "hybrid",
+    multiscale_only: bool = False,
+) -> dict[str, Any]:
+    if fusion is None:
+        # Global uses locked fuse_raw for exact main-paper parity; multi-scale Local/Shared uses fuse_divm
+        fusion = "fuse_raw" if family == "global" else "fuse_divm"
+    if cluster_norm is None:
+        # Global keeps raw norm for exact main-paper parity; Local uses div_m to eliminate variable-m_c bias
+        cluster_norm = "none" if family in ("global", "shared") else "div_m"
+    return {
+        "arm": arm,
+        "family": family,
+        "k": int(k),
+        "bits": int(bits),
+        "budget_kib": budget_kib,
+        "side_mode": side_mode,
+        "weighted": weighted,
+        "combine": combine,
+        "fusion": fusion,
+        "cluster_norm": cluster_norm,
+        "rank_policy": rank_policy,
+        "ms_layout": ms_layout,
+        "multiscale_only": bool(multiscale_only),
+    }
 
+
+def make_screen_arms() -> list[dict[str, Any]]:
+    """Compact 22-arm suite covering Global, Shared-K/W, Local 4/3/2-bit (strictly minor complement, div_m/uniform_min)."""
+    _a = _make_arm
     return [
-        # Global (3)
-        _a("glob_comp_64k",        "global",   1,  4, 64.0,   side_mode="minor"),
-        _a("glob_adapt_64k",       "global",   1,  4, 64.0,   side_mode="safe_adaptive"),
-        _a("glob_fp32_full",       "global",   1, 32, None,   side_mode="minor"),
+        # Global (2, strictly minor complement)
+        _a("glob_comp_64k",        "global",   1,  4, 64.0),
+        _a("glob_fp32_full",       "global",   1, 32, None),
         # Shared-K / Shared-W (4)
         _a("shared_k8_64k",        "shared",   8,  4, 64.0,   weighted=False),
         _a("shared_k16_64k",       "shared",  16,  4, 64.0,   weighted=False),
         _a("shared_w_k16_128k",    "shared",  16,  4, 128.0,  weighted=True),
         _a("shared_w_k32_256k",    "shared",  32,  4, 256.0,  weighted=True),
-        # Local 4-bit budgeted (6)
+        # Local 4-bit budgeted (7: per-cluster div_m + uniform_min batched)
         _a("loc_k4_b4_64k",        "local",    4,  4, 64.0),
         _a("loc_k4_b4_128k",       "local",    4,  4, 128.0),
         _a("loc_k8_b4_256k",       "local",    8,  4, 256.0),
-        _a("loc_k8_adapt_b4_256k", "local",    8,  4, 256.0,  side_mode="safe_adaptive"),
+        _a("loc_k8_b4_256k_unif",  "local",    8,  4, 256.0,  rank_policy="uniform_min"),
         _a("loc_k16_b4_512k",      "local",   16,  4, 512.0),
         _a("loc_k32_b4_1024k",     "local",   32,  4, 1024.0),
+        _a("loc_k32_b4_1024k_unif","local",   32,  4, 1024.0, rank_policy="uniform_min"),
         # Local 3/2-bit GPTQ (4)
         _a("loc_k4_b3_64k",        "local",    4,  3, 64.0),
         _a("loc_k8_b2_64k",        "local",    8,  2, 64.0),
@@ -246,6 +269,39 @@ def make_res_sweep_arms() -> list[dict[str, Any]]:
         "loc_k32_fp32_full",
     }
     return [a for a in make_screen_arms() if a["arm"] in keep]
+
+
+def make_refine_local_arms() -> list[dict[str, Any]]:
+    """Focused 20-arm ablation for --stage refine_local: A/B Fix #1 (raw vs div_m vs uniform_min vs div_energy) + Dual-Local."""
+    _a = _make_arm
+    return [
+        # Global anchor
+        _a("glob_comp_64k",          "global",  1,  4, 64.0),
+        # Tight budgets (64K / 128K / 256K 3-bit) with div_m fix
+        _a("loc_k4_b4_64k_divm",     "local",   4,  4, 64.0,   cluster_norm="div_m"),
+        _a("loc_k4_b4_128k_divm",    "local",   4,  4, 128.0,  cluster_norm="div_m"),
+        _a("loc_k16_b3_256k_divm",   "local",  16,  3, 256.0,  cluster_norm="div_m"),
+        # A/B Fix #1 at K=8 (256 KiB): legacy raw vs div_m vs uniform_min vs div_energy
+        _a("loc_k8_b4_256k_raw",     "local",   8,  4, 256.0,  cluster_norm="none"),
+        _a("loc_k8_b4_256k_divm",    "local",   8,  4, 256.0,  cluster_norm="div_m"),
+        _a("loc_k8_b4_256k_unif",    "local",   8,  4, 256.0,  cluster_norm="div_m",      rank_policy="uniform_min"),
+        _a("loc_k8_b4_256k_dive",    "local",   8,  4, 256.0,  cluster_norm="div_energy"),
+        # A/B Fix #1 at K=16 (512 KiB)
+        _a("loc_k16_b4_512k_raw",    "local",  16,  4, 512.0,  cluster_norm="none"),
+        _a("loc_k16_b4_512k_divm",   "local",  16,  4, 512.0,  cluster_norm="div_m"),
+        _a("loc_k16_b4_512k_unif",   "local",  16,  4, 512.0,  cluster_norm="div_m",      rank_policy="uniform_min"),
+        # A/B Fix #1 at K=32 (1024 KiB + FP32 ceiling)
+        _a("loc_k32_b4_1024k_raw",   "local",  32,  4, 1024.0, cluster_norm="none"),
+        _a("loc_k32_b4_1024k_divm",  "local",  32,  4, 1024.0, cluster_norm="div_m"),
+        _a("loc_k32_b4_1024k_unif",  "local",  32,  4, 1024.0, cluster_norm="div_m",      rank_policy="uniform_min"),
+        _a("loc_k32_fp32_divm",      "local",  32, 32, None,   cluster_norm="div_m"),
+        # Fix #3: Dual-Local multi-scale (evaluated only on 2s_mid_hi)
+        _a("loc_k8_b4_256k_dual",    "local",   8,  4, 256.0,  cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+        _a("loc_k16_b4_512k_dual",   "local",  16,  4, 512.0,  cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+        _a("loc_k32_b4_1024k_dual",  "local",  32,  4, 1024.0, cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+        _a("loc_k32_b4_1024k_dualeq","local",  32,  4, 1024.0, cluster_norm="div_m", ms_layout="dual_equal", multiscale_only=True),
+        _a("loc_k32_fp32_dual",      "local",  32, 32, None,   cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+    ]
 
 
 # ==============================================================================
@@ -302,6 +358,8 @@ def resolve_backbones(stage: str, backbones_arg: str) -> list[str]:
             if b not in LIGHTWEIGHT_BACKBONES:
                 raise ValueError(f"Unknown backbone {b!r}; valid: {sorted(LIGHTWEIGHT_BACKBONES)}")
         return bks
+    if stage == "refine_local":
+        return list(DEFAULT_REFINE_BACKBONES)
     if stage == "res_sweep":
         return list(DEFAULT_RES_SWEEP_BACKBONES)
     return list(DEFAULT_SCREEN_BACKBONES)
@@ -384,18 +442,31 @@ def evaluate_arms_on_class(
     rows: list[dict[str, Any]] = []
 
     for arm_cfg in arms:
+        n_s = len(scale_fits)
+        if n_s == 1 and arm_cfg.get("multiscale_only", False):
+            continue
+
         fam = arm_cfg["family"]
         k = int(arm_cfg["k"])
         bits = int(arm_cfg["bits"])
         budget_kib = arm_cfg["budget_kib"]
         combine = arm_cfg["combine"]
         fusion = arm_cfg.get("fusion", "fuse_raw" if fam == "global" else "fuse_divm")
+        cluster_norm = arm_cfg.get("cluster_norm", "none" if fam in ("global", "shared") else "div_m")
+        rank_policy = arm_cfg.get("rank_policy", "per_cluster")
+        ms_layout = arm_cfg.get("ms_layout", "hybrid")
 
-        # Multi-scale Hybrid layout: coarse anchor(s) stay Global K=1, finest scale gets Local/Shared K
-        n_s = len(scale_fits)
+        # Multi-scale layout: hybrid (coarse=Global K=1) vs dual_half (K//2, K) vs dual_equal (K, K)
         if n_s == 1 or fam == "global" or k == 1:
             ks_arg: tuple[int, ...] = tuple([k] * n_s)
             b_splits = None
+        elif ms_layout == "dual_half":
+            k_coarse = max(2, k // 2)
+            ks_arg = tuple([k_coarse] * (n_s - 1) + [k])
+            b_splits = (0.35, 0.65) if n_s == 2 else (0.20, 0.30, 0.50)
+        elif ms_layout == "dual_equal":
+            ks_arg = tuple([k] * n_s)
+            b_splits = (0.50, 0.50) if n_s == 2 else (0.33, 0.33, 0.34)
         else:
             ks_arg = tuple([1] * (n_s - 1) + [k])
             b_splits = (0.25, 0.75) if n_s == 2 else (0.15, 0.20, 0.65)
@@ -423,6 +494,8 @@ def evaluate_arms_on_class(
                 use_proj_mean=True,
                 combine=combine,
                 fusion=fusion,
+                cluster_norm=cluster_norm,
+                rank_policy=rank_policy,
                 budget_splits=b_splits,
                 caches=caches,
                 device=device,
@@ -455,6 +528,9 @@ def evaluate_arms_on_class(
             "budget_kib": "" if budget_kib is None else float(budget_kib),
             "side_mode": arm_cfg.get("side_mode", "minor"),
             "combine": combine,
+            "cluster_norm": cluster_norm,
+            "rank_policy": rank_policy,
+            "ms_layout": ms_layout if n_s > 1 else "1s",
             "shared_mib": round(float(shared_mib), 2),
             "raw_bytes": meta["raw_bytes"],
             "kib": meta["kib"],
@@ -821,6 +897,136 @@ def _run_res_sweep_for_backbone(
                 "rows": all_rows,
             })
             print(f"{tag}   done res_sweep {backbone} {ds}/{cat} ({elapsed_s:.1f}s, {len(all_rows)} rows)", flush=True)
+            del level_fits, level_caches, level_tests, split, evaluator, all_rows
+            gc.collect()
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+    finally:
+        del model
+        gc.collect()
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+
+
+def _run_refine_local_for_backbone(
+    backbone: str,
+    tasks: list[tuple[str, str]],
+    roots: dict[str, Path],
+    out_dir: Path,
+    tmp_dir: Path,
+    device: torch.device,
+    *,
+    block_mode: str,
+    batch_size: int,
+    workers: int,
+    no_resume: bool,
+    tag: str,
+) -> None:
+    """Fast targeted stage (~12-15 min T4x2): mid+hi scales only (640 & 896), testing Fix #1 & Dual-Local."""
+    from experiments.datasets.mvtec_visa import load_mvtec_category, load_visa_category
+
+    spec = LIGHTWEIGHT_BACKBONES[backbone]
+    all_levels = tuple(int(s) for s in spec["res_levels"])
+    levels = tuple(all_levels[i] for i in REFINE_LEVEL_INDICES)
+    arms = make_refine_local_arms()
+    req_ks = sorted(set(int(a["k"]) for a in arms) | {max(2, int(a["k"]) // 2) for a in arms if a["k"] > 1})
+    view_name = block_mode if block_mode in ("mid", "mid_late", "late") else "mid"
+
+    pending = [
+        (ds, cat) for ds, cat in tasks
+        if no_resume or not (out_dir / "checkpoints" / "refine_local" / backbone / f"{ds}__{cat}.json").is_file()
+    ]
+    if not pending:
+        print(f"{tag} [refine_local/{backbone}] all {len(tasks)} classes resumed", flush=True)
+        return
+
+    print(f"{tag} [refine_local/{backbone}] loading {spec['timm_id']} (levels={levels}, view={view_name}) ...", flush=True)
+    model = load_lightweight_encoder(backbone, device, verify_sanity=True)
+    shared_mib = model_fp16_mib(model)
+
+    try:
+        for idx, (ds, cat) in enumerate(pending, 1):
+            ckpt = out_dir / "checkpoints" / "refine_local" / backbone / f"{ds}__{cat}.json"
+            t0 = perf_counter()
+            split = (
+                load_mvtec_category(roots[ds], cat, mask_size=(256, 256))
+                if ds == "mvtec_ad"
+                else load_visa_category(roots[ds], cat, mask_size=(256, 256))
+            )
+            print(
+                f"{tag} [refine_local/{backbone}] [{idx}/{len(pending)}] {ds}/{cat} "
+                f"(train={len(split.train_paths)}, test={len(split.test_paths)}, levels={levels}) ...",
+                flush=True,
+            )
+
+            level_fits: list[dict[str, Any]] = []
+            level_caches: list[SimpleCholeskyCache] = []
+            for lv_idx, side in enumerate(levels):
+                mm_d, mm_ps = _extract_views_to_memmaps(
+                    split.train_paths, model, spec, side, (view_name,),
+                    device, tmp_dir, tag=f"{backbone}_{cat}_ref{lv_idx}", batch_size=batch_size, workers=workers,
+                )
+                try:
+                    fit = fit_simple_local_from_memmap(mm_d[view_name], ks=req_ks, seed=0, device=device)
+                    level_fits.append(fit)
+                    level_caches.append(SimpleCholeskyCache(int(fit["D"]), device))
+                finally:
+                    _close_and_unlink(mm_d, mm_ps)
+
+            level_tests: list[torch.Tensor] = []
+            for side in levels:
+                td = _extract_views_in_memory(
+                    split.test_paths, model, spec, side, (view_name,),
+                    device, batch_size=batch_size, workers=workers,
+                )
+                level_tests.append(td[view_name])
+
+            evaluator = ExtendedLocalization(split.masks).on_device(device)
+            all_rows: list[dict[str, Any]] = []
+            for combo_name, lv_indices in REFINE_COMBOS.items():
+                res_px = "+".join(str(levels[i]) for i in lv_indices)
+                rows = evaluate_arms_on_class(
+                    stage="refine_local",
+                    backbone=backbone,
+                    block_mode=view_name,
+                    res_combo=combo_name,
+                    res_px=res_px,
+                    dataset=ds,
+                    cls_name=cat,
+                    shared_mib=shared_mib,
+                    labels=split.labels,
+                    masks=split.masks,
+                    n_train=len(split.train_paths),
+                    n_test=len(split.test_paths),
+                    scale_fits=[level_fits[i] for i in lv_indices],
+                    test_tokens=[level_tests[i] for i in lv_indices],
+                    arms=arms,
+                    device=device,
+                    caches=[level_caches[i] for i in lv_indices],
+                    evaluator=evaluator,
+                )
+                all_rows.extend(rows)
+
+            elapsed_s = perf_counter() - t0
+            atomic_write_json(ckpt, {
+                "stage": "refine_local",
+                "backbone": backbone,
+                "dataset": ds,
+                "category": cat,
+                "shared_mib": shared_mib,
+                "elapsed_s": round(elapsed_s, 2),
+                "rows": all_rows,
+            })
+            m1s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "1s_mid"}
+            m2s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "2s_mid_hi"}
+            print(
+                f"{tag}   done refine_local {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
+                f"1s K8 raw={m1s.get('loc_k8_b4_256k_raw', 0):.2f} divm={m1s.get('loc_k8_b4_256k_divm', 0):.2f} "
+                f"unif={m1s.get('loc_k8_b4_256k_unif', 0):.2f} | "
+                f"1s K32 divm={m1s.get('loc_k32_b4_1024k_divm', 0):.2f} | "
+                f"2s dual32={m2s.get('loc_k32_b4_1024k_dual', 0):.2f}",
+                flush=True,
+            )
             del level_fits, level_caches, level_tests, split, evaluator, all_rows
             gc.collect()
             if device.type == "cuda":
@@ -1308,12 +1514,30 @@ def write_pilot_reports(
         for b, vs in sorted(prop1_groups.items(), reverse=True)
     }
 
+    # Compact per-backbone ranking across ALL evaluated configurations (not truncated by top_n_ours)
+    backbone_ranking: list[dict[str, Any]] = []
+    seen_bk: set[str] = set()
+    for e in sota_cmp["all_ours"]:
+        bk = e["backbone"]
+        if bk not in seen_bk:
+            seen_bk.add(bk)
+            backbone_ranking.append({
+                "backbone": bk,
+                "best_aupro_05_pct": e["aupro_05_pct"],
+                "best_arm": e["arm"],
+                "best_block_mode": e["block_mode"],
+                "best_res_combo": e["res_combo"],
+                "shared_mib": e["shared_mib"],
+                "class_kib": e["class_kib"],
+            })
+
     summary = {
         "stage": stage,
         "wall_min": round(wall_s / 60.0, 2),
         "n_rows": len(rows),
         "eval_classes": sota_cmp["eval_classes"],
         "n_sota_matched": sota_cmp["n_sota_matched"],
+        "backbone_ranking": backbone_ranking,
         "best_overall": sota_cmp["best_overall"],
         "best_le256": sota_cmp["best_le256"],
         "best_le64": sota_cmp["best_le64"],
@@ -1550,10 +1774,45 @@ def run_smoke_test(out_dir: Path) -> int:
     rs_summary = write_pilot_reports(out_dir / "res_sweep", rs_rows, stage="res_sweep", wall_s=perf_counter() - t0)
     assert len(rs_rows) == len(RES_COMBOS) * len(rs_arms)
     assert rs_summary["n_sota_matched"] == 15
+    assert len(rs_summary["backbone_ranking"]) == 1
+
+    # 3) Refine-local smoke test across 1s_mid and 2s_mid_hi (Fix #1 A/B + Dual-Local)
+    ref_arms = make_refine_local_arms()
+    ref_rows: list[dict[str, Any]] = []
+    for combo_name, lv_idxs in REFINE_COMBOS.items():
+        actual_lvs = [REFINE_LEVEL_INDICES[i] for i in lv_idxs]
+        ref_rows.extend(
+            evaluate_arms_on_class(
+                stage="refine_local",
+                backbone="dinov3_s16",
+                block_mode="mid",
+                res_combo=combo_name,
+                res_px="+".join(str(LIGHTWEIGHT_BACKBONES["dinov3_s16"]["res_levels"][i]) for i in actual_lvs),
+                dataset="mvtec_ad",
+                cls_name="cable",
+                shared_mib=41.2,
+                labels=labels,
+                masks=masks,
+                n_train=n_train,
+                n_test=n_test,
+                scale_fits=[lv_fits[i] for i in actual_lvs],
+                test_tokens=[lv_tests[i] for i in actual_lvs],
+                arms=ref_arms,
+                device=dev,
+                caches=[lv_caches[i] for i in actual_lvs],
+                evaluator=ev_shared,
+                eval_size=eval_hw,
+            )
+        )
+    ref_summary = write_pilot_reports(out_dir / "refine_local", ref_rows, stage="refine_local", wall_s=perf_counter() - t0)
+    expected_ref = sum(1 for a in ref_arms if not a["multiscale_only"]) + len(ref_arms)
+    assert len(ref_rows) == expected_ref, f"Expected {expected_ref} refine_local rows, got {len(ref_rows)}"
+    assert ref_summary["n_sota_matched"] == 15
+    assert ref_summary["backbone_ranking"][0]["backbone"] == "dinov3_s16"
 
     print(
         f"[SMOKE-TEST] PASS in {perf_counter() - t0:.2f}s | "
-        f"screen={len(screen_rows)} rows, res_sweep={len(rs_rows)} rows, 15 SOTA matched -> {out_dir}",
+        f"screen={len(screen_rows)}, res_sweep={len(rs_rows)}, refine_local={len(ref_rows)} rows, 15 SOTA matched -> {out_dir}",
         flush=True,
     )
     return 0
@@ -1561,7 +1820,7 @@ def run_smoke_test(out_dir: Path) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Ultra-Lightweight Local Subspace AD Pilot Runner & 15-SOTA Comparator")
-    p.add_argument("--stage", choices=("screen", "res_sweep", "bench_hw"), default="screen")
+    p.add_argument("--stage", choices=("screen", "res_sweep", "refine_local", "bench_hw"), default="screen")
     p.add_argument("--pilot", choices=("pilot6", "pilot8", "dev27"), default="pilot6")
     p.add_argument("--categories", type=str, default="", help="Optional comma-separated classes (e.g. cable,pcb3)")
     p.add_argument("--backbones", type=str, default="", help="Optional comma-separated backbone aliases")
@@ -1692,6 +1951,12 @@ def main(argv: list[str] | None = None) -> int:
                     bk, tasks, roots, args.out_dir, worker_tmp, device,
                     batch_size=args.batch_size, workers=args.workers,
                     no_resume=args.no_resume, tag=tag,
+                )
+            elif args.stage == "refine_local":
+                _run_refine_local_for_backbone(
+                    bk, tasks, roots, args.out_dir, worker_tmp, device,
+                    block_mode=args.block_mode, batch_size=args.batch_size,
+                    workers=args.workers, no_resume=args.no_resume, tag=tag,
                 )
             else:
                 _run_res_sweep_for_backbone(
