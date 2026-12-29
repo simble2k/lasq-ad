@@ -368,7 +368,7 @@ def test_pilot_runner_smoke_test_cli(tmp_path):
     rc = pilot.main(["--smoke-test", "--out-dir", str(tmp_path)])
     assert rc == 0
 
-    for sub in ("screen", "res_sweep", "refine_local"):
+    for sub in ("screen", "res_sweep", "refine_local", "dev27_final"):
         d = tmp_path / sub
         assert (d / "per_class.csv").is_file()
         assert (d / "sota_leaderboard.csv").is_file()
@@ -386,6 +386,12 @@ def test_pilot_runner_smoke_test_cli(tmp_path):
         assert "Unified 15-SOTA Leaderboard" in md_text
         assert "Multi-SKU Total Footprint" in md_text
         assert "Proposition 1 Telemetry" in md_text
+        if sub == "dev27_final":
+            assert len(rows) == 2 * 9
+            assert summary["best_overall"]["mvtec_ad_aupro_05"] is not None
+            assert summary["best_overall"]["visa_aupro_05"] is not None
+            assert "Dataset Split Breakdown (MVTec AD vs VisA vs Combined)" in md_text
+            assert "95% CI" in md_text
 
 
 # ==============================================================================
@@ -495,3 +501,126 @@ def test_dual_local_multiscale_layout_and_budgets():
         assert r["raw_bytes"] <= 256 * 1024
         assert r["cluster_norm"] == "div_m"
         assert r["ms_layout"] in ("dual_half", "dual_equal")
+
+
+# ==============================================================================
+# 7. Dev-27 Final Stage (9 Curated Arms, Single/Multi-Scale Routing, Split + 95% CI)
+# ==============================================================================
+def test_dev27_final_arms_and_strict_byte_caps():
+    """Verify make_dev27_final_arms returns exact 9 arms (7 multiscale_only + 2 single_scale_only) within byte caps."""
+    arms = pilot.make_dev27_final_arms()
+    assert len(arms) == 9
+    assert sum(1 for a in arms if a["multiscale_only"]) == 7
+    assert sum(1 for a in arms if a["single_scale_only"]) == 2
+    assert all(not (a["multiscale_only"] and a["single_scale_only"]) for a in arms)
+    assert pilot.resolve_backbones("dev27_final", "") == ["dinov3_sp16", "dinov3_s16"]
+    assert len(pilot.IMG_WEIGHTS) == 27
+
+    tr0 = _synth_clustered_tokens(n_img=8, n_patches=16, dim=192, n_clusters=4, seed=101)
+    tr1 = _synth_clustered_tokens(n_img=8, n_patches=25, dim=192, n_clusters=4, seed=102)
+    te0 = _synth_clustered_tokens(n_img=4, n_patches=16, dim=192, n_clusters=4, seed=103)
+    te1 = _synth_clustered_tokens(n_img=4, n_patches=25, dim=192, n_clusters=4, seed=104)
+    fits = [fit_simple_local_scale(t, ks=(1, 4, 8, 16, 32), min_cluster_size=2, n_kmeans=120, seed=0) for t in (tr0, tr1)]
+
+    labels = np.array([0, 0, 1, 1], dtype=np.int64)
+    masks = np.zeros((4, 32, 32), dtype=bool)
+    masks[2:, 4:12, 4:12] = True
+
+    rows_1s = pilot.evaluate_arms_on_class(
+        stage="dev27_final", backbone="dinov3_sp16", block_mode="mid", res_combo="1s_mid", res_px="640",
+        dataset="mvtec_ad", cls_name="cable", shared_mib=55.1, labels=labels, masks=masks,
+        n_train=8, n_test=4, scale_fits=[fits[0]], test_tokens=[te0], arms=arms,
+        device=torch.device("cpu"), eval_size=(32, 32),
+    )
+    rows_2s = pilot.evaluate_arms_on_class(
+        stage="dev27_final", backbone="dinov3_sp16", block_mode="mid", res_combo="2s_mid_hi", res_px="640+896",
+        dataset="mvtec_ad", cls_name="cable", shared_mib=55.1, labels=labels, masks=masks,
+        n_train=8, n_test=4, scale_fits=fits, test_tokens=[te0, te1], arms=arms,
+        device=torch.device("cpu"), eval_size=(32, 32),
+    )
+    assert len(rows_1s) == 2
+    assert len(rows_2s) == 7
+    all_rows = rows_1s + rows_2s
+    assert len(all_rows) == 9
+    for r in all_rows:
+        if r["budget_kib"] != "":
+            assert r["raw_bytes"] <= int(round(float(r["budget_kib"]) * 1024)), f"Budget overflow on {r['arm']}"
+
+
+def test_build_sota_comparison_dataset_splits_and_bootstrap_ci(tmp_path):
+    """Verify mvtec_ad_aupro_05, visa_aupro_05, and 95% paired bootstrap CI on both best_overall and best_le256."""
+    fake_rows = []
+    for ds, cat in pilot.PILOT6_CLASSES:
+        # Arm A: 1024 KiB best_overall (slightly higher on MVTec and VisA)
+        a5_big = 88.0 if ds == "mvtec_ad" else 84.0
+        # Arm B: 256 KiB best_le256 (distinct from best_overall)
+        a5_256 = 86.0 if ds == "mvtec_ad" else 82.0
+        for arm_name, k, b_kib, raw_kib, a5 in (
+            ("loc_k32_b4_1024k_dual", 32, 1024.0, 1000.0, a5_big),
+            ("loc_k8_b4_256k_dual",    8,  256.0,  250.0, a5_256),
+        ):
+            fake_rows.append({
+                "stage": "dev27_final",
+                "backbone": "dinov3_sp16",
+                "block_mode": "mid",
+                "res_combo": "2s_mid_hi",
+                "res_px": "640+896",
+                "dataset": ds,
+                "cls": cat,
+                "tier": pilot.CLASS_DIFFICULTY_TIER[(ds, cat)],
+                "arm": arm_name,
+                "family": "local",
+                "k": k,
+                "bits": 4,
+                "budget_kib": b_kib,
+                "side_mode": "minor",
+                "combine": "min",
+                "cluster_norm": "div_m",
+                "rank_policy": "per_cluster",
+                "ms_layout": "dual_half",
+                "shared_mib": 55.1,
+                "raw_bytes": int(raw_kib * 1024),
+                "kib": raw_kib,
+                "cols_per_scale": "40+40",
+                "k_top_frac": 0.65,
+                "n_top_clusters": 0,
+                "aupro_05_pct": a5,
+                "aupro_30_pct": 97.0,
+                "small_aupro_05_pct": 80.0,
+                "pixel_ap_pct": 63.0,
+                "pixel_auroc_pct": 99.0,
+                "image_auroc_pct": 98.0,
+                "delta_spec_norm": 0.15,
+                "prop1_delta_lt_1_frac": 1.0,
+                "prop1_bound_pass_frac": 1.0,
+                "build_energy_ratio": 1.05,
+                "encode_ms": 10.0,
+                "load_ms": 2.0,
+                "score_ms": 5.0,
+                "n_train": 200,
+                "n_test": 100,
+            })
+
+    cmp = pilot.build_sota_comparison(fake_rows)
+    assert cmp["best_overall"]["arm"] == "loc_k32_b4_1024k_dual"
+    assert cmp["best_le256"]["arm"] == "loc_k8_b4_256k_dual"
+    assert cmp["best_overall"]["mvtec_ad_aupro_05"] == pytest.approx(88.0, abs=1e-3)
+    assert cmp["best_overall"]["visa_aupro_05"] == pytest.approx(84.0, abs=1e-3)
+    assert cmp["best_le256"]["mvtec_ad_aupro_05"] == pytest.approx(86.0, abs=1e-3)
+    assert cmp["best_le256"]["visa_aupro_05"] == pytest.approx(82.0, abs=1e-3)
+    for se in cmp["sota_entries"]:
+        assert se["mvtec_ad_aupro_05"] is not None
+        assert se["visa_aupro_05"] is not None
+
+    for key in ("h2h_best_overall", "h2h_best_le256"):
+        assert len(cmp[key]) == 15
+        for h in cmp[key]:
+            assert h["ci95_lo"] <= h["delta_aupro_05_pp"] <= h["ci95_hi"]
+            assert h["ci95_str"].startswith("[") and h["ci95_str"].endswith("]")
+
+    pilot.write_pilot_reports(tmp_path, fake_rows, stage="dev27_final", wall_s=12.0)
+    md = (tmp_path / "summary.md").read_text(encoding="utf-8")
+    assert "Dataset Split Breakdown (MVTec AD vs VisA vs Combined)" in md
+    assert "Best Overall" in md
+    assert "Best ≤256 KiB" in md
+    assert "95% CI" in md

@@ -99,16 +99,37 @@ CLASS_DIFFICULTY_TIER: dict[tuple[str, str], str] = {
     ("visa", "pcb4"): "Hard-Extra",
 }
 
-# Approximate total images for balanced 2-GPU scheduling
+# Approximate total images (train + test) for balanced 2-GPU LPT scheduling across all 27 Dev-27 classes
 IMG_WEIGHTS: dict[tuple[str, str], int] = {
+    # MVTec AD (15 classes)
+    ("mvtec_ad", "bottle"): 292,
     ("mvtec_ad", "cable"): 374,
-    ("mvtec_ad", "screw"): 480,
+    ("mvtec_ad", "capsule"): 351,
     ("mvtec_ad", "carpet"): 397,
+    ("mvtec_ad", "grid"): 342,
+    ("mvtec_ad", "hazelnut"): 480,
+    ("mvtec_ad", "leather"): 369,
+    ("mvtec_ad", "metal_nut"): 335,
+    ("mvtec_ad", "pill"): 434,
+    ("mvtec_ad", "screw"): 480,
+    ("mvtec_ad", "tile"): 347,
+    ("mvtec_ad", "toothbrush"): 200,
     ("mvtec_ad", "transistor"): 313,
+    ("mvtec_ad", "wood"): 326,
+    ("mvtec_ad", "zipper"): 391,
+    # VisA (12 classes)
+    ("visa", "candle"): 1100,
+    ("visa", "capsules"): 702,
+    ("visa", "cashew"): 600,
+    ("visa", "chewinggum"): 603,
+    ("visa", "fryum"): 600,
+    ("visa", "macaroni1"): 1100,
+    ("visa", "macaroni2"): 1100,
+    ("visa", "pcb1"): 1104,
+    ("visa", "pcb2"): 1101,
     ("visa", "pcb3"): 1106,
     ("visa", "pcb4"): 1105,
-    ("visa", "chewinggum"): 603,
-    ("visa", "cashew"): 600,
+    ("visa", "pipe_fryum"): 600,
 }
 
 # Canonical 15 locked SOTA baselines from data/sota_lowmem/sota_lowmem_per_class.csv
@@ -159,6 +180,10 @@ DEFAULT_REFINE_BACKBONES: tuple[str, ...] = (
     "dinov3_sp16",
     "dinov3_s16",
 )
+DEFAULT_DEV27_FINAL_BACKBONES: tuple[str, ...] = (
+    "dinov3_sp16",
+    "dinov3_s16",
+)
 REFINE_LEVEL_INDICES: tuple[int, int] = (1, 2)  # mid (640/518) and hi (896/784)
 REFINE_COMBOS: dict[str, tuple[int, ...]] = {
     "1s_mid": (0,),
@@ -194,6 +219,7 @@ def _make_arm(
     rank_policy: str = "per_cluster",
     ms_layout: str = "hybrid",
     multiscale_only: bool = False,
+    single_scale_only: bool = False,
 ) -> dict[str, Any]:
     if fusion is None:
         # Global uses locked fuse_raw for exact main-paper parity; multi-scale Local/Shared uses fuse_divm
@@ -215,6 +241,7 @@ def _make_arm(
         "rank_policy": rank_policy,
         "ms_layout": ms_layout,
         "multiscale_only": bool(multiscale_only),
+        "single_scale_only": bool(single_scale_only),
     }
 
 
@@ -304,6 +331,24 @@ def make_refine_local_arms() -> list[dict[str, Any]]:
     ]
 
 
+def make_dev27_final_arms() -> list[dict[str, Any]]:
+    """Curated 9-arm suite for --stage dev27_final (7 on 2s_mid_hi + 2 on 1s_mid = 9 total evals/class)."""
+    _a = _make_arm
+    return [
+        # 2-scale (2s_mid_hi) arms (7)
+        _a("glob_comp_64k",          "global",  1,  4, 64.0,   multiscale_only=True),
+        _a("loc_k4_b4_64k_divm",     "local",   4,  4, 64.0,   cluster_norm="div_m", ms_layout="hybrid",     multiscale_only=True),
+        _a("loc_k8_b4_256k_dual",    "local",   8,  4, 256.0,  cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+        _a("loc_k16_b4_512k_dual",   "local",  16,  4, 512.0,  cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+        _a("loc_k32_b4_1024k_dual",  "local",  32,  4, 1024.0, cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+        _a("loc_k32_b4_1024k_dualeq","local",  32,  4, 1024.0, cluster_norm="div_m", ms_layout="dual_equal", multiscale_only=True),
+        _a("loc_k32_fp32_dual",      "local",  32, 32, None,   cluster_norm="div_m", ms_layout="dual_half",  multiscale_only=True),
+        # 1-scale (1s_mid) fast edge anchors (2)
+        _a("loc_k32_b4_1024k_divm",  "local",  32,  4, 1024.0, cluster_norm="div_m", single_scale_only=True),
+        _a("loc_k16_b3_256k_divm",   "local",  16,  3, 256.0,  cluster_norm="div_m", single_scale_only=True),
+    ]
+
+
 # ==============================================================================
 # 2. Atomic I/O, Timm Auto-Check, & Category Resolution
 # ==============================================================================
@@ -358,6 +403,8 @@ def resolve_backbones(stage: str, backbones_arg: str) -> list[str]:
             if b not in LIGHTWEIGHT_BACKBONES:
                 raise ValueError(f"Unknown backbone {b!r}; valid: {sorted(LIGHTWEIGHT_BACKBONES)}")
         return bks
+    if stage == "dev27_final":
+        return list(DEFAULT_DEV27_FINAL_BACKBONES)
     if stage == "refine_local":
         return list(DEFAULT_REFINE_BACKBONES)
     if stage == "res_sweep":
@@ -444,6 +491,8 @@ def evaluate_arms_on_class(
     for arm_cfg in arms:
         n_s = len(scale_fits)
         if n_s == 1 and arm_cfg.get("multiscale_only", False):
+            continue
+        if n_s > 1 and arm_cfg.get("single_scale_only", False):
             continue
 
         fam = arm_cfg["family"]
@@ -908,7 +957,8 @@ def _run_res_sweep_for_backbone(
             torch.cuda.empty_cache()
 
 
-def _run_refine_local_for_backbone(
+def _run_mid_hi_stage_for_backbone(
+    stage: str,
     backbone: str,
     tasks: list[tuple[str, str]],
     roots: dict[str, Path],
@@ -916,37 +966,37 @@ def _run_refine_local_for_backbone(
     tmp_dir: Path,
     device: torch.device,
     *,
+    arms: list[dict[str, Any]],
+    req_ks: list[int],
     block_mode: str,
     batch_size: int,
     workers: int,
     no_resume: bool,
     tag: str,
 ) -> None:
-    """Fast targeted stage (~12-15 min T4x2): mid+hi scales only (640 & 896), testing Fix #1 & Dual-Local."""
+    """Shared streaming runner for mid+hi stages (``refine_local`` and ``dev27_final``)."""
     from experiments.datasets.mvtec_visa import load_mvtec_category, load_visa_category
 
     spec = LIGHTWEIGHT_BACKBONES[backbone]
     all_levels = tuple(int(s) for s in spec["res_levels"])
     levels = tuple(all_levels[i] for i in REFINE_LEVEL_INDICES)
-    arms = make_refine_local_arms()
-    req_ks = sorted(set(int(a["k"]) for a in arms) | {max(2, int(a["k"]) // 2) for a in arms if a["k"] > 1})
     view_name = block_mode if block_mode in ("mid", "mid_late", "late") else "mid"
 
     pending = [
         (ds, cat) for ds, cat in tasks
-        if no_resume or not (out_dir / "checkpoints" / "refine_local" / backbone / f"{ds}__{cat}.json").is_file()
+        if no_resume or not (out_dir / "checkpoints" / stage / backbone / f"{ds}__{cat}.json").is_file()
     ]
     if not pending:
-        print(f"{tag} [refine_local/{backbone}] all {len(tasks)} classes resumed", flush=True)
+        print(f"{tag} [{stage}/{backbone}] all {len(tasks)} classes resumed", flush=True)
         return
 
-    print(f"{tag} [refine_local/{backbone}] loading {spec['timm_id']} (levels={levels}, view={view_name}) ...", flush=True)
+    print(f"{tag} [{stage}/{backbone}] loading {spec['timm_id']} (levels={levels}, view={view_name}, ks={req_ks}) ...", flush=True)
     model = load_lightweight_encoder(backbone, device, verify_sanity=True)
     shared_mib = model_fp16_mib(model)
 
     try:
         for idx, (ds, cat) in enumerate(pending, 1):
-            ckpt = out_dir / "checkpoints" / "refine_local" / backbone / f"{ds}__{cat}.json"
+            ckpt = out_dir / "checkpoints" / stage / backbone / f"{ds}__{cat}.json"
             t0 = perf_counter()
             split = (
                 load_mvtec_category(roots[ds], cat, mask_size=(256, 256))
@@ -954,7 +1004,7 @@ def _run_refine_local_for_backbone(
                 else load_visa_category(roots[ds], cat, mask_size=(256, 256))
             )
             print(
-                f"{tag} [refine_local/{backbone}] [{idx}/{len(pending)}] {ds}/{cat} "
+                f"{tag} [{stage}/{backbone}] [{idx}/{len(pending)}] {ds}/{cat} "
                 f"(train={len(split.train_paths)}, test={len(split.test_paths)}, levels={levels}) ...",
                 flush=True,
             )
@@ -964,7 +1014,7 @@ def _run_refine_local_for_backbone(
             for lv_idx, side in enumerate(levels):
                 mm_d, mm_ps = _extract_views_to_memmaps(
                     split.train_paths, model, spec, side, (view_name,),
-                    device, tmp_dir, tag=f"{backbone}_{cat}_ref{lv_idx}", batch_size=batch_size, workers=workers,
+                    device, tmp_dir, tag=f"{backbone}_{cat}_{stage}{lv_idx}", batch_size=batch_size, workers=workers,
                 )
                 try:
                     fit = fit_simple_local_from_memmap(mm_d[view_name], ks=req_ks, seed=0, device=device)
@@ -986,7 +1036,7 @@ def _run_refine_local_for_backbone(
             for combo_name, lv_indices in REFINE_COMBOS.items():
                 res_px = "+".join(str(levels[i]) for i in lv_indices)
                 rows = evaluate_arms_on_class(
-                    stage="refine_local",
+                    stage=stage,
                     backbone=backbone,
                     block_mode=view_name,
                     res_combo=combo_name,
@@ -1009,7 +1059,7 @@ def _run_refine_local_for_backbone(
 
             elapsed_s = perf_counter() - t0
             atomic_write_json(ckpt, {
-                "stage": "refine_local",
+                "stage": stage,
                 "backbone": backbone,
                 "dataset": ds,
                 "category": cat,
@@ -1019,14 +1069,26 @@ def _run_refine_local_for_backbone(
             })
             m1s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "1s_mid"}
             m2s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "2s_mid_hi"}
-            print(
-                f"{tag}   done refine_local {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
-                f"1s K8 raw={m1s.get('loc_k8_b4_256k_raw', 0):.2f} divm={m1s.get('loc_k8_b4_256k_divm', 0):.2f} "
-                f"unif={m1s.get('loc_k8_b4_256k_unif', 0):.2f} | "
-                f"1s K32 divm={m1s.get('loc_k32_b4_1024k_divm', 0):.2f} | "
-                f"2s dual32={m2s.get('loc_k32_b4_1024k_dual', 0):.2f}",
-                flush=True,
-            )
+            if stage == "dev27_final":
+                print(
+                    f"{tag}   done dev27_final {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
+                    f"G64={m2s.get('glob_comp_64k', 0):.2f} "
+                    f"L4_64={m2s.get('loc_k4_b4_64k_divm', 0):.2f} "
+                    f"D8_256={m2s.get('loc_k8_b4_256k_dual', 0):.2f} "
+                    f"D16_512={m2s.get('loc_k16_b4_512k_dual', 0):.2f} "
+                    f"D32_1M={m2s.get('loc_k32_b4_1024k_dual', 0):.2f} "
+                    f"1s_K32={m1s.get('loc_k32_b4_1024k_divm', 0):.2f}",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"{tag}   done refine_local {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
+                    f"1s K8 raw={m1s.get('loc_k8_b4_256k_raw', 0):.2f} divm={m1s.get('loc_k8_b4_256k_divm', 0):.2f} "
+                    f"unif={m1s.get('loc_k8_b4_256k_unif', 0):.2f} | "
+                    f"1s K32 divm={m1s.get('loc_k32_b4_1024k_divm', 0):.2f} | "
+                    f"2s dual32={m2s.get('loc_k32_b4_1024k_dual', 0):.2f}",
+                    flush=True,
+                )
             del level_fits, level_caches, level_tests, split, evaluator, all_rows
             gc.collect()
             if device.type == "cuda":
@@ -1036,6 +1098,57 @@ def _run_refine_local_for_backbone(
         gc.collect()
         if device.type == "cuda":
             torch.cuda.empty_cache()
+
+
+def _run_refine_local_for_backbone(
+    backbone: str,
+    tasks: list[tuple[str, str]],
+    roots: dict[str, Path],
+    out_dir: Path,
+    tmp_dir: Path,
+    device: torch.device,
+    *,
+    block_mode: str,
+    batch_size: int,
+    workers: int,
+    no_resume: bool,
+    tag: str,
+) -> None:
+    """Fast targeted stage (~12-15 min T4x2): mid+hi scales only (640 & 896), testing Fix #1 & Dual-Local."""
+    arms = make_refine_local_arms()
+    req_ks = sorted(
+        set(int(a["k"]) for a in arms)
+        | {max(2, int(a["k"]) // 2) for a in arms if a["k"] > 1 and a.get("ms_layout") == "dual_half"}
+    )
+    _run_mid_hi_stage_for_backbone(
+        "refine_local", backbone, tasks, roots, out_dir, tmp_dir, device,
+        arms=arms, req_ks=req_ks, block_mode=block_mode, batch_size=batch_size,
+        workers=workers, no_resume=no_resume, tag=tag,
+    )
+
+
+def _run_dev27_final_for_backbone(
+    backbone: str,
+    tasks: list[tuple[str, str]],
+    roots: dict[str, Path],
+    out_dir: Path,
+    tmp_dir: Path,
+    device: torch.device,
+    *,
+    block_mode: str = "mid",
+    batch_size: int,
+    workers: int,
+    no_resume: bool,
+    tag: str,
+) -> None:
+    """Full Dev-27 publication stage (~80 min T4x2 for 2 DINOv3 backbones): mid+hi scales, 9 curated arms."""
+    arms = make_dev27_final_arms()
+    req_ks = [1, 4, 8, 16, 32]
+    _run_mid_hi_stage_for_backbone(
+        "dev27_final", backbone, tasks, roots, out_dir, tmp_dir, device,
+        arms=arms, req_ks=req_ks, block_mode=block_mode, batch_size=batch_size,
+        workers=workers, no_resume=no_resume, tag=tag,
+    )
 
 
 # ==============================================================================
@@ -1206,6 +1319,10 @@ def _aggregate_class_rows(
     for mk in metric_keys:
         vals = [float(r[mk]) for r in rows if r.get(mk, "") != ""]
         out[mk] = round(float(np.mean(vals)), 3) if vals else 0.0
+    # Per-dataset means (MVTec AD vs VisA)
+    for ds_key in ("mvtec_ad", "visa"):
+        sub = [float(r["aupro_05_pct"]) for r in rows if r.get("dataset") == ds_key]
+        out[f"{ds_key}_aupro_05"] = round(float(np.mean(sub)), 3) if sub else None
     # Tier breakdowns (Hard-2 / Med-2 / Easy-2)
     for tier in ("Hard-2", "Med-2", "Easy-2"):
         sub = [float(r["aupro_05_pct"]) for r in rows if CLASS_DIFFICULTY_TIER.get((r["dataset"], r["cls"])) == tier]
@@ -1366,6 +1483,17 @@ def build_sota_comparison(
             d_aupro = [ref_map[c]["aupro_05_pct"] - s_map[c]["aupro_05_pct"] for c in common]
             d_pixap = [ref_map[c]["pixel_ap_pct"] - s_map[c]["pixel_ap_pct"] for c in common]
             d_iauc = [ref_map[c]["image_auroc_pct"] - s_map[c]["image_auroc_pct"] for c in common]
+            arr_d = np.asarray(d_aupro, dtype=np.float64)
+            delta_mean = round(float(arr_d.mean()), 2)
+            if arr_d.size >= 2:
+                rng = np.random.default_rng(0)
+                boot_idx = rng.integers(0, arr_d.size, size=(2000, arr_d.size))
+                boot_means = arr_d[boot_idx].mean(axis=1)
+                ci95_lo = round(float(np.percentile(boot_means, 2.5)), 2)
+                ci95_hi = round(float(np.percentile(boot_means, 97.5)), 2)
+            else:
+                ci95_lo, ci95_hi = delta_mean, delta_mean
+            ci95_str = f"[{ci95_lo:+.2f}, {ci95_hi:+.2f}]"
             wins = sum(1 for d in d_aupro if d > tie_tol_pp)
             losses = sum(1 for d in d_aupro if d < -tie_tol_pp)
             ties = len(d_aupro) - wins - losses
@@ -1377,7 +1505,10 @@ def build_sota_comparison(
                 "sota_id": se["method_id"],
                 "sota_label": se["label"],
                 "sota_aupro_05": se["aupro_05_pct"],
-                "delta_aupro_05_pp": round(float(np.mean(d_aupro)), 2),
+                "delta_aupro_05_pp": delta_mean,
+                "ci95_lo": ci95_lo,
+                "ci95_hi": ci95_hi,
+                "ci95_str": ci95_str,
                 "delta_pixel_ap_pp": round(float(np.mean(d_pixap)), 2),
                 "delta_image_auroc_pp": round(float(np.mean(d_iauc)), 2),
                 "wtl": f"{wins}/{ties}/{losses}",
@@ -1470,7 +1601,8 @@ def write_pilot_reports(
     # 2) sota_leaderboard.csv
     lb_cols = [
         "rank", "source", "method_id", "label", "category", "train_free", "n_classes",
-        "aupro_05_pct", "aupro_30_pct", "pixel_ap_pct", "image_auroc_pct",
+        "aupro_05_pct", "mvtec_ad_aupro_05", "visa_aupro_05",
+        "aupro_30_pct", "pixel_ap_pct", "image_auroc_pct",
         "Hard-2_aupro_05", "Med-2_aupro_05", "Easy-2_aupro_05",
         "shared_mib", "class_kib", "tot_m1_mib", "tot_m50_mib", "tot_m200_mib", "tot_m1000_mib",
     ]
@@ -1581,21 +1713,50 @@ def write_pilot_reports(
             f"{e['shared_mib']:.2f} | {e['class_kib']:.1f} |"
         )
 
-    ref_h2h = sota_cmp["best_le256"] or sota_cmp["best_overall"]
-    h2h_list = sota_cmp["h2h_best_le256"] if sota_cmp["best_le256"] else sota_cmp["h2h_best_overall"]
-    if ref_h2h and h2h_list:
+    eval_datasets = {cls_str.split("/", 1)[0] for cls_str in sota_cmp["eval_classes"]}
+    if "mvtec_ad" in eval_datasets and "visa" in eval_datasets:
         md += [
             "",
-            f"## 2. Paired Head-to-Head & Break-Even N (`{ref_h2h['label']}` vs 15 SOTA)",
-            "| SOTA Baseline | SOTA AUPRO@5 | ΔAUPRO@5 | ΔPixAP | ΔI-AUC | W/T/L | Break-Even N |",
-            "| :--- | ---: | ---: | ---: | ---: | :---: | :--- |",
+            "### Dataset Split Breakdown (MVTec AD vs VisA vs Combined)",
+            "| Rank | Method | MVTec AUPRO@5 | VisA AUPRO@5 | Combined AUPRO@5 | PixAP | I-AUC | Shared (MiB) | Class (KiB) |",
+            "| ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         ]
-        for h in h2h_list:
+        for e in sota_cmp["leaderboard"]:
+            bold = "**" if e["source"] == "ours" else ""
+            md.append(
+                f"| {e['rank']} | {bold}{e['label']}{bold} | {_fmt(e.get('mvtec_ad_aupro_05'))} | "
+                f"{_fmt(e.get('visa_aupro_05'))} | {bold}{e['aupro_05_pct']:.2f}{bold} | "
+                f"{e['pixel_ap_pct']:.2f} | {e['image_auroc_pct']:.2f} | "
+                f"{e['shared_mib']:.2f} | {e['class_kib']:.1f} |"
+            )
+
+    def _append_h2h_table(title: str, h2h_rows: list[dict[str, Any]]) -> None:
+        md.extend([
+            "",
+            title,
+            "| SOTA Baseline | SOTA AUPRO@5 | ΔAUPRO@5 | 95% CI | ΔPixAP | ΔI-AUC | W/T/L | Break-Even N |",
+            "| :--- | ---: | ---: | :---: | ---: | ---: | :---: | :--- |",
+        ])
+        for h in h2h_rows:
+            ci_str = h.get("ci95_str") or f"[{h.get('ci95_lo', 0.0):+.2f}, {h.get('ci95_hi', 0.0):+.2f}]"
             md.append(
                 f"| {h['sota_label']} | {h['sota_aupro_05']:.2f} | {h['delta_aupro_05_pp']:+.2f} | "
-                f"{h['delta_pixel_ap_pp']:+.2f} | {h['delta_image_auroc_pp']:+.2f} | "
+                f"{ci_str} | {h['delta_pixel_ap_pp']:+.2f} | {h['delta_image_auroc_pp']:+.2f} | "
                 f"{h['wtl']} | {h['breakeven_str']} |"
             )
+
+    best_ov = sota_cmp["best_overall"]
+    best_256 = sota_cmp["best_le256"]
+    if best_ov and sota_cmp["h2h_best_overall"]:
+        _append_h2h_table(
+            f"## 2. Paired Head-to-Head & Break-Even N — Best Overall (`{best_ov['label']}` vs 15 SOTA)",
+            sota_cmp["h2h_best_overall"],
+        )
+    if best_256 and sota_cmp["h2h_best_le256"] and (best_ov is None or best_256["method_id"] != best_ov["method_id"]):
+        _append_h2h_table(
+            f"### 2b. Paired Head-to-Head & Break-Even N — Best ≤256 KiB (`{best_256['label']}` vs 15 SOTA)",
+            sota_cmp["h2h_best_le256"],
+        )
 
     md += [
         "",
@@ -1810,9 +1971,48 @@ def run_smoke_test(out_dir: Path) -> int:
     assert ref_summary["n_sota_matched"] == 15
     assert ref_summary["backbone_ranking"][0]["backbone"] == "dinov3_s16"
 
+    # 4) Dev-27 final smoke test across multi-dataset classes (1 MVTec + 1 VisA) with exact 9 arms/class
+    dev27_arms = make_dev27_final_arms()
+    dev27_classes = [("mvtec_ad", "cable"), ("visa", "pcb3")]
+    dev27_rows: list[dict[str, Any]] = []
+    for ds_d, cat_d in dev27_classes:
+        for combo_name, lv_idxs in REFINE_COMBOS.items():
+            actual_lvs = [REFINE_LEVEL_INDICES[i] for i in lv_idxs]
+            dev27_rows.extend(
+                evaluate_arms_on_class(
+                    stage="dev27_final",
+                    backbone="dinov3_sp16",
+                    block_mode="mid",
+                    res_combo=combo_name,
+                    res_px="+".join(str(LIGHTWEIGHT_BACKBONES["dinov3_sp16"]["res_levels"][i]) for i in actual_lvs),
+                    dataset=ds_d,
+                    cls_name=cat_d,
+                    shared_mib=55.1,
+                    labels=labels,
+                    masks=masks,
+                    n_train=n_train,
+                    n_test=n_test,
+                    scale_fits=[lv_fits[i] for i in actual_lvs],
+                    test_tokens=[lv_tests[i] for i in actual_lvs],
+                    arms=dev27_arms,
+                    device=dev,
+                    caches=[lv_caches[i] for i in actual_lvs],
+                    evaluator=ev_shared,
+                    eval_size=eval_hw,
+                )
+            )
+    dev27_summary = write_pilot_reports(out_dir / "dev27_final", dev27_rows, stage="dev27_final", wall_s=perf_counter() - t0)
+    assert len(dev27_rows) == len(dev27_classes) * 9, f"Expected {len(dev27_classes) * 9} dev27_final rows, got {len(dev27_rows)}"
+    assert dev27_summary["n_sota_matched"] == 15
+    assert dev27_summary["best_overall"]["mvtec_ad_aupro_05"] is not None
+    assert dev27_summary["best_overall"]["visa_aupro_05"] is not None
+    assert all("ci95_lo" in h and "ci95_hi" in h and "ci95_str" in h for h in dev27_summary["h2h_best_overall"])
+    assert all("ci95_lo" in h and "ci95_hi" in h and "ci95_str" in h for h in dev27_summary["h2h_best_le256"])
+
     print(
         f"[SMOKE-TEST] PASS in {perf_counter() - t0:.2f}s | "
-        f"screen={len(screen_rows)}, res_sweep={len(rs_rows)}, refine_local={len(ref_rows)} rows, 15 SOTA matched -> {out_dir}",
+        f"screen={len(screen_rows)}, res_sweep={len(rs_rows)}, refine_local={len(ref_rows)}, "
+        f"dev27_final={len(dev27_rows)} rows, 15 SOTA matched -> {out_dir}",
         flush=True,
     )
     return 0
@@ -1820,7 +2020,7 @@ def run_smoke_test(out_dir: Path) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Ultra-Lightweight Local Subspace AD Pilot Runner & 15-SOTA Comparator")
-    p.add_argument("--stage", choices=("screen", "res_sweep", "refine_local", "bench_hw"), default="screen")
+    p.add_argument("--stage", choices=("screen", "res_sweep", "refine_local", "dev27_final", "bench_hw"), default="screen")
     p.add_argument("--pilot", choices=("pilot6", "pilot8", "dev27"), default="pilot6")
     p.add_argument("--categories", type=str, default="", help="Optional comma-separated classes (e.g. cable,pcb3)")
     p.add_argument("--backbones", type=str, default="", help="Optional comma-separated backbone aliases")
@@ -1954,6 +2154,12 @@ def main(argv: list[str] | None = None) -> int:
                 )
             elif args.stage == "refine_local":
                 _run_refine_local_for_backbone(
+                    bk, tasks, roots, args.out_dir, worker_tmp, device,
+                    block_mode=args.block_mode, batch_size=args.batch_size,
+                    workers=args.workers, no_resume=args.no_resume, tag=tag,
+                )
+            elif args.stage == "dev27_final":
+                _run_dev27_final_for_backbone(
                     bk, tasks, roots, args.out_dir, worker_tmp, device,
                     block_mode=args.block_mode, batch_size=args.batch_size,
                     workers=args.workers, no_resume=args.no_resume, tag=tag,
