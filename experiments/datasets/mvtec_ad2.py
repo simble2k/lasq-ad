@@ -6,28 +6,41 @@ Directory layout expected under the MVTec AD 2 root:
   <root>/<category>/test_public/bad/*.png
   <root>/<category>/test_public/ground_truth/bad/*_mask.png
 
+Resolution order in ``ensure_mvtec_ad2_dataset``:
+  1. Explicit ``--ad2-root`` (extracted folder or packaged archive).
+  2. Already-extracted folder under ``/kaggle/input``, ``/tmp/sc203_ad2_data``, or ``./datasets``.
+  3. Packaged archive (`.tar.gz`/`.tar`/`.zip`) found in mounted input directories.
+  4. Explicit ``--ad2-url`` (streaming HTTP(S) tar extraction of ``train/good`` + ``test_public``
+     without writing the 32.7 GB archive to disk, or Google Drive link/ID via ``gdown``).
+  5. Automatic ungated HuggingFace fallback (``pjramg/MVTecAD2_FO``, ~15.2 GiB lossless PNGs +
+     embedded full-resolution ground-truth masks; verified exact 8-class public split:
+     2,528 train/good, 379 test_public/good, 705 test_public/bad).
+
 Notes:
   - Strictly uses ``train/good`` for training (never leaks ``validation/good``).
-  - MVTec requires registration at https://www.mvtec.com/company/research/datasets/mvtec-ad-2
-    and deprecated anonymous mydrive.ch direct links (HTTP 404). On Kaggle, attach an
-    MVTec AD 2 dataset via '+ Add Input' (extracted folder or packaged archive), or pass
-    ``--ad2-root`` / ``--ad2-url`` (direct download URL or Google Drive share link/ID).
 """
 
 from __future__ import annotations
 
+import base64
+import io
+import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 from typing import Sequence
 from zipfile import ZipFile
+import zlib
 
 import numpy as np
+from PIL import Image
 
 from experiments.datasets.mvtec_visa import (
     ClassSplit,
-    _download_with_curl,
     _iter_dirs_bounded,
     _list_images,
     _safe_extract_tar,
@@ -45,16 +58,23 @@ MVTEC_AD2_CATEGORIES: tuple[str, ...] = (
     "walnuts",
 )
 
+HF_MVTEC_AD2_REPO = "pjramg/MVTecAD2_FO"
+
+# Exact official MVTec AD 2 public split counts (train/good, test_public/good, test_public/bad)
+EXPECTED_AD2_PUBLIC_COUNTS: dict[str, tuple[int, int, int]] = {
+    "can": (412, 72, 90),
+    "fabric": (387, 66, 90),
+    "fruit_jelly": (263, 20, 60),
+    "rice": (313, 42, 90),
+    "sheet_metal": (137, 24, 90),
+    "vial": (291, 35, 105),
+    "wallplugs": (293, 60, 90),
+    "walnuts": (432, 60, 90),
+}
+
 # Approximate total images (train/good + test_public) for balanced 2-GPU LPT scheduling
 MVTEC_AD2_IMG_WEIGHTS: dict[tuple[str, str], int] = {
-    ("mvtec_ad2", "can"): 580,
-    ("mvtec_ad2", "fabric"): 540,
-    ("mvtec_ad2", "fruit_jelly"): 340,
-    ("mvtec_ad2", "rice"): 440,
-    ("mvtec_ad2", "sheet_metal"): 280,
-    ("mvtec_ad2", "vial"): 430,
-    ("mvtec_ad2", "wallplugs"): 440,
-    ("mvtec_ad2", "walnuts"): 390,
+    ("mvtec_ad2", cat): sum(cnts) for cat, cnts in EXPECTED_AD2_PUBLIC_COUNTS.items()
 }
 
 _ARCHIVE_PATTERNS: tuple[str, ...] = (
@@ -113,19 +133,66 @@ def find_mvtec_ad2_archive(search_roots: Sequence[Path], *, max_depth: int = 3) 
     return None
 
 
-def _safe_extract_archive(archive: Path, out_dir: Path) -> None:
+def _is_public_member_path(name: str) -> bool:
+    """Return True if a tar/zip member belongs to train/good or test_public (skipping test_private/validation)."""
+    parts = [p for p in Path(name).parts if p not in ("", ".")]
+    for i, p in enumerate(parts):
+        if p == "test_public":
+            return True
+        if p == "train" and i + 1 < len(parts) and parts[i + 1] == "good":
+            return True
+    return False
+
+
+def _safe_extract_archive(archive: Path, out_dir: Path, *, public_only: bool = True) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     out_res = out_dir.resolve()
     lname = archive.name.lower()
     if lname.endswith(".zip"):
         with ZipFile(archive, "r") as zf:
+            members = []
             for info in zf.infolist():
                 target = (out_res / info.filename).resolve()
                 if not target.is_relative_to(out_res):
                     raise ValueError(f"Unsafe zip member: {info.filename}")
-            zf.extractall(out_dir)
+                if not public_only or info.is_dir() or _is_public_member_path(info.filename):
+                    members.append(info)
+            zf.extractall(out_dir, members=members)
     else:
-        _safe_extract_tar(archive, out_dir)
+        if not public_only:
+            _safe_extract_tar(archive, out_dir)
+            return
+        with tarfile.open(archive, "r:*") as tf:
+            for member in tf.getmembers():
+                target = (out_res / member.name).resolve()
+                if not target.is_relative_to(out_res):
+                    raise ValueError(f"Unsafe tar member: {member.name}")
+                if member.isdir() or _is_public_member_path(member.name):
+                    tf.extract(member, out_dir)
+
+
+def _stream_extract_tar_url(url: str, out_dir: Path, *, public_only: bool = True) -> None:
+    """Stream-extract a remote .tar/.tar.gz/.tar.xz URL directly without storing the 32.7 GB archive on disk."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_res = out_dir.resolve()
+    proc = subprocess.Popen(
+        ["curl", "-fL", "--retry", "4", "--retry-delay", "3", "--connect-timeout", "30", url],
+        stdout=subprocess.PIPE,
+    )
+    assert proc.stdout is not None
+    try:
+        with tarfile.open(fileobj=proc.stdout, mode="r|*") as tf:
+            for member in tf:
+                target = (out_res / member.name).resolve()
+                if not target.is_relative_to(out_res):
+                    raise ValueError(f"Unsafe tar member: {member.name}")
+                if member.isdir() or not public_only or _is_public_member_path(member.name):
+                    tf.extract(member, out_dir)
+    finally:
+        proc.stdout.close()
+        rc = proc.wait()
+        if rc != 0:
+            raise RuntimeError(f"Streaming curl download failed (exit={rc}) for {url}")
 
 
 def _extract_gdrive_id(url_or_id: str) -> str | None:
@@ -144,9 +211,9 @@ def _extract_gdrive_id(url_or_id: str) -> str | None:
     return None
 
 
-def _download_ad2_archive(ad2_url: str, dest_dir: Path) -> Path:
-    """Download MVTec AD 2 archive from a direct HTTP(S) URL or Google Drive share link/ID."""
-    dest_dir.mkdir(parents=True, exist_ok=True)
+def _download_ad2_from_url(ad2_url: str, dest_root: Path, ds_dir: Path, *, delete_archive: bool = True) -> None:
+    """Download + extract MVTec AD 2 from a direct HTTP(S) URL (streaming tar) or Google Drive share link/ID."""
+    dest_root.mkdir(parents=True, exist_ok=True)
     gid = _extract_gdrive_id(ad2_url)
     if gid is not None:
         try:
@@ -154,23 +221,163 @@ def _download_ad2_archive(ad2_url: str, dest_dir: Path) -> Path:
         except ImportError:
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
             import gdown  # type: ignore[import-not-found]
-        out_path = gdown.download(id=gid, output=str(dest_dir / "mvtec_ad_2_gdrive.archive"), quiet=False, fuzzy=True)
+        out_path = gdown.download(id=gid, output=str(dest_root / "mvtec_ad_2_gdrive.archive"), quiet=False, fuzzy=True)
         if not out_path or not Path(out_path).is_file():
             raise RuntimeError(f"gdown failed to download MVTec AD 2 from Google Drive id={gid!r}")
         p = Path(out_path)
-        # Detect zip vs tar magic bytes so extractor chooses cleanly
         head = p.read_bytes()[:4]
         if head.startswith(b"PK\x03\x04") and not p.name.lower().endswith(".zip"):
             zp = p.with_suffix(".zip")
             p.replace(zp)
-            return zp
-        return p
+            p = zp
+        _safe_extract_archive(p, ds_dir, public_only=True)
+        if delete_archive and p.is_file():
+            p.unlink()
+        return
 
-    # Direct HTTP(S) URL
-    clean_name = ad2_url.split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1]
-    if not any(clean_name.lower().endswith(ext) for ext in (".tar.gz", ".tgz", ".tar.xz", ".tar", ".zip")):
-        clean_name = "mvtec_ad_2.tar.gz"
-    return _download_with_curl(ad2_url, dest_dir / clean_name)
+    clean_name = ad2_url.split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1].lower()
+    if clean_name.endswith(".zip"):
+        from experiments.datasets.mvtec_visa import _download_with_curl
+
+        archive = _download_with_curl(ad2_url, dest_root / clean_name)
+        _safe_extract_archive(archive, ds_dir, public_only=True)
+        if delete_archive and archive.is_file():
+            archive.unlink()
+        return
+
+    # Stream-extract tar/tar.gz/tar.xz directly without writing 32.7 GB archive to disk
+    print("[mvtec_ad2] Streaming remote tar directly (extracting train/good + test_public only) ...", flush=True)
+    _stream_extract_tar_url(ad2_url, ds_dir, public_only=True)
+
+
+def _link_or_copy(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists() or dst.is_symlink():
+        return
+    try:
+        os.link(src, dst)
+        return
+    except OSError:
+        pass
+    try:
+        os.symlink(src.resolve(), dst)
+        return
+    except OSError:
+        shutil.copy2(src, dst)
+
+
+def _decode_fiftyone_mask(mask_obj: dict) -> np.ndarray:
+    """Decode FiftyOne MongoDB-extended-JSON zlib-compressed NumPy binary mask."""
+    b64 = mask_obj["$binary"]["base64"]
+    raw = zlib.decompress(base64.b64decode(b64))
+    arr = np.load(io.BytesIO(raw), allow_pickle=False)
+    return np.asarray(arr > 0, dtype=np.uint8) * 255
+
+
+def materialize_mvtec_ad2_from_fiftyone_dir(
+    hf_dir: Path,
+    out_dir: Path,
+    *,
+    verify_counts: bool = True,
+) -> Path:
+    """Reorganize a downloaded ``pjramg/MVTecAD2_FO`` directory into standard MVTec AD 2 layout.
+
+    Uses hardlinks (zero extra disk space for the ~14 GiB PNG images) and decodes the 705
+    embedded full-resolution ground-truth masks into ``<cat>/test_public/ground_truth/bad/``.
+    Strictly skips ``validation`` images so zero validation leakage can occur.
+    """
+    samples_path = hf_dir / "samples.json"
+    if not samples_path.is_file():
+        raise FileNotFoundError(f"Expected {samples_path} in FiftyOne MVTec AD 2 mirror")
+
+    sentinel = out_dir / ".READY_OK"
+    if sentinel.is_file():
+        found = find_mvtec_ad2_root([out_dir], min_categories=1)
+        if found is not None:
+            return found
+
+    doc = json.loads(samples_path.read_text(encoding="utf-8"))
+    samples = doc.get("samples", [])
+    n_train = 0
+    n_good = 0
+    n_bad = 0
+
+    for s in samples:
+        folder_type = str(s.get("folder_type", "")).strip()
+        if folder_type not in ("train", "test_public"):
+            continue
+        cat = str((s.get("category_label") or {}).get("label", "")).strip()
+        defect = str((s.get("defect_label") or {}).get("label", "")).strip()
+        rel_fp = str(s.get("filepath", "")).strip()
+        if not cat or not rel_fp:
+            continue
+        src_img = hf_dir / rel_fp
+        if not src_img.is_file():
+            raise FileNotFoundError(f"Missing image referenced in samples.json: {src_img}")
+        fname = Path(rel_fp).name
+
+        if folder_type == "train":
+            if defect != "good":
+                continue
+            _link_or_copy(src_img, out_dir / cat / "train" / "good" / fname)
+            n_train += 1
+        else:
+            if defect == "good":
+                _link_or_copy(src_img, out_dir / cat / "test_public" / "good" / fname)
+                n_good += 1
+            else:
+                _link_or_copy(src_img, out_dir / cat / "test_public" / "bad" / fname)
+                mask_dst = out_dir / cat / "test_public" / "ground_truth" / "bad" / f"{Path(fname).stem}_mask.png"
+                if not mask_dst.is_file():
+                    seg = s.get("segmentation") or {}
+                    mask_arr = _decode_fiftyone_mask(seg["mask"])
+                    mask_dst.parent.mkdir(parents=True, exist_ok=True)
+                    Image.fromarray(mask_arr, mode="L").save(mask_dst)
+                n_bad += 1
+
+    if verify_counts:
+        for cat, (exp_tr, exp_g, exp_b) in EXPECTED_AD2_PUBLIC_COUNTS.items():
+            got = (
+                len(_list_images(out_dir / cat / "train" / "good")),
+                len(_list_images(out_dir / cat / "test_public" / "good")),
+                len(_list_images(out_dir / cat / "test_public" / "bad")),
+            )
+            if got != (exp_tr, exp_g, exp_b):
+                raise RuntimeError(
+                    f"MVTec AD 2 count mismatch for {cat}: got (train,good,bad)={got}, expected {(exp_tr, exp_g, exp_b)}"
+                )
+
+    sentinel.write_text(f"train={n_train} good={n_good} bad={n_bad}\n", encoding="utf-8")
+    print(
+        f"[mvtec_ad2] Materialized {HF_MVTEC_AD2_REPO} -> {out_dir} "
+        f"(train={n_train}, test_public good={n_good}, bad={n_bad})",
+        flush=True,
+    )
+    return out_dir
+
+
+def download_mvtec_ad2_from_hf(dest_root: Path) -> Path:
+    """Download ungated ``pjramg/MVTecAD2_FO`` (~15.2 GiB) from HuggingFace and materialize standard layout."""
+    from huggingface_hub import snapshot_download
+
+    hf_dir = dest_root / "hf_mvtec_ad2_fo"
+    ds_dir = dest_root / "mvtec_ad2"
+    sentinel = ds_dir / ".READY_OK"
+    if sentinel.is_file() and find_mvtec_ad2_root([ds_dir]) is not None:
+        return ds_dir
+
+    print(
+        f"[mvtec_ad2] Downloading MVTec AD 2 public split from HuggingFace ({HF_MVTEC_AD2_REPO}, ~15.2 GiB) ...",
+        flush=True,
+    )
+    snapshot_download(
+        repo_id=HF_MVTEC_AD2_REPO,
+        repo_type="dataset",
+        allow_patterns=["samples.json", "data/*"],
+        local_dir=str(hf_dir),
+        max_workers=16,
+    )
+    return materialize_mvtec_ad2_from_fiftyone_dir(hf_dir, ds_dir, verify_counts=True)
 
 
 def count_mvtec_ad2_train_images(
@@ -187,15 +394,17 @@ def ensure_mvtec_ad2_dataset(
     search_existing: Sequence[Path] = (Path("/kaggle/input"), Path("./datasets")),
     ad2_root: Path | None = None,
     ad2_url: str = "",
+    allow_hf_fallback: bool = True,
     delete_archive: bool = True,
 ) -> Path:
-    """Locate or download + extract MVTec AD 2 and verify its public splits.
+    """Locate or download + materialize MVTec AD 2 and verify its public splits.
 
     Resolution order:
-      1. Explicit ``ad2_root`` (directly or nested inside it).
+      1. Explicit ``ad2_root`` (extracted folder or archive).
       2. Already-extracted folder under ``search_existing`` / ``dest_root``.
       3. Packaged archive (`.tar.gz`/`.tar`/`.zip`) found in ``search_existing`` / ``dest_root``.
-      4. Explicit ``ad2_url`` (direct URL from mvtec.com registration or Google Drive share link/ID).
+      4. Explicit ``ad2_url`` (streaming HTTP(S) tar extraction or Google Drive share link/ID).
+      5. Automatic HuggingFace mirror (``pjramg/MVTecAD2_FO``, ungated, exact 8-class public split).
     """
     # 1) Explicit root
     if ad2_root is not None:
@@ -203,7 +412,7 @@ def ensure_mvtec_ad2_dataset(
         if explicit.is_file():
             ds_dir = dest_root / "mvtec_ad2"
             print(f"[mvtec_ad2] Extracting archive {explicit} -> {ds_dir} ...", flush=True)
-            _safe_extract_archive(explicit, ds_dir)
+            _safe_extract_archive(explicit, ds_dir, public_only=True)
             found = find_mvtec_ad2_root([ds_dir], min_categories=1)
             if found is not None:
                 return found
@@ -229,8 +438,8 @@ def ensure_mvtec_ad2_dataset(
     archive_found = find_mvtec_ad2_archive(all_roots)
     if archive_found is not None:
         ds_dir = dest_root / "mvtec_ad2"
-        print(f"[mvtec_ad2] Extracting local archive {archive_found} -> {ds_dir} ...", flush=True)
-        _safe_extract_archive(archive_found, ds_dir)
+        print(f"[mvtec_ad2] Extracting local archive {archive_found} -> {ds_dir} (public splits only) ...", flush=True)
+        _safe_extract_archive(archive_found, ds_dir, public_only=True)
         found = find_mvtec_ad2_root([ds_dir])
         if found is not None:
             tot = sum(count_mvtec_ad2_train_images(found).values())
@@ -240,12 +449,7 @@ def ensure_mvtec_ad2_dataset(
     # 4) Explicit URL or Google Drive ID
     if ad2_url.strip():
         ds_dir = dest_root / "mvtec_ad2"
-        print(f"[mvtec_ad2] Downloading archive from AD2_ARCHIVE_URL ...", flush=True)
-        archive = _download_ad2_archive(ad2_url.strip(), dest_root)
-        print(f"[mvtec_ad2] Extracting {archive.name} -> {ds_dir} ...", flush=True)
-        _safe_extract_archive(archive, ds_dir)
-        if delete_archive and archive.is_file():
-            archive.unlink()
+        _download_ad2_from_url(ad2_url.strip(), dest_root, ds_dir, delete_archive=delete_archive)
         found = find_mvtec_ad2_root([ds_dir])
         if found is not None:
             tot = sum(count_mvtec_ad2_train_images(found).values())
@@ -253,14 +457,12 @@ def ensure_mvtec_ad2_dataset(
             return found
         raise RuntimeError(f"Downloaded and extracted {ad2_url}, but could not locate MVTec AD 2 category root in {ds_dir}")
 
+    # 5) Automatic ungated HuggingFace fallback (exact 8-class MVTec AD 2 public split)
+    if allow_hf_fallback:
+        return download_mvtec_ad2_from_hf(dest_root)
+
     raise FileNotFoundError(
-        "MVTec AD 2 dataset not found locally (MVTec removed anonymous mydrive.ch links -> HTTP 404).\n"
-        "Please provide MVTec AD 2 using one of these two options:\n"
-        "  Option A (Recommended on Kaggle): Click '+ Add Input' -> attach an MVTec AD 2 Kaggle dataset\n"
-        "           (either extracted folders or mvtec_ad_2.tar.gz), then re-run.\n"
-        "  Option B: Set AD2_ARCHIVE_URL (or --ad2-url) to a direct download link from\n"
-        "           https://www.mvtec.com/company/research/datasets/mvtec-ad-2 or a Google Drive share link/ID,\n"
-        "           or pass --ad2-root /path/to/mvtec_ad_2."
+        "MVTec AD 2 dataset not found locally. Pass --ad2-root, --ad2-url, or enable allow_hf_fallback."
     )
 
 

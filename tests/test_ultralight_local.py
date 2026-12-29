@@ -728,3 +728,66 @@ def test_mvtec_ad2_loader_and_locked_baseline_comparison(tmp_path):
     md_text = (out_rep / "summary.md").read_text(encoding="utf-8")
     assert "MVTec AD 2 Public Per-Class AUPRO@5 Breakdown" in md_text
     assert "Comp-LDCT-GPTQ4 64K (DINOv2-B)" in md_text
+
+
+def test_mvtec_ad2_fiftyone_hf_materializer(tmp_path):
+    """Verify pjramg/MVTecAD2_FO samples.json materializer decodes zlib NumPy masks and excludes validation."""
+    import base64
+    import io
+    import zlib
+    from PIL import Image
+    from experiments.datasets.mvtec_ad2 import (
+        load_mvtec_ad2_public_category,
+        materialize_mvtec_ad2_from_fiftyone_dir,
+    )
+
+    hf_dir = tmp_path / "hf_fo"
+    (hf_dir / "data").mkdir(parents=True)
+    img_rgb = Image.fromarray(np.full((24, 32, 3), 100, dtype=np.uint8))
+    for fn in ("tr0.png", "val0.png", "pg0.png", "pb0.png"):
+        img_rgb.save(hf_dir / "data" / fn)
+
+    mask_orig = np.zeros((24, 32), dtype=np.uint8)
+    mask_orig[4:12, 6:14] = 255
+    buf = io.BytesIO()
+    np.save(buf, mask_orig)
+    b64_mask = base64.b64encode(zlib.compress(buf.getvalue())).decode("ascii")
+
+    samples_doc = {
+        "samples": [
+            {
+                "filepath": "data/tr0.png",
+                "category_label": {"label": "can"},
+                "folder_type": "train",
+                "defect_label": {"label": "good"},
+            },
+            {
+                "filepath": "data/val0.png",
+                "category_label": {"label": "can"},
+                "folder_type": "validation",
+                "defect_label": {"label": "good"},
+            },
+            {
+                "filepath": "data/pg0.png",
+                "category_label": {"label": "can"},
+                "folder_type": "test_public",
+                "defect_label": {"label": "good"},
+            },
+            {
+                "filepath": "data/pb0.png",
+                "category_label": {"label": "can"},
+                "folder_type": "test_public",
+                "defect_label": {"label": "bad"},
+                "segmentation": {"mask": {"$binary": {"base64": b64_mask}}},
+            },
+        ]
+    }
+    (hf_dir / "samples.json").write_text(json.dumps(samples_doc), encoding="utf-8")
+
+    out_dir = tmp_path / "ad2_mat"
+    materialize_mvtec_ad2_from_fiftyone_dir(hf_dir, out_dir, verify_counts=False)
+    sp = load_mvtec_ad2_public_category(out_dir, "can", mask_size=(24, 32))
+    assert len(sp.train_paths) == 1 and sp.train_paths[0].name == "tr0.png"
+    assert len(sp.test_paths) == 2 and sp.labels.tolist() == [0, 1]
+    assert not sp.masks[0].any()
+    assert np.array_equal(sp.masks[1], mask_orig > 0)
