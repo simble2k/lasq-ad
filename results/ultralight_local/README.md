@@ -4,11 +4,11 @@ Self-contained experimental archive for branch `feat/ultralight-local-subspace` 
 
 | File | Stage | Scope | Description |
 | :--- | :--- | :--- | :--- |
-| `dev27_final_per_class.csv` | `dev27_final` | Full Dev-27 (27 classes × 2 backbones × 9 arms = 486 rows) | Per-class AUPRO@5/30, Small-AUPRO@5, PixAP, I-AUROC, exact serialized bytes, and Prop. 1 telemetry for `dinov3_sp16` & `dinov3_s16`. |
-| `dev27_final_sota_leaderboard.csv` / `dev27_final_summary.md` | `dev27_final` | Full Dev-27 vs. 15 locked SOTA | Unified leaderboard, MVTec-15 / VisA-12 split breakdown, paired 95% bootstrap CIs, Multi-SKU footprint, and Prop. 1 audit. |
+| `dev27_final_per_class.csv` | `dev27_final` | Full Dev-27 (27 classes × 3 backbones × 9 arms = 729 rows) | Per-class AUPRO@5/30, Small-AUPRO@5, PixAP, I-AUROC, exact serialized bytes, and Prop. 1 telemetry for `dinov3_sp16`, `dinov3_s16`, & `dinov2_s14`. |
+| `dev27_final_sota_leaderboard.csv` / `dev27_final_summary.md` | `dev27_final` | Full Dev-27 vs. 15 locked SOTA | Unified leaderboard across all 3 backbones, MVTec-15 / VisA-12 split breakdown, paired 95% bootstrap CIs, Multi-SKU footprint, and Prop. 1 audit. |
 | `pilot6_refine_local_per_class.csv` / `pilot6_refine_local_summary.md` | `refine_local` | Pilot-6 (6 classes × 2 backbones × 20 arms = 420 rows) | Controlled A/B ablation isolating Fix #1 (`raw` vs. `div_m` vs. `uniform_min` vs. `div_energy`) and Fix #3 (`hybrid` vs. `dual_half` vs. `dual_equal`). |
 | `pilot6_screen_per_class.csv` / `pilot6_screen_summary.md` | `screen` | Pilot-6 (7 backbones × 3 block modes × 22 arms = 2,772 rows) | Broad backbone/block/family screening (`dinov3_sp16`, `dinov3_s16`, `dinov2_s14`, `dinov3_s16_eupe`, `dinov3_cnxt_tiny`, `dinov3_t16_eupe`, `eva02_t14`). |
 | `pilot6_res_sweep_per_class.csv` / `pilot6_res_sweep_summary.md` | `res_sweep` | Pilot-6 (3 backbones × 8 resolution combos × 12 arms = 1,728 rows) | 4-level resolution sweep (`low/mid/hi/ultra`: 448->1024 px). |
 | `hw_benchmark.csv` / `hw_benchmark.md` | `bench_hw` | 6 backbones × 4 resolutions (24 configs) | Measured Tesla T4 GPU FP16 latency / peak VRAM and 4-thread CPU FP32 latency / RSS. |
 
-See [`results/tables/ultralight_local_dev27.md`](../tables/ultralight_local_dev27.md) for the consolidated English summary table.
+See [`results/tables/ultralight_local_dev27.md`](../tables/ultralight_local_dev27.md) for the consolidated English summary table (including the 3-backbone cross-family comparison).
