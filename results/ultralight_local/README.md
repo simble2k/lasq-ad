@@ -4,6 +4,7 @@ Self-contained experimental archive for branch `feat/ultralight-local-subspace` 
 
 | File | Stage | Scope | Description |
 | :--- | :--- | :--- | :--- |
+| `ad2_public_per_class.csv` / `ad2_public_summary.md` | `ad2_public` | Frozen Blind MVTec AD 2 Public (8 classes × 3 backbones × 9 arms = 216 rows) | Zero-tuning blind transfer of Dev-27 arms on `dinov3_sp16`, `dinov3_s16`, & `dinov2_s14` vs. 10 locked AD2 baselines. |
 | `dev27_final_per_class.csv` | `dev27_final` | Full Dev-27 (27 classes × 3 backbones × 9 arms = 729 rows) | Per-class AUPRO@5/30, Small-AUPRO@5, PixAP, I-AUROC, exact serialized bytes, and Prop. 1 telemetry for `dinov3_sp16`, `dinov3_s16`, & `dinov2_s14`. |
 | `dev27_final_sota_leaderboard.csv` / `dev27_final_summary.md` | `dev27_final` | Full Dev-27 vs. 15 locked SOTA | Unified leaderboard across all 3 backbones, MVTec-15 / VisA-12 split breakdown, paired 95% bootstrap CIs, Multi-SKU footprint, and Prop. 1 audit. |
 | `pilot6_refine_local_per_class.csv` / `pilot6_refine_local_summary.md` | `refine_local` | Pilot-6 (6 classes × 2 backbones × 20 arms = 420 rows) | Controlled A/B ablation isolating Fix #1 (`raw` vs. `div_m` vs. `uniform_min` vs. `div_energy`) and Fix #3 (`hybrid` vs. `dual_half` vs. `dual_equal`). |
@@ -12,3 +13,5 @@ Self-contained experimental archive for branch `feat/ultralight-local-subspace` 
 | `hw_benchmark.csv` / `hw_benchmark.md` | `bench_hw` | 6 backbones × 4 resolutions (24 configs) | Measured Tesla T4 GPU FP16 latency / peak VRAM and 4-thread CPU FP32 latency / RSS. |
 
 See [`results/tables/ultralight_local_dev27.md`](../tables/ultralight_local_dev27.md) for the consolidated English summary table (including the 3-backbone cross-family comparison).
+
+See also [`results/tables/ultralight_local_ad2_public.md`](../tables/ultralight_local_ad2_public.md) for the MVTec AD 2 public blind transfer tables.

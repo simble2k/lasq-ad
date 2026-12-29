@@ -1,0 +1,21 @@
+rank,source,method_id,label,category,train_free,n_classes,aupro_05_pct,mvtec_ad_aupro_05,visa_aupro_05,aupro_30_pct,pixel_ap_pct,image_auroc_pct,Hard-2_aupro_05,Med-2_aupro_05,Easy-2_aupro_05,shared_mib,class_kib,tot_m1_mib,tot_m50_mib,tot_m200_mib,tot_m1000_mib
+1,ours,dinov3_sp16__mid__2s_mid_hi__loc_k16_b4_512k_dual,OURS: dinov3_sp16 / mid / 2s_mid_hi / loc_k16_b4_512k_dual,Ours (local),Yes,8,45.59,,,69.985,26.456,71.998,,,,54.71,480.58,55.18,78.18,148.57,524.03
+2,ours,dinov3_sp16__mid__2s_mid_hi__loc_k32_b4_1024k_dual,OURS: dinov3_sp16 / mid / 2s_mid_hi / loc_k32_b4_1024k_dual,Ours (local),Yes,8,45.226,,,69.444,27.181,72.204,,,,54.71,959.82,55.65,101.58,242.17,992.03
+3,ours,dinov3_sp16__mid__2s_mid_hi__loc_k32_b4_1024k_dualeq,OURS: dinov3_sp16 / mid / 2s_mid_hi / loc_k32_b4_1024k_dualeq,Ours (local),Yes,8,45.211,,,69.276,27.27,72.103,,,,54.71,1020.44,55.71,104.54,254.01,1051.23
+4,ours,dinov3_s16__mid__2s_mid_hi__loc_k32_b4_1024k_dualeq,OURS: dinov3_s16 / mid / 2s_mid_hi / loc_k32_b4_1024k_dualeq,Ours (local),Yes,8,45.151,,,66.718,24.934,69.991,,,,41.17,1022.71,42.17,91.11,240.92,1039.91
+5,ours,dinov3_sp16__mid__2s_mid_hi__loc_k8_b4_256k_dual,OURS: dinov3_sp16 / mid / 2s_mid_hi / loc_k8_b4_256k_dual,Ours (local),Yes,8,45.057,,,69.57,25.619,73.013,,,,54.71,239.03,54.94,66.38,101.4,288.14
+6,ours,dinov3_s16__mid__2s_mid_hi__loc_k32_b4_1024k_dual,OURS: dinov3_s16 / mid / 2s_mid_hi / loc_k32_b4_1024k_dual,Ours (local),Yes,8,44.949,,,66.892,25.067,69.838,,,,41.17,985.11,42.13,89.27,233.57,1003.19
+7,sota,ad2_full_mahalanobis_lw,Full Mahalanobis LW (DINOv2-B),Locked AD2 (FP32),Yes,8,44.882,,,69.066,23.695,69.406,,,,124.58,1156.9,125.71,181.07,350.54,1254.37
+8,ours,dinov3_s16__mid__2s_mid_hi__loc_k16_b4_512k_dual,OURS: dinov3_s16 / mid / 2s_mid_hi / loc_k16_b4_512k_dual,Ours (local),Yes,8,44.585,,,67.114,23.51,71.8,,,,41.17,494.68,41.65,65.32,137.79,524.26
+9,ours,dinov3_sp16__mid__2s_mid_hi__glob_comp_64k,OURS: dinov3_sp16 / mid / 2s_mid_hi / glob_comp_64k,Ours (global),Yes,8,44.573,,,68.391,22.974,71.738,,,,54.71,40.8,54.75,56.7,62.68,94.55
+10,ours,dinov3_sp16__mid__2s_mid_hi__loc_k32_fp32_dual,OURS: dinov3_sp16 / mid / 2s_mid_hi / loc_k32_fp32_dual,Ours (local),Yes,8,44.285,,,68.459,26.49,70.808,,,,54.71,9311.44,63.8,509.37,1873.35,9147.91
+11,ours,dinov3_s16__mid__2s_mid_hi__loc_k8_b4_256k_dual,OURS: dinov3_s16 / mid / 2s_mid_hi / loc_k8_b4_256k_dual,Ours (local),Yes,8,44.095,,,67.023,22.769,71.89,,,,41.17,247.79,41.41,53.27,89.57,283.15
+12,sota,ad2_single_784_s2_64k,Single-784 Comp-GPTQ4 64K (DINOv2-B),Locked AD2 (64K),Yes,8,43.624,,,66.909,24.558,69.901,,,,124.58,63.6,124.64,127.69,137.0,186.69
+13,sota,ad2_top_fp16_full,PCA-FP16 Full (DINOv2-B),Locked AD2 (FP16),Yes,8,42.939,,,66.071,24.961,70.07,,,,124.58,1763.8,126.3,210.7,469.07,1847.04
+14,sota,ad2_comp_int8_full,Comp-INT8 Full (DINOv2-B),Locked AD2 (INT8),Yes,8,42.915,,,66.073,24.933,70.057,,,,124.58,276.2,124.85,138.07,178.53,394.31
+15,sota,ad2_s2_gptq4_256k,Comp-LDCT-GPTQ4 256K (DINOv2-B),Main Paper,Yes,8,42.899,,,66.201,24.908,69.882,,,,124.58,140.3,124.72,131.43,151.98,261.59
+16,sota,ad2_bplus_int8_256k,Comp-INT8 256K (DINOv2-B),Main Paper,Yes,8,42.502,,,65.729,25.189,69.791,,,,124.58,248.9,124.82,136.73,173.19,367.65
+17,sota,ad2_rp_pca_256k,RP-PCA FP16 256K (DINOv2-B),Locked AD2 (Base),Yes,8,42.101,,,66.653,23.371,69.929,,,,124.58,109.5,124.69,129.93,145.97,231.51
+18,sota,ad2_s2_gptq4_64k,Comp-LDCT-GPTQ4 64K (DINOv2-B),Main Paper,Yes,8,40.129,,,64.217,26.989,70.544,,,,124.58,64.0,124.64,127.7,137.08,187.08
+19,sota,ad2_coreset_int8_256k,Coreset-INT8 256K (DINOv2-B),Locked AD2 (Base),Yes,8,39.648,,,62.549,17.947,64.594,,,,124.58,255.4,124.83,137.05,174.46,373.99
+20,sota,ad2_coreset_pq_256k,Coreset-PQ K64 256K (DINOv2-B),Locked AD2 (Base),Yes,8,38.603,,,62.506,15.795,62.208,,,,124.58,256.0,124.83,137.08,174.58,374.58
