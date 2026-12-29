@@ -257,16 +257,12 @@ def _make_arm(
     cluster_norm: str | None = None,
     rank_policy: str = "per_cluster",
     ms_layout: str = "hybrid",
-    score_mode: str = "residual",
-    ppca_damp: float = 0.01,
-    bound_beta: float = 0.25,
-    top_k_gate: int = 2,
     multiscale_only: bool = False,
     single_scale_only: bool = False,
 ) -> dict[str, Any]:
     if fusion is None:
-        # Global and PPCA modes use fuse_raw (PPCA is already normalized to O(1)); Local residual uses fuse_divm
-        fusion = "fuse_raw" if (family == "global" or score_mode in ("ppca_nll", "ppca_maha", "ppca_specw", "ppca_specw_nll")) else "fuse_divm"
+        # Global uses locked fuse_raw for exact main-paper parity; multi-scale Local/Shared uses fuse_divm
+        fusion = "fuse_raw" if family == "global" else "fuse_divm"
     if cluster_norm is None:
         # Global keeps raw norm for exact main-paper parity; Local uses div_m to eliminate variable-m_c bias
         cluster_norm = "none" if family in ("global", "shared") else "div_m"
@@ -283,10 +279,6 @@ def _make_arm(
         "cluster_norm": cluster_norm,
         "rank_policy": rank_policy,
         "ms_layout": ms_layout,
-        "score_mode": score_mode,
-        "ppca_damp": float(ppca_damp),
-        "bound_beta": float(bound_beta),
-        "top_k_gate": int(top_k_gate),
         "multiscale_only": bool(multiscale_only),
         "single_scale_only": bool(single_scale_only),
     }
@@ -396,35 +388,6 @@ def make_dev27_final_arms() -> list[dict[str, Any]]:
     ]
 
 
-def make_ppca_pilot_arms() -> list[dict[str, Any]]:
-    """Focused 18-arm Complement-PPCA & Bounded Local ablation on 2s_mid_hi (for AD2 & Pilot-6)."""
-    _a = _make_arm
-    return [
-        # Locked reference baselines (4)
-        _a("glob_comp_64k",            "global",  1,  4, 64.0,   multiscale_only=True),
-        _a("loc_k8_b4_256k_dual",      "local",   8,  4, 256.0,  cluster_norm="div_m", ms_layout="dual_half", multiscale_only=True),
-        _a("loc_k16_b4_512k_dual",     "local",  16,  4, 512.0,  cluster_norm="div_m", ms_layout="dual_half", multiscale_only=True),
-        _a("loc_k32_b4_1024k_dual",    "local",  32,  4, 1024.0, cluster_norm="div_m", ms_layout="dual_half", multiscale_only=True),
-        # Global Complement-PPCA at 64 KiB (2)
-        _a("glob_ppca_maha_64k",       "global",  1,  4, 64.0,   score_mode="ppca_maha",  multiscale_only=True),
-        _a("glob_ppca_specw_64k",      "global",  1,  4, 64.0,   score_mode="ppca_specw", multiscale_only=True),
-        # Controlled mechanism ablation at 512 KiB (K=16 dual_half) (6)
-        _a("loc_k16_b4_512k_top2",     "local",  16,  4, 512.0,  ms_layout="dual_half", score_mode="top2_divm",    multiscale_only=True),
-        _a("loc_k16_b4_512k_bound",    "local",  16,  4, 512.0,  ms_layout="dual_half", score_mode="bounded_divm", bound_beta=0.25, multiscale_only=True),
-        _a("loc_k16_b4_512k_ppca_maha","local",  16,  4, 512.0,  ms_layout="dual_half", score_mode="ppca_maha",    combine="min", multiscale_only=True),
-        _a("loc_k16_b4_512k_ppca_nll", "local",  16,  4, 512.0,  ms_layout="dual_half", score_mode="ppca_nll",     combine="min", multiscale_only=True),
-        _a("loc_k16_b4_512k_ppca_lse", "local",  16,  4, 512.0,  ms_layout="dual_half", score_mode="ppca_nll",     combine="lse", multiscale_only=True),
-        _a("loc_k16_b4_512k_ppca_specw","local", 16,  4, 512.0,  ms_layout="dual_half", score_mode="ppca_specw",   combine="min", multiscale_only=True),
-        # Budget scaling (256 KiB, 1024 KiB, & FP32 ceiling) (6)
-        _a("loc_k8_b4_256k_ppca_maha", "local",   8,  4, 256.0,  ms_layout="dual_half", score_mode="ppca_maha",    combine="min", multiscale_only=True),
-        _a("loc_k8_b4_256k_ppca_lse",  "local",   8,  4, 256.0,  ms_layout="dual_half", score_mode="ppca_nll",     combine="lse", multiscale_only=True),
-        _a("loc_k32_b4_1024k_ppca_maha","local", 32,  4, 1024.0, ms_layout="dual_half", score_mode="ppca_maha",    combine="min", multiscale_only=True),
-        _a("loc_k32_b4_1024k_ppca_lse","local",  32,  4, 1024.0, ms_layout="dual_half", score_mode="ppca_nll",     combine="lse", multiscale_only=True),
-        _a("loc_k32_b4_1024k_ppca_specw","local",32,  4, 1024.0, ms_layout="dual_half", score_mode="ppca_specw",   combine="min", multiscale_only=True),
-        _a("loc_k32_fp32_ppca_maha",   "local",  32, 32, None,   ms_layout="dual_half", score_mode="ppca_maha",    combine="min", multiscale_only=True),
-    ]
-
-
 # ==============================================================================
 # 2. Atomic I/O, Timm Auto-Check, & Category Resolution
 # ==============================================================================
@@ -486,8 +449,6 @@ def resolve_backbones(stage: str, backbones_arg: str) -> list[str]:
         return bks
     if stage == "ad2_public":
         return list(DEFAULT_AD2_PUBLIC_BACKBONES)
-    if stage == "ppca_pilot":
-        return ["dinov3_sp16"]
     if stage == "dev27_final":
         return list(DEFAULT_DEV27_FINAL_BACKBONES)
     if stage == "refine_local":
@@ -630,10 +591,6 @@ def evaluate_arms_on_class(
                 fusion=fusion,
                 cluster_norm=cluster_norm,
                 rank_policy=rank_policy,
-                score_mode=arm_cfg.get("score_mode", "residual"),
-                ppca_damp=float(arm_cfg.get("ppca_damp", 0.01)),
-                bound_beta=float(arm_cfg.get("bound_beta", 0.25)),
-                top_k_gate=int(arm_cfg.get("top_k_gate", 2)),
                 budget_splits=b_splits,
                 caches=caches,
                 device=device,
@@ -1162,20 +1119,7 @@ def _run_mid_hi_stage_for_backbone(
             })
             m1s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "1s_mid"}
             m2s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "2s_mid_hi"}
-            if stage == "ppca_pilot":
-                print(
-                    f"{tag}   done ppca_pilot {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
-                    f"G64={m2s.get('glob_comp_64k', 0):.2f} "
-                    f"D16={m2s.get('loc_k16_b4_512k_dual', 0):.2f} "
-                    f"Top2={m2s.get('loc_k16_b4_512k_top2', 0):.2f} "
-                    f"Bnd={m2s.get('loc_k16_b4_512k_bound', 0):.2f} "
-                    f"PMaha={m2s.get('loc_k16_b4_512k_ppca_maha', 0):.2f} "
-                    f"PLSE={m2s.get('loc_k16_b4_512k_ppca_lse', 0):.2f} "
-                    f"PSpec={m2s.get('loc_k16_b4_512k_ppca_specw', 0):.2f} "
-                    f"P32M={m2s.get('loc_k32_b4_1024k_ppca_maha', 0):.2f}",
-                    flush=True,
-                )
-            elif stage in ("dev27_final", "ad2_public"):
+            if stage in ("dev27_final", "ad2_public"):
                 print(
                     f"{tag}   done {stage} {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
                     f"G64={m2s.get('glob_comp_64k', 0):.2f} "
@@ -1277,30 +1221,6 @@ def _run_ad2_public_for_backbone(
     req_ks = [1, 4, 8, 16, 32]
     _run_mid_hi_stage_for_backbone(
         "ad2_public", backbone, tasks, roots, out_dir, tmp_dir, device,
-        arms=arms, req_ks=req_ks, block_mode=block_mode, batch_size=batch_size,
-        workers=workers, no_resume=no_resume, tag=tag,
-    )
-
-
-def _run_ppca_pilot_for_backbone(
-    backbone: str,
-    tasks: list[tuple[str, str]],
-    roots: dict[str, Path],
-    out_dir: Path,
-    tmp_dir: Path,
-    device: torch.device,
-    *,
-    block_mode: str = "mid",
-    batch_size: int,
-    workers: int,
-    no_resume: bool,
-    tag: str,
-) -> None:
-    """Fast Complement-PPCA & Bounded Local ablation (18 arms on 2s_mid_hi, ~10 min T4x2 on AD2/Pilot-6)."""
-    arms = make_ppca_pilot_arms()
-    req_ks = [1, 4, 8, 16, 32]
-    _run_mid_hi_stage_for_backbone(
-        "ppca_pilot", backbone, tasks, roots, out_dir, tmp_dir, device,
         arms=arms, req_ks=req_ks, block_mode=block_mode, batch_size=batch_size,
         workers=workers, no_resume=no_resume, tag=tag,
     )
@@ -2309,40 +2229,10 @@ def run_smoke_test(out_dir: Path) -> int:
     assert ad2_summary["n_sota_matched"] == len(AD2_LOCKED_BASELINES), f"Expected {len(AD2_LOCKED_BASELINES)} AD2 baselines matched, got {ad2_summary['n_sota_matched']}"
     assert all("ci95_str" in h for h in ad2_summary["h2h_best_overall"])
 
-    # 6) Complement-PPCA & Bounded Local smoke test on 2 AD2 classes (18 arms on 2s_mid_hi)
-    ppca_arms = make_ppca_pilot_arms()
-    ppca_rows: list[dict[str, Any]] = []
-    for cat_a in MVTEC_AD2_CATEGORIES[:2]:
-        actual_lvs = [REFINE_LEVEL_INDICES[i] for i in REFINE_COMBOS["2s_mid_hi"]]
-        ppca_rows.extend(
-            evaluate_arms_on_class(
-                stage="ppca_pilot",
-                backbone="dinov3_sp16",
-                block_mode="mid",
-                res_combo="2s_mid_hi",
-                res_px="+".join(str(LIGHTWEIGHT_BACKBONES["dinov3_sp16"]["res_levels"][i]) for i in actual_lvs),
-                dataset="mvtec_ad2",
-                cls_name=cat_a,
-                shared_mib=54.7,
-                labels=labels,
-                masks=masks,
-                n_train=n_train,
-                n_test=n_test,
-                scale_fits=[lv_fits[i] for i in actual_lvs],
-                test_tokens=[lv_tests[i] for i in actual_lvs],
-                arms=ppca_arms,
-                device=dev,
-                caches=[lv_caches[i] for i in actual_lvs],
-                evaluator=ev_shared,
-                eval_size=eval_hw,
-            )
-        )
-    assert len(ppca_rows) == 2 * len(ppca_arms), f"Expected {2 * len(ppca_arms)} ppca_pilot rows, got {len(ppca_rows)}"
-
     print(
         f"[SMOKE-TEST] PASS in {perf_counter() - t0:.2f}s | "
         f"screen={len(screen_rows)}, res_sweep={len(rs_rows)}, refine_local={len(ref_rows)}, "
-        f"dev27_final={len(dev27_rows)}, ad2_public={len(ad2_rows)}, ppca_pilot={len(ppca_rows)} rows, "
+        f"dev27_final={len(dev27_rows)}, ad2_public={len(ad2_rows)} rows, "
         f"15 Dev-27 SOTA + {ad2_summary['n_sota_matched']} AD2 baselines matched -> {out_dir}",
         flush=True,
     )
@@ -2351,7 +2241,7 @@ def run_smoke_test(out_dir: Path) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Ultra-Lightweight Local Subspace AD Pilot Runner & 15-SOTA Comparator")
-    p.add_argument("--stage", choices=("screen", "res_sweep", "refine_local", "dev27_final", "ad2_public", "ppca_pilot", "bench_hw"), default="screen")
+    p.add_argument("--stage", choices=("screen", "res_sweep", "refine_local", "dev27_final", "ad2_public", "bench_hw"), default="screen")
     p.add_argument("--pilot", choices=("pilot6", "pilot8", "dev27", "ad2_public"), default="pilot6")
     p.add_argument("--categories", type=str, default="", help="Optional comma-separated classes (e.g. cable,pcb3 or can,walnuts)")
     p.add_argument("--backbones", type=str, default="", help="Optional comma-separated backbone aliases")
@@ -2535,12 +2425,6 @@ def main(argv: list[str] | None = None) -> int:
                 )
             elif args.stage == "ad2_public":
                 _run_ad2_public_for_backbone(
-                    bk, tasks, roots, args.out_dir, worker_tmp, device,
-                    block_mode=args.block_mode, batch_size=args.batch_size,
-                    workers=args.workers, no_resume=args.no_resume, tag=tag,
-                )
-            elif args.stage == "ppca_pilot":
-                _run_ppca_pilot_for_backbone(
                     bk, tasks, roots, args.out_dir, worker_tmp, device,
                     block_mode=args.block_mode, batch_size=args.batch_size,
                     workers=args.workers, no_resume=args.no_resume, tag=tag,
