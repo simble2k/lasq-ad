@@ -12,6 +12,6 @@ Self-contained experimental archive for branch `feat/ultralight-local-subspace` 
 | `pilot6_res_sweep_per_class.csv` / `pilot6_res_sweep_summary.md` | `res_sweep` | Pilot-6 (3 backbones × 8 resolution combos × 12 arms = 1,728 rows) | 4-level resolution sweep (`low/mid/hi/ultra`: 448->1024 px). |
 | `hw_benchmark.csv` / `hw_benchmark.md` | `bench_hw` | 6 backbones × 4 resolutions (24 configs) | Measured Tesla T4 GPU FP16 latency / peak VRAM and 4-thread CPU FP32 latency / RSS. |
 
-See [`results/tables/ultralight_local_dev27.md`](../tables/ultralight_local_dev27.md) for the consolidated English summary table (including the 3-backbone cross-family comparison).
+See [`ultralight_local_dev27.md`](ultralight_local_dev27.md) for the consolidated Dev-27 summary table (including the 3-backbone cross-family comparison).
 
-See also [`results/tables/ultralight_local_ad2_public.md`](../tables/ultralight_local_ad2_public.md) for the MVTec AD 2 public blind transfer tables.
+See also [`ultralight_local_ad2_public.md`](ultralight_local_ad2_public.md) for the MVTec AD 2 public blind transfer tables.

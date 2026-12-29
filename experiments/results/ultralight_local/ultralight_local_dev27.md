@@ -2,7 +2,7 @@
 
 Same 27 official full-frame classes (15 MVTec AD + 12 VisA), same 256×256 scoring harness, seed 0, 100% training split, evaluated across **3 ultra-lightweight backbones** (`dinov3_sp16`, `dinov3_s16`, `dinov2_s14`; 729 total rows) and compared directly against all 15 locked SOTA baselines from `data/sota_lowmem/sota_lowmem_per_class.csv`. All local arms use `block=mid`, strict complement encoding (`side_mode=minor`), per-cluster dimension normalization (`cluster_norm=div_m`), and 4/3-bit LDCT-GPTQ + load-time QR re-orthonormalization.
 
-Raw per-class CSVs and full pilot ablations (`screen`, `res_sweep`, `refine_local`, `hw_benchmark`, `dev27_final`) are archived under [`results/ultralight_local/`](../ultralight_local/README.md).
+Raw per-class CSVs and full pilot ablations (`screen`, `res_sweep`, `refine_local`, `hw_benchmark`, `dev27_final`) are archived alongside this table ([`README.md`](README.md)).
 
 ## 1. Main Leaderboard: MVTec AD (15) vs. VisA (12) vs. Dev-27 Combined (27 Classes)
 
