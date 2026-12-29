@@ -514,7 +514,9 @@ def test_dev27_final_arms_and_strict_byte_caps():
     assert sum(1 for a in arms if a["single_scale_only"]) == 2
     assert all(not (a["multiscale_only"] and a["single_scale_only"]) for a in arms)
     assert pilot.resolve_backbones("dev27_final", "") == ["dinov3_sp16", "dinov3_s16"]
-    assert len(pilot.IMG_WEIGHTS) == 27
+    assert len(pilot.IMG_WEIGHTS) == 35  # 27 Dev-27 + 8 MVTec AD 2
+    assert sum(1 for ds, _ in pilot.IMG_WEIGHTS if ds in ("mvtec_ad", "visa")) == 27
+    assert sum(1 for ds, _ in pilot.IMG_WEIGHTS if ds == "mvtec_ad2") == 8
 
     tr0 = _synth_clustered_tokens(n_img=8, n_patches=16, dim=192, n_clusters=4, seed=101)
     tr1 = _synth_clustered_tokens(n_img=8, n_patches=25, dim=192, n_clusters=4, seed=102)
@@ -624,3 +626,105 @@ def test_build_sota_comparison_dataset_splits_and_bootstrap_ci(tmp_path):
     assert "Best Overall" in md
     assert "Best ≤256 KiB" in md
     assert "95% CI" in md
+
+
+def test_mvtec_ad2_loader_and_locked_baseline_comparison(tmp_path):
+    """Verify MVTec AD 2 public loader (train/good only, no val leakage) and 10 locked AD2 baselines."""
+    from PIL import Image
+    from experiments.datasets.mvtec_ad2 import (
+        MVTEC_AD2_CATEGORIES,
+        ensure_mvtec_ad2_dataset,
+        find_mvtec_ad2_root,
+        load_mvtec_ad2_public_category,
+    )
+
+    ad2_root = tmp_path / "mvtec_ad_2"
+    img_rgb = Image.fromarray(np.full((32, 32, 3), 128, dtype=np.uint8))
+    mask_arr = np.zeros((32, 32), dtype=np.uint8)
+    mask_arr[8:16, 8:16] = 255
+    mask_img = Image.fromarray(mask_arr)
+
+    for cat in MVTEC_AD2_CATEGORIES:
+        for rel in ("train/good", "validation/good", "test_public/good", "test_public/bad", "test_public/ground_truth/bad"):
+            (ad2_root / cat / rel).mkdir(parents=True, exist_ok=True)
+        for i in range(3):
+            img_rgb.save(ad2_root / cat / "train/good" / f"{i:03d}.png")
+        # Validation image must NEVER be included in train_paths
+        img_rgb.save(ad2_root / cat / "validation/good" / "val_000.png")
+        for i in range(2):
+            img_rgb.save(ad2_root / cat / "test_public/good" / f"g_{i:03d}.png")
+            img_rgb.save(ad2_root / cat / "test_public/bad" / f"b_{i:03d}.png")
+            mask_img.save(ad2_root / cat / "test_public/ground_truth/bad" / f"b_{i:03d}_mask.png")
+
+    found = find_mvtec_ad2_root([tmp_path])
+    assert found == ad2_root
+    resolved = ensure_mvtec_ad2_dataset(dest_root=tmp_path / "dest", search_existing=[tmp_path])
+    assert resolved == ad2_root
+
+    sp = load_mvtec_ad2_public_category(ad2_root, "can", mask_size=(64, 64))
+    assert sp.dataset == "mvtec_ad2" and sp.category == "can"
+    assert len(sp.train_paths) == 3
+    assert all("validation" not in str(p) for p in sp.train_paths)
+    assert len(sp.test_paths) == 4
+    assert sp.labels.tolist() == [0, 0, 1, 1]
+    assert sp.masks.shape == (4, 64, 64)
+    assert not sp.masks[0].any() and not sp.masks[1].any()
+    assert sp.masks[2].any() and sp.masks[3].any()
+
+    # Verify CLI category resolution and locked AD2 baseline comparison
+    assert pilot.resolve_categories("ad2_public", "") == [("mvtec_ad2", c) for c in MVTEC_AD2_CATEGORIES]
+    assert pilot.resolve_categories("pilot6", "can,walnuts") == [("mvtec_ad2", "can"), ("mvtec_ad2", "walnuts")]
+    assert pilot.resolve_backbones("ad2_public", "") == ["dinov3_sp16", "dinov3_s16", "dinov2_s14"]
+
+    fake_ad2 = []
+    for cat in MVTEC_AD2_CATEGORIES:
+        fake_ad2.append({
+            "stage": "ad2_public",
+            "backbone": "dinov3_sp16",
+            "block_mode": "mid",
+            "res_combo": "2s_mid_hi",
+            "res_px": "640+896",
+            "dataset": "mvtec_ad2",
+            "cls": cat,
+            "tier": "Other",
+            "arm": "loc_k32_b4_1024k_dualeq",
+            "family": "local",
+            "k": 32,
+            "bits": 4,
+            "budget_kib": 1024.0,
+            "side_mode": "minor",
+            "combine": "min",
+            "cluster_norm": "div_m",
+            "rank_policy": "per_cluster",
+            "ms_layout": "dual_equal",
+            "shared_mib": 54.7,
+            "raw_bytes": 1020 * 1024,
+            "kib": 1020.0,
+            "cols_per_scale": "38+38",
+            "k_top_frac": 0.65,
+            "n_top_clusters": 0,
+            "aupro_05_pct": 50.0,
+            "aupro_30_pct": 72.0,
+            "small_aupro_05_pct": 45.0,
+            "pixel_ap_pct": 30.0,
+            "pixel_auroc_pct": 95.0,
+            "image_auroc_pct": 76.0,
+            "delta_spec_norm": 0.2,
+            "prop1_delta_lt_1_frac": 1.0,
+            "prop1_bound_pass_frac": 1.0,
+            "build_energy_ratio": 1.06,
+            "encode_ms": 10.0,
+            "load_ms": 2.0,
+            "score_ms": 5.0,
+            "n_train": 250,
+            "n_test": 150,
+        })
+
+    cmp = pilot.build_sota_comparison(fake_ad2)
+    assert cmp["n_sota_matched"] == len(pilot.AD2_LOCKED_BASELINES)
+    assert len(cmp["h2h_best_overall"]) == len(pilot.AD2_LOCKED_BASELINES)
+    out_rep = tmp_path / "ad2_report"
+    pilot.write_pilot_reports(out_rep, fake_ad2, stage="ad2_public", wall_s=5.0)
+    md_text = (out_rep / "summary.md").read_text(encoding="utf-8")
+    assert "MVTec AD 2 Public Per-Class AUPRO@5 Breakdown" in md_text
+    assert "Comp-LDCT-GPTQ4 64K (DINOv2-B)" in md_text

@@ -130,7 +130,41 @@ IMG_WEIGHTS: dict[tuple[str, str], int] = {
     ("visa", "pcb3"): 1106,
     ("visa", "pcb4"): 1105,
     ("visa", "pipe_fryum"): 600,
+    # MVTec AD 2 public (8 classes, train/good + test_public)
+    ("mvtec_ad2", "can"): 580,
+    ("mvtec_ad2", "fabric"): 540,
+    ("mvtec_ad2", "fruit_jelly"): 340,
+    ("mvtec_ad2", "rice"): 440,
+    ("mvtec_ad2", "sheet_metal"): 280,
+    ("mvtec_ad2", "vial"): 430,
+    ("mvtec_ad2", "wallplugs"): 440,
+    ("mvtec_ad2", "walnuts"): 390,
 }
+
+# Locked MVTec AD 2 public baselines (DINOv2-B/14, shared=124.58 MiB) from
+# data/holdouts/stage4_ad2_public.csv and data/external/stage8_external_frozen_table8.csv
+AD2_LOCKED_BASELINES: tuple[dict[str, Any], ...] = (
+    {"method_id": "ad2_full_mahalanobis_lw", "source_csv": "external", "arm": "full_mahalanobis_lw", "budget": "full_1156k",
+     "label": "Full Mahalanobis LW (DINOv2-B)", "category": "Locked AD2 (FP32)", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_single_784_s2_64k", "source_csv": "external", "arm": "single_784_S2", "budget": "64k",
+     "label": "Single-784 Comp-GPTQ4 64K (DINOv2-B)", "category": "Locked AD2 (64K)", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_top_fp16_full", "source_csv": "stage4", "model": "top_fp16_full",
+     "label": "PCA-FP16 Full (DINOv2-B)", "category": "Locked AD2 (FP16)", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_comp_int8_full", "source_csv": "stage4", "model": "adaptive_int8_full",
+     "label": "Comp-INT8 Full (DINOv2-B)", "category": "Locked AD2 (INT8)", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_s2_gptq4_256k", "source_csv": "external", "arm": "S2_gptq_int4", "budget": "256k",
+     "label": "Comp-LDCT-GPTQ4 256K (DINOv2-B)", "category": "Main Paper", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_bplus_int8_256k", "source_csv": "external", "arm": "Bplus_int8", "budget": "256k",
+     "label": "Comp-INT8 256K (DINOv2-B)", "category": "Main Paper", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_rp_pca_256k", "source_csv": "external", "arm": "rp_pca_fp16", "budget": "256k",
+     "label": "RP-PCA FP16 256K (DINOv2-B)", "category": "Locked AD2 (Base)", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_s2_gptq4_64k", "source_csv": "external", "arm": "S2_gptq_int4", "budget": "64k",
+     "label": "Comp-LDCT-GPTQ4 64K (DINOv2-B)", "category": "Main Paper", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_coreset_int8_256k", "source_csv": "external", "arm": "coreset_int8", "budget": "256k",
+     "label": "Coreset-INT8 256K (DINOv2-B)", "category": "Locked AD2 (Base)", "train_free": "Yes", "shared_mib": 124.58},
+    {"method_id": "ad2_coreset_pq_256k", "source_csv": "external", "arm": "coreset_pq_K64", "budget": "256k",
+     "label": "Coreset-PQ K64 256K (DINOv2-B)", "category": "Locked AD2 (Base)", "train_free": "Yes", "shared_mib": 124.58},
+)
 
 # Canonical 15 locked SOTA baselines from data/sota_lowmem/sota_lowmem_per_class.csv
 SOTA_METHOD_META: dict[str, dict[str, Any]] = {
@@ -183,6 +217,11 @@ DEFAULT_REFINE_BACKBONES: tuple[str, ...] = (
 DEFAULT_DEV27_FINAL_BACKBONES: tuple[str, ...] = (
     "dinov3_sp16",
     "dinov3_s16",
+)
+DEFAULT_AD2_PUBLIC_BACKBONES: tuple[str, ...] = (
+    "dinov3_sp16",
+    "dinov3_s16",
+    "dinov2_s14",
 )
 REFINE_LEVEL_INDICES: tuple[int, int] = (1, 2)  # mid (640/518) and hi (896/784)
 REFINE_COMBOS: dict[str, tuple[int, ...]] = {
@@ -364,11 +403,12 @@ def atomic_write_json(path: Path, payload: Any) -> None:
 
 
 def resolve_categories(pilot: str, categories_arg: str) -> list[tuple[str, str]]:
+    from experiments.datasets.mvtec_ad2 import MVTEC_AD2_CATEGORIES
     from experiments.datasets.mvtec_visa import MVTEC_CATEGORIES, VISA_CATEGORIES
 
     if categories_arg.strip():
         out: list[tuple[str, str]] = []
-        mv_set, vs_set = set(MVTEC_CATEGORIES), set(VISA_CATEGORIES)
+        mv_set, vs_set, ad2_set = set(MVTEC_CATEGORIES), set(VISA_CATEGORIES), set(MVTEC_AD2_CATEGORIES)
         for raw in categories_arg.split(","):
             tok = raw.strip()
             if not tok:
@@ -383,8 +423,10 @@ def resolve_categories(pilot: str, categories_arg: str) -> list[tuple[str, str]]
                 out.append(("mvtec_ad", tok))
             elif tok in vs_set:
                 out.append(("visa", tok))
+            elif tok in ad2_set:
+                out.append(("mvtec_ad2", tok))
             else:
-                raise ValueError(f"Unknown category {tok!r}; prefix with mvtec_ad: or visa:")
+                raise ValueError(f"Unknown category {tok!r}; prefix with mvtec_ad:, visa:, or mvtec_ad2:")
         return out
 
     if pilot == "pilot6":
@@ -393,7 +435,9 @@ def resolve_categories(pilot: str, categories_arg: str) -> list[tuple[str, str]]
         return list(PILOT8_CLASSES)
     if pilot == "dev27":
         return [("mvtec_ad", c) for c in MVTEC_CATEGORIES] + [("visa", c) for c in VISA_CATEGORIES]
-    raise ValueError(f"Unknown --pilot {pilot!r}; choose pilot6, pilot8, or dev27")
+    if pilot == "ad2_public":
+        return [("mvtec_ad2", c) for c in MVTEC_AD2_CATEGORIES]
+    raise ValueError(f"Unknown --pilot {pilot!r}; choose pilot6, pilot8, dev27, or ad2_public")
 
 
 def resolve_backbones(stage: str, backbones_arg: str) -> list[str]:
@@ -403,6 +447,8 @@ def resolve_backbones(stage: str, backbones_arg: str) -> list[str]:
             if b not in LIGHTWEIGHT_BACKBONES:
                 raise ValueError(f"Unknown backbone {b!r}; valid: {sorted(LIGHTWEIGHT_BACKBONES)}")
         return bks
+    if stage == "ad2_public":
+        return list(DEFAULT_AD2_PUBLIC_BACKBONES)
     if stage == "dev27_final":
         return list(DEFAULT_DEV27_FINAL_BACKBONES)
     if stage == "refine_local":
@@ -974,7 +1020,8 @@ def _run_mid_hi_stage_for_backbone(
     no_resume: bool,
     tag: str,
 ) -> None:
-    """Shared streaming runner for mid+hi stages (``refine_local`` and ``dev27_final``)."""
+    """Shared streaming runner for mid+hi stages (``refine_local``, ``dev27_final``, and ``ad2_public``)."""
+    from experiments.datasets.mvtec_ad2 import load_mvtec_ad2_public_category
     from experiments.datasets.mvtec_visa import load_mvtec_category, load_visa_category
 
     spec = LIGHTWEIGHT_BACKBONES[backbone]
@@ -998,11 +1045,14 @@ def _run_mid_hi_stage_for_backbone(
         for idx, (ds, cat) in enumerate(pending, 1):
             ckpt = out_dir / "checkpoints" / stage / backbone / f"{ds}__{cat}.json"
             t0 = perf_counter()
-            split = (
-                load_mvtec_category(roots[ds], cat, mask_size=(256, 256))
-                if ds == "mvtec_ad"
-                else load_visa_category(roots[ds], cat, mask_size=(256, 256))
-            )
+            if ds == "mvtec_ad":
+                split = load_mvtec_category(roots[ds], cat, mask_size=(256, 256))
+            elif ds == "visa":
+                split = load_visa_category(roots[ds], cat, mask_size=(256, 256))
+            elif ds == "mvtec_ad2":
+                split = load_mvtec_ad2_public_category(roots[ds], cat, mask_size=(256, 256))
+            else:
+                raise ValueError(f"Unsupported dataset {ds!r}")
             print(
                 f"{tag} [{stage}/{backbone}] [{idx}/{len(pending)}] {ds}/{cat} "
                 f"(train={len(split.train_paths)}, test={len(split.test_paths)}, levels={levels}) ...",
@@ -1069,14 +1119,15 @@ def _run_mid_hi_stage_for_backbone(
             })
             m1s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "1s_mid"}
             m2s = {r["arm"]: r["aupro_05_pct"] for r in all_rows if r["res_combo"] == "2s_mid_hi"}
-            if stage == "dev27_final":
+            if stage in ("dev27_final", "ad2_public"):
                 print(
-                    f"{tag}   done dev27_final {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
+                    f"{tag}   done {stage} {backbone} {ds}/{cat} ({elapsed_s:.1f}s) | "
                     f"G64={m2s.get('glob_comp_64k', 0):.2f} "
                     f"L4_64={m2s.get('loc_k4_b4_64k_divm', 0):.2f} "
                     f"D8_256={m2s.get('loc_k8_b4_256k_dual', 0):.2f} "
                     f"D16_512={m2s.get('loc_k16_b4_512k_dual', 0):.2f} "
                     f"D32_1M={m2s.get('loc_k32_b4_1024k_dual', 0):.2f} "
+                    f"D32eq={m2s.get('loc_k32_b4_1024k_dualeq', 0):.2f} "
                     f"1s_K32={m1s.get('loc_k32_b4_1024k_divm', 0):.2f}",
                     flush=True,
                 )
@@ -1141,11 +1192,35 @@ def _run_dev27_final_for_backbone(
     no_resume: bool,
     tag: str,
 ) -> None:
-    """Full Dev-27 publication stage (~80 min T4x2 for 2 DINOv3 backbones): mid+hi scales, 9 curated arms."""
+    """Full Dev-27 publication stage (~70 min T4x2 for 2 DINOv3 backbones): mid+hi scales, 9 curated arms."""
     arms = make_dev27_final_arms()
     req_ks = [1, 4, 8, 16, 32]
     _run_mid_hi_stage_for_backbone(
         "dev27_final", backbone, tasks, roots, out_dir, tmp_dir, device,
+        arms=arms, req_ks=req_ks, block_mode=block_mode, batch_size=batch_size,
+        workers=workers, no_resume=no_resume, tag=tag,
+    )
+
+
+def _run_ad2_public_for_backbone(
+    backbone: str,
+    tasks: list[tuple[str, str]],
+    roots: dict[str, Path],
+    out_dir: Path,
+    tmp_dir: Path,
+    device: torch.device,
+    *,
+    block_mode: str = "mid",
+    batch_size: int,
+    workers: int,
+    no_resume: bool,
+    tag: str,
+) -> None:
+    """Frozen blind transfer evaluation on MVTec AD 2 public (8 classes) using the exact Dev-27 9-arm suite."""
+    arms = make_dev27_final_arms()
+    req_ks = [1, 4, 8, 16, 32]
+    _run_mid_hi_stage_for_backbone(
+        "ad2_public", backbone, tasks, roots, out_dir, tmp_dir, device,
         arms=arms, req_ks=req_ks, block_mode=block_mode, batch_size=batch_size,
         workers=workers, no_resume=no_resume, tag=tag,
     )
@@ -1394,10 +1469,85 @@ def build_sota_comparison(
 
     our_entries.sort(key=lambda e: (-e["aupro_05_pct"], e["class_kib"], e["shared_mib"]))
 
-    # 2) Load 15 locked SOTA baselines filtered to `eval_set`
+    # 2) Load 15 locked SOTA baselines (MVTec AD / VisA) OR 10 locked MVTec AD 2 public baselines
     sota_entries: list[dict[str, Any]] = []
     sota_per_class_map: dict[str, dict[tuple[str, str], dict[str, float]]] = {}
-    if sota_csv_path.is_file():
+    baseline_source = "data/sota_lowmem/sota_lowmem_per_class.csv"
+    eval_datasets_set = {ds for ds, _ in eval_classes}
+
+    if eval_datasets_set == {"mvtec_ad2"}:
+        baseline_source = "data/holdouts/stage4_ad2_public.csv + data/external/stage8_external_frozen_table8.csv"
+        st4_path = REPO_ROOT / "data" / "holdouts" / "stage4_ad2_public.csv"
+        ext_path = REPO_ROOT / "data" / "external" / "stage8_external_frozen_table8.csv"
+        st4_rows = list(csv.DictReader(st4_path.open("r", encoding="utf-8", newline=""))) if st4_path.is_file() else []
+        ext_rows = (
+            [r for r in csv.DictReader(ext_path.open("r", encoding="utf-8", newline="")) if r.get("dataset", "").strip() == "mvtec_ad2"]
+            if ext_path.is_file()
+            else []
+        )
+        for spec_b in AD2_LOCKED_BASELINES:
+            mid = spec_b["method_id"]
+            sub_b: list[dict[str, Any]] = []
+            if spec_b["source_csv"] == "stage4":
+                for r in st4_rows:
+                    ds_cat = ("mvtec_ad2", r["category"].strip())
+                    if r["model"].strip() == spec_b["model"] and ds_cat in eval_set:
+                        sub_b.append({
+                            "dataset": "mvtec_ad2",
+                            "cls": ds_cat[1],
+                            "aupro_05_pct": float(r["aupro_05_pct"]),
+                            "aupro_30_pct": float(r["aupro_30_pct"]),
+                            "pixel_ap_pct": float(r["pixel_ap_pct"]),
+                            "image_auroc_pct": float(r["image_auroc_pct"]),
+                            "shared_mib": float(spec_b["shared_mib"]),
+                            "class_kib": float(r["raw_kib"]),
+                        })
+            else:
+                for r in ext_rows:
+                    ds_cat = ("mvtec_ad2", r["category"].strip())
+                    if (
+                        r["arm"].strip() == spec_b["arm"]
+                        and r["budget"].strip() == spec_b["budget"]
+                        and ds_cat in eval_set
+                    ):
+                        sub_b.append({
+                            "dataset": "mvtec_ad2",
+                            "cls": ds_cat[1],
+                            "aupro_05_pct": float(r["aupro_05_pct"]),
+                            "aupro_30_pct": float(r["aupro_30_pct"]),
+                            "pixel_ap_pct": float(r["pixel_ap_pct"]),
+                            "image_auroc_pct": float(r["image_auroc_pct"]),
+                            "shared_mib": float(spec_b["shared_mib"]),
+                            "class_kib": float(r["raw_kib"]),
+                        })
+            if not sub_b:
+                continue
+            agg = _aggregate_class_rows(sub_b)
+            shared_mib = round(float(np.mean([r["shared_mib"] for r in sub_b])), 2)
+            class_kib = round(float(np.mean([r["class_kib"] for r in sub_b])), 1)
+            sota_entries.append({
+                "source": "sota",
+                "method_id": mid,
+                "label": spec_b["label"],
+                "category": spec_b["category"],
+                "train_free": spec_b["train_free"],
+                "shared_mib": shared_mib,
+                "class_kib": class_kib,
+                **agg,
+                "tot_m1_mib": round(compute_total_footprint_mib(shared_mib, class_kib, 1), 2),
+                "tot_m50_mib": round(compute_total_footprint_mib(shared_mib, class_kib, 50), 2),
+                "tot_m200_mib": round(compute_total_footprint_mib(shared_mib, class_kib, 200), 2),
+                "tot_m1000_mib": round(compute_total_footprint_mib(shared_mib, class_kib, 1000), 2),
+            })
+            sota_per_class_map[mid] = {
+                (r["dataset"], r["cls"]): {
+                    "aupro_05_pct": r["aupro_05_pct"],
+                    "pixel_ap_pct": r["pixel_ap_pct"],
+                    "image_auroc_pct": r["image_auroc_pct"],
+                }
+                for r in sub_b
+            }
+    elif sota_csv_path.is_file():
         sota_by_m: dict[str, list[dict[str, Any]]] = {}
         with sota_csv_path.open("r", encoding="utf-8", newline="") as fh:
             for row in csv.DictReader(fh):
@@ -1560,6 +1710,7 @@ def build_sota_comparison(
 
     return {
         "eval_classes": [f"{ds}/{c}" for ds, c in eval_classes],
+        "baseline_source": baseline_source,
         "n_sota_matched": len(sota_entries),
         "best_overall": best_overall,
         "best_le256": best_le256,
@@ -1570,6 +1721,14 @@ def build_sota_comparison(
         "h2h_best_overall": _head_to_head(best_overall),
         "h2h_best_le256": _head_to_head(best_le256),
         "parity_dinov2_s14": parity_s14,
+        "our_per_class_aupro5": {
+            mid: {f"{ds}/{c}": round(vals["aupro_05_pct"], 2) for (ds, c), vals in cmap.items()}
+            for mid, cmap in our_per_class_map.items()
+        },
+        "sota_per_class_aupro5": {
+            mid: {f"{ds}/{c}": round(vals["aupro_05_pct"], 2) for (ds, c), vals in cmap.items()}
+            for mid, cmap in sota_per_class_map.items()
+        },
     }
 
 
@@ -1593,9 +1752,11 @@ def write_pilot_reports(
             w.writerow({c: r.get(c, "") for c in PER_CLASS_CSV_COLS})
 
     sota_cmp = build_sota_comparison(rows) if rows else {
-        "eval_classes": [], "n_sota_matched": 0, "leaderboard": [],
+        "eval_classes": [], "baseline_source": "data/sota_lowmem/sota_lowmem_per_class.csv",
+        "n_sota_matched": 0, "leaderboard": [],
         "all_ours": [], "sota_entries": [], "h2h_best_overall": [], "h2h_best_le256": [],
         "best_overall": None, "best_le256": None, "best_le64": None, "parity_dinov2_s14": {},
+        "our_per_class_aupro5": {}, "sota_per_class_aupro5": {},
     }
 
     # 2) sota_leaderboard.csv
@@ -1692,14 +1853,23 @@ def write_pilot_reports(
     md: list[str] = [
         f"# Ultra-Lightweight Local Subspace AD — `{stage}` Summary",
         f"- Wall time: **{summary['wall_min']} min** | Rows: **{len(rows)}** | Classes ({len(sota_cmp['eval_classes'])}): `{', '.join(sota_cmp['eval_classes'])}`",
-        f"- Matched locked SOTA baselines: **{sota_cmp['n_sota_matched']}** (from `data/sota_lowmem/sota_lowmem_per_class.csv`)",
+        f"- Matched locked baselines: **{sota_cmp['n_sota_matched']}** (from `{sota_cmp.get('baseline_source', 'data/sota_lowmem/sota_lowmem_per_class.csv')}`)",
     ]
     if errors:
         md.append(f"- Backbone errors isolated ({len(errors)}): `{list(errors.keys())}`")
 
+    eval_datasets = {cls_str.split("/", 1)[0] for cls_str in sota_cmp["eval_classes"]}
+    is_ad2 = eval_datasets == {"mvtec_ad2"}
+    lb_title = (
+        f"## 1. Unified MVTec AD 2 Public Leaderboard ({sota_cmp['n_sota_matched']} Locked Baselines)"
+        if is_ad2
+        else "## 1. Unified 15-SOTA Leaderboard (Macro & Tier Breakdown)"
+    )
+    ref_tag = f"{sota_cmp['n_sota_matched']} Locked AD2 Baselines" if is_ad2 else "15 SOTA"
+
     md += [
         "",
-        "## 1. Unified 15-SOTA Leaderboard (Macro & Tier Breakdown)",
+        lb_title,
         "| Rank | Method | Type | TF? | AUPRO@5 | AUPRO@30 | PixAP | I-AUC | Hard-2 | Med-2 | Easy-2 | Shared (MiB) | Class (KiB) |",
         "| ---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
@@ -1713,7 +1883,6 @@ def write_pilot_reports(
             f"{e['shared_mib']:.2f} | {e['class_kib']:.1f} |"
         )
 
-    eval_datasets = {cls_str.split("/", 1)[0] for cls_str in sota_cmp["eval_classes"]}
     if "mvtec_ad" in eval_datasets and "visa" in eval_datasets:
         md += [
             "",
@@ -1729,6 +1898,22 @@ def write_pilot_reports(
                 f"{e['pixel_ap_pct']:.2f} | {e['image_auroc_pct']:.2f} | "
                 f"{e['shared_mib']:.2f} | {e['class_kib']:.1f} |"
             )
+
+    if eval_datasets == {"mvtec_ad2"} and sota_cmp["leaderboard"]:
+        ad2_cats = [c.split("/", 1)[1] for c in sota_cmp["eval_classes"]]
+        md += [
+            "",
+            "### MVTec AD 2 Public Per-Class AUPRO@5 Breakdown",
+            "| Rank | Method | " + " | ".join(ad2_cats) + " | Mean |",
+            "| ---: | :--- | " + " | ".join(["---:"] * len(ad2_cats)) + " | ---: |",
+        ]
+        our_pc = sota_cmp.get("our_per_class_aupro5", {})
+        sota_pc = sota_cmp.get("sota_per_class_aupro5", {})
+        for e in sota_cmp["leaderboard"]:
+            bold = "**" if e["source"] == "ours" else ""
+            pc_map = our_pc.get(e["method_id"], {}) if e["source"] == "ours" else sota_pc.get(e["method_id"], {})
+            vals_s = " | ".join(_fmt(pc_map.get(f"mvtec_ad2/{c}")) for c in ad2_cats)
+            md.append(f"| {e['rank']} | {bold}{e['label']}{bold} | {vals_s} | {bold}{e['aupro_05_pct']:.2f}{bold} |")
 
     def _append_h2h_table(title: str, h2h_rows: list[dict[str, Any]]) -> None:
         md.extend([
@@ -1749,12 +1934,12 @@ def write_pilot_reports(
     best_256 = sota_cmp["best_le256"]
     if best_ov and sota_cmp["h2h_best_overall"]:
         _append_h2h_table(
-            f"## 2. Paired Head-to-Head & Break-Even N — Best Overall (`{best_ov['label']}` vs 15 SOTA)",
+            f"## 2. Paired Head-to-Head & Break-Even N — Best Overall (`{best_ov['label']}` vs {ref_tag})",
             sota_cmp["h2h_best_overall"],
         )
     if best_256 and sota_cmp["h2h_best_le256"] and (best_ov is None or best_256["method_id"] != best_ov["method_id"]):
         _append_h2h_table(
-            f"### 2b. Paired Head-to-Head & Break-Even N — Best ≤256 KiB (`{best_256['label']}` vs 15 SOTA)",
+            f"### 2b. Paired Head-to-Head & Break-Even N — Best ≤256 KiB (`{best_256['label']}` vs {ref_tag})",
             sota_cmp["h2h_best_le256"],
         )
 
@@ -2009,10 +2194,46 @@ def run_smoke_test(out_dir: Path) -> int:
     assert all("ci95_lo" in h and "ci95_hi" in h and "ci95_str" in h for h in dev27_summary["h2h_best_overall"])
     assert all("ci95_lo" in h and "ci95_hi" in h and "ci95_str" in h for h in dev27_summary["h2h_best_le256"])
 
+    # 5) MVTec AD 2 public blind smoke test across all 8 AD2 classes with frozen Dev-27 9-arm suite
+    from experiments.datasets.mvtec_ad2 import MVTEC_AD2_CATEGORIES
+
+    ad2_rows: list[dict[str, Any]] = []
+    for cat_a in MVTEC_AD2_CATEGORIES:
+        for combo_name, lv_idxs in REFINE_COMBOS.items():
+            actual_lvs = [REFINE_LEVEL_INDICES[i] for i in lv_idxs]
+            ad2_rows.extend(
+                evaluate_arms_on_class(
+                    stage="ad2_public",
+                    backbone="dinov3_sp16",
+                    block_mode="mid",
+                    res_combo=combo_name,
+                    res_px="+".join(str(LIGHTWEIGHT_BACKBONES["dinov3_sp16"]["res_levels"][i]) for i in actual_lvs),
+                    dataset="mvtec_ad2",
+                    cls_name=cat_a,
+                    shared_mib=54.7,
+                    labels=labels,
+                    masks=masks,
+                    n_train=n_train,
+                    n_test=n_test,
+                    scale_fits=[lv_fits[i] for i in actual_lvs],
+                    test_tokens=[lv_tests[i] for i in actual_lvs],
+                    arms=dev27_arms,
+                    device=dev,
+                    caches=[lv_caches[i] for i in actual_lvs],
+                    evaluator=ev_shared,
+                    eval_size=eval_hw,
+                )
+            )
+    ad2_summary = write_pilot_reports(out_dir / "ad2_public", ad2_rows, stage="ad2_public", wall_s=perf_counter() - t0)
+    assert len(ad2_rows) == len(MVTEC_AD2_CATEGORIES) * 9, f"Expected {len(MVTEC_AD2_CATEGORIES) * 9} ad2_public rows, got {len(ad2_rows)}"
+    assert ad2_summary["n_sota_matched"] == len(AD2_LOCKED_BASELINES), f"Expected {len(AD2_LOCKED_BASELINES)} AD2 baselines matched, got {ad2_summary['n_sota_matched']}"
+    assert all("ci95_str" in h for h in ad2_summary["h2h_best_overall"])
+
     print(
         f"[SMOKE-TEST] PASS in {perf_counter() - t0:.2f}s | "
         f"screen={len(screen_rows)}, res_sweep={len(rs_rows)}, refine_local={len(ref_rows)}, "
-        f"dev27_final={len(dev27_rows)} rows, 15 SOTA matched -> {out_dir}",
+        f"dev27_final={len(dev27_rows)}, ad2_public={len(ad2_rows)} rows, "
+        f"15 Dev-27 SOTA + {ad2_summary['n_sota_matched']} AD2 baselines matched -> {out_dir}",
         flush=True,
     )
     return 0
@@ -2020,14 +2241,16 @@ def run_smoke_test(out_dir: Path) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Ultra-Lightweight Local Subspace AD Pilot Runner & 15-SOTA Comparator")
-    p.add_argument("--stage", choices=("screen", "res_sweep", "refine_local", "dev27_final", "bench_hw"), default="screen")
-    p.add_argument("--pilot", choices=("pilot6", "pilot8", "dev27"), default="pilot6")
-    p.add_argument("--categories", type=str, default="", help="Optional comma-separated classes (e.g. cable,pcb3)")
+    p.add_argument("--stage", choices=("screen", "res_sweep", "refine_local", "dev27_final", "ad2_public", "bench_hw"), default="screen")
+    p.add_argument("--pilot", choices=("pilot6", "pilot8", "dev27", "ad2_public"), default="pilot6")
+    p.add_argument("--categories", type=str, default="", help="Optional comma-separated classes (e.g. cable,pcb3 or can,walnuts)")
     p.add_argument("--backbones", type=str, default="", help="Optional comma-separated backbone aliases")
     p.add_argument("--block-mode", type=str, default="mid", choices=("mid", "mid_late", "late"))
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    p.add_argument("--ad2-root", type=Path, default=None, help="Optional explicit path to MVTec AD 2 root or archive")
+    p.add_argument("--ad2-url", type=str, default="", help="Optional direct URL or Google Drive link/ID for MVTec AD 2 archive")
     p.add_argument("--no-resume", action="store_true")
     p.add_argument("--auto-upgrade-timm", action="store_true", default=IS_KAGGLE)
     p.add_argument("--no-auto-upgrade-timm", dest="auto_upgrade_timm", action="store_false")
@@ -2049,34 +2272,67 @@ def main(argv: list[str] | None = None) -> int:
         run_bench_hw(backbones, args.out_dir)
         return 0
 
-    tasks = resolve_categories(args.pilot, args.categories)
+    pilot_choice = "ad2_public" if (args.stage == "ad2_public" and not args.categories.strip()) else args.pilot
+    tasks = resolve_categories(pilot_choice, args.categories)
     datasets_needed = sorted({ds for ds, _ in tasks})
 
-    # Ensure MVTec AD / VisA datasets are present (reusing official helper)
+    # Ensure requested datasets (MVTec AD, VisA, and/or MVTec AD 2) are present
+    from experiments.datasets.mvtec_ad2 import ensure_mvtec_ad2_dataset
     from experiments.datasets.mvtec_visa import ensure_official_dataset
 
-    search_roots = [INPUT_ROOT, Path("/tmp/sc203_dev27_data"), Path("./datasets"), Path.cwd(), Path.cwd().parent]
-    roots = {
-        ds: ensure_official_dataset(ds, dest_root=Path("/tmp/sc203_dev27_data"), search_existing=search_roots)
-        for ds in datasets_needed
-    }
+    search_roots = [
+        INPUT_ROOT,
+        Path("/tmp/sc203_dev27_data"),
+        Path("/tmp/sc203_ad2_data"),
+        Path("./datasets"),
+        Path.cwd(),
+        Path.cwd().parent,
+    ]
+    roots: dict[str, Path] = {}
+    for ds in datasets_needed:
+        if ds == "mvtec_ad2":
+            roots[ds] = ensure_mvtec_ad2_dataset(
+                dest_root=Path("/tmp/sc203_ad2_data"),
+                search_existing=search_roots,
+                ad2_root=args.ad2_root,
+                ad2_url=args.ad2_url,
+            )
+        else:
+            roots[ds] = ensure_official_dataset(ds, dest_root=Path("/tmp/sc203_dev27_data"), search_existing=search_roots)
 
-    # Auto-parallel Kaggle T4x2 orchestration: shard backbones (or tasks if 1 backbone) across 2 GPUs
+    # Auto-parallel Kaggle T4x2 orchestration: shard backbones (LPT-weighted) or classes across 2 GPUs
     n_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 0
     if args.gpu_id == -1 and n_gpus >= 2 and (len(backbones) >= 2 or len(tasks) >= 2):
         print(f"[ORCHESTRATOR] Detected {n_gpus} GPUs -> launching 2 parallel workers ...", flush=True)
         procs: list[subprocess.Popen] = []
+        ad2_extra: list[str] = []
+        if "mvtec_ad2" in roots:
+            ad2_extra += ["--ad2-root", str(roots["mvtec_ad2"])]
+        elif args.ad2_root is not None:
+            ad2_extra += ["--ad2-root", str(args.ad2_root)]
+        if args.ad2_url.strip():
+            ad2_extra += ["--ad2-url", args.ad2_url.strip()]
+
         if len(backbones) >= 2:
+            # LPT-balance backbones by approximate compute weight (FP16 MiB * hi_side^2)
+            def _bk_weight(b: str) -> float:
+                sp = LIGHTWEIGHT_BACKBONES[b]
+                hi = float(sp["res_levels"][2])
+                return float(sp["fp16_mib"]) * (hi / 512.0) ** 2
+
             shards_bk: list[list[str]] = [[], []]
-            for i, bk in enumerate(backbones):
-                shards_bk[i % 2].append(bk)
+            bk_loads = [0.0, 0.0]
+            for bk in sorted(backbones, key=_bk_weight, reverse=True):
+                bi = 0 if bk_loads[0] <= bk_loads[1] else 1
+                shards_bk[bi].append(bk)
+                bk_loads[bi] += _bk_weight(bk)
             for gid in (0, 1):
                 if not shards_bk[gid]:
                     continue
                 cmd = [
                     sys.executable, str(Path(__file__).resolve()),
                     "--stage", args.stage,
-                    "--pilot", args.pilot,
+                    "--pilot", pilot_choice,
                     "--backbones", ",".join(shards_bk[gid]),
                     "--block-mode", args.block_mode,
                     "--batch-size", str(args.batch_size),
@@ -2084,6 +2340,7 @@ def main(argv: list[str] | None = None) -> int:
                     "--out-dir", str(args.out_dir),
                     "--gpu-id", str(gid),
                     "--no-auto-upgrade-timm",
+                    *ad2_extra,
                 ]
                 if args.categories:
                     cmd += ["--categories", args.categories]
@@ -2105,6 +2362,7 @@ def main(argv: list[str] | None = None) -> int:
                 cmd = [
                     sys.executable, str(Path(__file__).resolve()),
                     "--stage", args.stage,
+                    "--pilot", pilot_choice,
                     "--categories", cat_str,
                     "--backbones", ",".join(backbones),
                     "--block-mode", args.block_mode,
@@ -2113,6 +2371,7 @@ def main(argv: list[str] | None = None) -> int:
                     "--out-dir", str(args.out_dir),
                     "--gpu-id", str(gid),
                     "--no-auto-upgrade-timm",
+                    *ad2_extra,
                 ]
                 if args.no_resume:
                     cmd.append("--no-resume")
@@ -2160,6 +2419,12 @@ def main(argv: list[str] | None = None) -> int:
                 )
             elif args.stage == "dev27_final":
                 _run_dev27_final_for_backbone(
+                    bk, tasks, roots, args.out_dir, worker_tmp, device,
+                    block_mode=args.block_mode, batch_size=args.batch_size,
+                    workers=args.workers, no_resume=args.no_resume, tag=tag,
+                )
+            elif args.stage == "ad2_public":
+                _run_ad2_public_for_backbone(
                     bk, tasks, roots, args.out_dir, worker_tmp, device,
                     block_mode=args.block_mode, batch_size=args.batch_size,
                     workers=args.workers, no_resume=args.no_resume, tag=tag,
