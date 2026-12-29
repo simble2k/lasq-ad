@@ -620,6 +620,147 @@ def _dequantize_codes(u_codes: np.ndarray, scales_16: np.ndarray, bits: int) -> 
     raise ValueError(f"Unsupported bits={bits}")
 
 
+SUPPORTED_SCORE_MODES = (
+    "residual",
+    "ppca_nll",
+    "ppca_maha",
+    "ppca_specw",
+    "ppca_specw_nll",
+    "bounded_divm",
+    "top2_divm",
+)
+
+
+def _polar_orthonormalize_f64(u_hat_dev: torch.Tensor) -> torch.Tensor:
+    """Symmetric Polar re-orthonormalization U(U^T U)^{-1/2}, preserving per-column eigenvector alignment."""
+    gram = torch.matmul(u_hat_dev.transpose(1, 2), u_hat_dev)
+    gram = 0.5 * (gram + gram.transpose(1, 2))
+    evals, evecs = torch.linalg.eigh(gram)
+    inv_sqrt = torch.matmul(
+        evecs * evals.clamp_min(1e-12).rsqrt()[:, None, :],
+        evecs.transpose(1, 2),
+    )
+    return torch.matmul(u_hat_dev, inv_sqrt)
+
+
+def int8_res_centroid_bytes(k: int, dim: int) -> int:
+    """Exact serialized bytes for INT8-residual centroids: FP16 mu_global + K * (FP16 scale + D int8 codes)."""
+    return 2 * int(dim) + int(k) * (int(dim) + 2)
+
+
+def _encode_int8_res_centroids(
+    mus_f64: torch.Tensor,
+    mu_global_f64: torch.Tensor,
+) -> tuple[torch.Tensor, bytes]:
+    """Compress K centroids around FP16 mu_global via per-cluster INT8 residuals with exact byte round-trip."""
+    mu_g_16 = np.ascontiguousarray(mu_global_f64.detach().cpu().numpy(), dtype=np.float16)
+    mu_g_rec = mu_g_16.astype(np.float64)
+    mus_np = mus_f64.detach().cpu().numpy().astype(np.float64)
+    res = mus_np - mu_g_rec[None, :]
+    scales_16 = np.ascontiguousarray(
+        np.maximum(np.max(np.abs(res), axis=1) / 127.0, 1e-6).astype(np.float16)
+    )
+    s_f64 = np.maximum(scales_16.astype(np.float64), 1e-6)
+    codes = np.ascontiguousarray(np.clip(np.rint(res / s_f64[:, None]), -127, 127).astype(np.int8))
+    raw = mu_g_16.tobytes() + scales_16.tobytes() + codes.tobytes()
+    k, d = int(mus_np.shape[0]), int(mus_np.shape[1])
+    assert len(raw) == int8_res_centroid_bytes(k, d)
+    # Exact decode from serialized bytes
+    dec_g = np.frombuffer(raw[: 2 * d], dtype=np.float16).astype(np.float64)
+    off = 2 * d
+    dec_s = np.frombuffer(raw[off : off + 2 * k], dtype=np.float16).astype(np.float64)
+    dec_c = np.frombuffer(raw[off + 2 * k :], dtype=np.int8).reshape(k, d).astype(np.float64)
+    rec = dec_g[None, :] + dec_c * np.maximum(dec_s, 1e-6)[:, None]
+    return torch.from_numpy(rec.astype(np.float32)), raw
+
+
+def _encode_fp32_roundtrip(t: torch.Tensor) -> tuple[torch.Tensor, bytes]:
+    arr = np.ascontiguousarray(t.detach().cpu().to(torch.float32).numpy())
+    raw = arr.tobytes()
+    dec = torch.from_numpy(np.frombuffer(raw, dtype=np.float32).reshape(arr.shape).copy()).float()
+    return dec, raw
+
+
+def _ppca_scalar_bytes(score_mode: str, k: int) -> int:
+    if score_mode in ("ppca_nll", "ppca_specw_nll"):
+        return 12 * int(k)
+    if score_mode in ("ppca_maha", "ppca_specw"):
+        return 8 * int(k)
+    if score_mode == "bounded_divm":
+        return 4 * int(k)
+    return 0
+
+
+def _compute_complement_ppca_params(
+    covs_cpu: torch.Tensor,
+    counts_cpu: torch.Tensor,
+    q_list_cpu: list[torch.Tensor],
+    *,
+    score_mode: str,
+    ppca_damp: float = 0.01,
+) -> dict[str, Any]:
+    """Compute exact Complement-PPCA inverse-covariance & log-det parameters from post-QR bases Q_c."""
+    k = len(q_list_cpu)
+    d = int(covs_cpu.shape[1])
+    counts_f64 = counts_cpu.to(dtype=torch.float64)
+    pis = counts_f64 / counts_f64.sum().clamp_min(1.0)
+    traces = torch.diagonal(covs_cpu.to(dtype=torch.float64), dim1=1, dim2=2).sum(dim=1)
+    lbar_scale = float((pis * traces).sum().item()) / float(max(d, 1))
+    eps = max(float(ppca_damp) * lbar_scale, 1e-8)
+
+    alphas = torch.empty((k,), dtype=torch.float64)
+    w_scalars = torch.zeros((k,), dtype=torch.float64)
+    b_raw = torch.zeros((k,), dtype=torch.float64)
+    w_cols_list: list[torch.Tensor] = []
+
+    use_specw = score_mode in ("ppca_specw", "ppca_specw_nll")
+    use_nll = score_mode in ("ppca_nll", "ppca_specw_nll")
+
+    for c_i in range(k):
+        q_c = q_list_cpu[c_i].to(dtype=torch.float64)  # (D, m_c)
+        m_c = int(q_c.shape[1])
+        d_top = max(d - m_c, 1)
+        cov_c = covs_cpu[c_i].to(dtype=torch.float64)
+        t_c = float(traces[c_i].item())
+        col_vars = (q_c * (cov_c @ q_c)).sum(dim=0).clamp_min(0.0)  # (m_c,)
+        e_c = float(col_vars.sum().item())
+
+        sig_comp_raw = max(e_c / float(max(m_c, 1)), 0.0) + eps
+        sig_top_raw = max(t_c - e_c, 0.0) / float(d_top) + eps
+        sig_top = max(sig_top_raw, sig_comp_raw)
+        alpha_c = 1.0 / sig_top
+        alphas[c_i] = alpha_c
+
+        if use_specw:
+            lam_tilde = col_vars + eps
+            lam_eff = lam_tilde.clamp_max(sig_top)
+            w_col = (1.0 / lam_eff - alpha_c).clamp_min(0.0)
+            w_cols_list.append(w_col)
+            if use_nll:
+                b_raw[c_i] = (
+                    float(d_top) * math.log(sig_top)
+                    + float(torch.log(lam_eff).sum().item())
+                    - 2.0 * math.log(max(float(pis[c_i].item()), 1e-8))
+                )
+        else:
+            w_c = max(1.0 / sig_comp_raw - alpha_c, 0.0)
+            w_scalars[c_i] = w_c
+            if use_nll:
+                b_raw[c_i] = (
+                    float(d_top) * math.log(sig_top)
+                    + float(m_c) * math.log(sig_comp_raw)
+                    - 2.0 * math.log(max(float(pis[c_i].item()), 1e-8))
+                )
+
+    b_shift = (b_raw - b_raw.min()) if use_nll else torch.zeros((k,), dtype=torch.float64)
+    return {
+        "alpha": alphas,
+        "w_scalar": w_scalars,
+        "w_cols": w_cols_list,
+        "b_shift": b_shift,
+    }
+
+
 @torch.no_grad()
 def quantize_bases_gptq(
     u_true_cpu: torch.Tensor,
@@ -630,6 +771,7 @@ def quantize_bases_gptq(
     *,
     bits: int = 4,
     sides: Sequence[str] | None = None,
+    ortho_mode: str = "qr",
 ) -> tuple[torch.Tensor, bytes, dict[str, Any]]:
     """Quantize (K, D, m) orthonormal bases via 4/3/2-bit LDCT-GPTQ + QR (or exact FP32 if bits==32)."""
     k, d, m = int(u_true_cpu.shape[0]), int(u_true_cpu.shape[1]), int(u_true_cpu.shape[2])
@@ -705,7 +847,12 @@ def quantize_bases_gptq(
     dec_sc = np.frombuffer(packed_scales, dtype=np.float16).reshape(k, m)
     w_dec_dev = _dequantize_codes(unpacked_u, dec_sc, bits).to(device=dev)
     u_hat_dev = torch.matmul(t_dct.T[None, :, :], w_dec_dev)
-    q_f64, _ = torch.linalg.qr(u_hat_dev, mode="reduced")
+    if ortho_mode == "polar":
+        q_f64 = _polar_orthonormalize_f64(u_hat_dev)
+    elif ortho_mode == "qr":
+        q_f64, _ = torch.linalg.qr(u_hat_dev, mode="reduced")
+    else:
+        raise ValueError(f"Unsupported ortho_mode={ortho_mode!r}")
     q_dev = q_f64.float()
     load_ms = (perf_counter() - t_ld0) * 1000.0
 
@@ -849,6 +996,103 @@ def _encode_fp16_roundtrip(t: torch.Tensor) -> tuple[torch.Tensor, bytes]:
     return dec, raw
 
 
+def _serialize_ppca_head_params(
+    sm: dict[str, Any],
+    q_list_cpu: list[torch.Tensor],
+    *,
+    score_mode: str,
+    ppca_damp: float,
+    is_fp32: bool,
+    dev: torch.device,
+) -> tuple[dict[str, Any], bytes, int]:
+    """Serialize INT8-residual centroids + exact Complement-PPCA parameters with bit-exact round-trip."""
+    k_eff = int(sm["K"])
+    d = int(sm["D"])
+    payload_extra = bytearray()
+    fp32_extra = 0
+
+    # 1) Full centroids (exact FP32 when bits==32, else INT8 residuals around FP16 mu_global)
+    if is_fp32:
+        mu_full_dev = sm["mu"].float().to(dev)
+        fp32_extra += k_eff * d * 4
+    else:
+        mu_full_cpu, cent_bytes = _encode_int8_res_centroids(sm["mu"], sm["mu_global"])
+        payload_extra.extend(cent_bytes)
+        mu_full_dev = mu_full_cpu.to(dev)
+
+    if score_mode == "top2_divm":
+        return {
+            "mu_full": mu_full_dev,
+            "ppca_alpha": None,
+            "ppca_w_scalar": None,
+            "ppca_w_cols": None,
+            "ppca_b": None,
+        }, bytes(payload_extra), fp32_extra
+
+    params = _compute_complement_ppca_params(
+        sm["covs"], sm["counts"], q_list_cpu, score_mode=score_mode, ppca_damp=ppca_damp
+    )
+    use_specw = score_mode in ("ppca_specw", "ppca_specw_nll")
+    use_nll = score_mode in ("ppca_nll", "ppca_specw_nll")
+
+    # 2) alpha = 1 / sigma_top^2 (FP32: 4 B/cluster)
+    if is_fp32:
+        alpha_dev = params["alpha"].float().to(dev)
+        fp32_extra += k_eff * 4
+    else:
+        a_cpu, a_bytes = _encode_fp32_roundtrip(params["alpha"])
+        payload_extra.extend(a_bytes)
+        alpha_dev = a_cpu.to(dev)
+
+    # 3) Complement precision weights: scalar w_c (FP32) or per-column w_{c,j} (FP32 scale + FP16 norm)
+    w_scalar_dev = None
+    w_cols_dev: list[torch.Tensor] | None = None
+    if score_mode in ("ppca_nll", "ppca_maha"):
+        if is_fp32:
+            w_scalar_dev = params["w_scalar"].float().to(dev)
+            fp32_extra += k_eff * 4
+        else:
+            w_cpu, w_bytes = _encode_fp32_roundtrip(params["w_scalar"])
+            payload_extra.extend(w_bytes)
+            w_scalar_dev = w_cpu.to(dev)
+    elif use_specw:
+        w_cols_dev = []
+        if is_fp32:
+            for wc in params["w_cols"]:
+                w_cols_dev.append(wc.float().to(dev))
+                fp32_extra += int(wc.numel()) * 4
+        else:
+            w_scales = torch.tensor(
+                [max(float(wc.max().item()), 1e-8) for wc in params["w_cols"]], dtype=torch.float64
+            )
+            ws_cpu, ws_bytes = _encode_fp32_roundtrip(w_scales)
+            payload_extra.extend(ws_bytes)
+            for c_i, wc in enumerate(params["w_cols"]):
+                sc_i = float(ws_cpu[c_i].item())
+                wn_cpu, wn_bytes = _encode_fp16_roundtrip((wc / sc_i).clamp(0.0, 1.0))
+                payload_extra.extend(wn_bytes)
+                w_cols_dev.append((wn_cpu * sc_i).to(dev))
+
+    # 4) Relative log-det + prior constant b_shift >= 0 (FP32: 4 B/cluster)
+    b_shift_dev = None
+    if use_nll:
+        if is_fp32:
+            b_shift_dev = params["b_shift"].float().to(dev)
+            fp32_extra += k_eff * 4
+        else:
+            b_cpu, b_bytes = _encode_fp32_roundtrip(params["b_shift"])
+            payload_extra.extend(b_bytes)
+            b_shift_dev = b_cpu.to(dev)
+
+    return {
+        "mu_full": mu_full_dev,
+        "ppca_alpha": alpha_dev,
+        "ppca_w_scalar": w_scalar_dev,
+        "ppca_w_cols": w_cols_dev,
+        "ppca_b": b_shift_dev,
+    }, bytes(payload_extra), fp32_extra
+
+
 @torch.no_grad()
 def encode_local_bank(
     scale_fits: list[dict[str, Any]],
@@ -862,6 +1106,10 @@ def encode_local_bank(
     fusion: str = "fuse_raw",
     cluster_norm: str = "div_m",
     rank_policy: str = "per_cluster",
+    score_mode: str = "residual",
+    ppca_damp: float = 0.01,
+    bound_beta: float = 0.25,
+    top_k_gate: int = 2,
     scale_weights: Sequence[float] | None = None,
     budget_splits: Sequence[float] | None = None,
     soft_temp: float = 0.5,
@@ -881,18 +1129,33 @@ def encode_local_bank(
             - ``"per_cluster"``: each cluster keeps ``min(D - k_top_c, m_budget)``.
             - ``"uniform_min"``: all clusters share ``min(min_c(D - k_top_c), m_budget)``,
               guaranteeing zero top-variance leakage and always taking the fast batched GEMM path.
+        score_mode: Subspace scoring geometry:
+            - ``"residual"`` (default): standard complement residual (legacy parity).
+            - ``"ppca_nll"``: exact Complement-PPCA NLL (bounded radial + weighted complement + log-det).
+            - ``"ppca_maha"``: Complement-PPCA Mahalanobis (bounded radial + weighted complement, no log-det).
+            - ``"ppca_specw"`` / ``"ppca_specw_nll"``: per-column spectral-weighted Complement-PPCA (Polar re-ortho).
+            - ``"bounded_divm"``: div_m complement residual + bounded centroid radial term.
+            - ``"top2_divm"``: Top-k nearest INT8-residual centroid gating + div_m complement residual.
     """
     dev = torch.device(device)
     n_s = len(scale_fits)
     ks_tuple = tuple([int(ks)] * n_s) if isinstance(ks, int) else tuple(int(k) for k in ks)
     if len(ks_tuple) != n_s:
         raise ValueError(f"len(ks)={len(ks_tuple)} != len(scale_fits)={n_s}")
-    if combine not in ("min", "soft"):
+    if combine not in ("min", "soft", "lse"):
         raise ValueError(f"Unsupported combine={combine!r}")
     if cluster_norm not in ("div_m", "div_energy", "none"):
         raise ValueError(f"Unsupported cluster_norm={cluster_norm!r}")
     if rank_policy not in ("per_cluster", "uniform_min"):
         raise ValueError(f"Unsupported rank_policy={rank_policy!r}")
+    if score_mode not in SUPPORTED_SCORE_MODES:
+        raise ValueError(f"Unsupported score_mode={score_mode!r}; expected one of {SUPPORTED_SCORE_MODES}")
+
+    is_ppca_family = score_mode != "residual"
+    use_specw = score_mode in ("ppca_specw", "ppca_specw_nll")
+    ortho_mode = "polar" if use_specw else "qr"
+    if is_ppca_family and side_mode != "minor":
+        raise ValueError(f"score_mode={score_mode!r} requires side_mode='minor', got {side_mode!r}")
 
     scale_models = [sf["by_k"][k] for sf, k in zip(scale_fits, ks_tuple)]
     if caches is None:
@@ -910,19 +1173,31 @@ def encode_local_bank(
     else:
         # Check if any cluster may use full mean (non-projected or top side)
         b_cols = [bytes_per_col(int(sm["D"]), bits) for sm in scale_models]
-        e_fixed_per_scale = [
-            int(sm["K"]) * 2 if cluster_norm == "div_energy" else 0
-            for sm in scale_models
-        ]
-        # Preliminary estimate assuming minor + proj_mean (or full mean if not use_proj_mean)
-        fixed_prelim = [
-            e_fixed_per_scale[i] + (0 if use_proj_mean else int(sm["K"]) * 2 * int(sm["D"]))
-            for i, sm in enumerate(scale_models)
-        ]
-        cpc_prelim = [
-            int(sm["K"]) * (b_cols[i] + (2 if use_proj_mean else 0))
-            for i, sm in enumerate(scale_models)
-        ]
+        if is_ppca_family:
+            fixed_prelim = [
+                int8_res_centroid_bytes(int(sm["K"]), int(sm["D"]))
+                + _ppca_scalar_bytes(score_mode, int(sm["K"]))
+                for sm in scale_models
+            ]
+            # mu_proj is derived on-the-fly from decoded INT8-residual centroids at load time (0 B extra)
+            cpc_prelim = [
+                int(sm["K"]) * (b_cols[i] + (2 if use_specw else 0))
+                for i, sm in enumerate(scale_models)
+            ]
+        else:
+            e_fixed_per_scale = [
+                int(sm["K"]) * 2 if cluster_norm == "div_energy" else 0
+                for sm in scale_models
+            ]
+            # Preliminary estimate assuming minor + proj_mean (or full mean if not use_proj_mean)
+            fixed_prelim = [
+                e_fixed_per_scale[i] + (0 if use_proj_mean else int(sm["K"]) * 2 * int(sm["D"]))
+                for i, sm in enumerate(scale_models)
+            ]
+            cpc_prelim = [
+                int(sm["K"]) * (b_cols[i] + (2 if use_proj_mean else 0))
+                for i, sm in enumerate(scale_models)
+            ]
         caps = []
         for sm in scale_models:
             d_i = int(sm["D"])
@@ -938,7 +1213,7 @@ def encode_local_bank(
         )
 
         # If safe_adaptive / adaptive selects "top" for any cluster, account for full FP16 means on those clusters
-        if side_mode != "minor" and use_proj_mean:
+        if (not is_ppca_family) and side_mode != "minor" and use_proj_mean:
             m_cur = list(m_prelim)
             for _ in range(3):
                 fixed_adj = []
@@ -974,13 +1249,14 @@ def encode_local_bank(
             m_targets = list(m_prelim)
 
     # Encode each scale
+    comb_code = 0 if combine == "min" else (1 if combine == "soft" else 2)
     actual_header = struct.pack(
         "<4sBBBBf",
         b"SLQ1",
         n_s,
         bits,
-        1 if use_proj_mean else 0,
-        1 if combine == "soft" else 0,
+        1 if (use_proj_mean and not is_ppca_family) else 0,
+        comb_code,
         float(budget_kib or 0.0),
     )
     payload = bytearray()
@@ -1027,46 +1303,77 @@ def encode_local_bank(
             cols_per_scale.append(m_s)
             u_true = sm["eigvecs"][:, :, d - m_s : d].contiguous()
             q_dev, basis_bytes, q_meta = quantize_bases_gptq(
-                u_true, sm["covs"], sm["counts"], cache, c_key, bits=bits, sides=sides_c
+                u_true, sm["covs"], sm["counts"], cache, c_key,
+                bits=bits, sides=sides_c, ortho_mode=ortho_mode,
             )
             e_post_c = torch.tensor(q_meta["per_cluster_e_post"], dtype=torch.float64)
             cluster_e_dev = None
-            if cluster_norm == "div_energy":
-                med_e = float(torch.median(e_post_c).item())
-                e_norm_f64 = (e_post_c + max(0.1 * med_e, 1e-6)).clamp_min(1e-4)
+            ppca_pack: dict[str, Any] = {
+                "ppca_alpha": None,
+                "ppca_w_scalar": None,
+                "ppca_w_cols": None,
+                "ppca_b": None,
+            }
+
+            if is_ppca_family:
                 if is_fp32:
-                    cluster_e_dev = e_norm_f64.float().to(dev)
-                    raw_fp32_bytes += k_eff * 4
+                    raw_fp32_bytes += q_meta["raw_basis_bytes"]
                 else:
-                    e_cpu, e_bytes = _encode_fp16_roundtrip(e_norm_f64)
-                    payload.extend(e_bytes)
-                    cluster_e_dev = e_cpu.clamp_min(1e-4).to(dev)
-
-            if is_fp32:
-                raw_fp32_bytes += q_meta["raw_basis_bytes"]
-                if use_proj_mean:
-                    mu_proj = torch.einsum("kdm,kd->km", q_dev.double(), sm["mu"].to(dev)).float()
-                    mu_full = None
-                    raw_fp32_bytes += k_eff * m_s * 4
+                    payload.extend(basis_bytes)
+                q_cpu_list = [q_dev[c_i].detach().cpu() for c_i in range(k_eff)]
+                ppca_pack, ppca_bytes, ppca_fp32_b = _serialize_ppca_head_params(
+                    sm, q_cpu_list, score_mode=score_mode, ppca_damp=ppca_damp, is_fp32=is_fp32, dev=dev
+                )
+                if is_fp32:
+                    raw_fp32_bytes += ppca_fp32_b
                 else:
-                    mu_proj = None
-                    mu_full = sm["mu"].float().to(dev)
-                    raw_fp32_bytes += k_eff * d * 4
+                    payload.extend(ppca_bytes)
+                mu_full = ppca_pack["mu_full"]
+                mu_proj = torch.einsum("kdm,kd->km", q_dev.double(), mu_full.double()).float()
+                if ppca_pack["ppca_w_cols"] is not None:
+                    ppca_pack["ppca_w_cols_mat"] = torch.stack(ppca_pack["ppca_w_cols"], dim=0)
+                else:
+                    ppca_pack["ppca_w_cols_mat"] = None
             else:
-                payload.extend(basis_bytes)
-                if use_proj_mean:
-                    mu_proj_f64 = torch.einsum("kdm,kd->km", q_dev.double().cpu(), sm["mu"])
-                    mu_proj_cpu, mu_bytes = _encode_fp16_roundtrip(mu_proj_f64)
-                    payload.extend(mu_bytes)
-                    mu_proj = mu_proj_cpu.to(dev)
-                    mu_full = None
-                else:
-                    mu_full_cpu, mu_bytes = _encode_fp16_roundtrip(sm["mu"])
-                    payload.extend(mu_bytes)
-                    mu_full = mu_full_cpu.to(dev)
-                    mu_proj = None
+                if cluster_norm == "div_energy":
+                    med_e = float(torch.median(e_post_c).item())
+                    e_norm_f64 = (e_post_c + max(0.1 * med_e, 1e-6)).clamp_min(1e-4)
+                    if is_fp32:
+                        cluster_e_dev = e_norm_f64.float().to(dev)
+                        raw_fp32_bytes += k_eff * 4
+                    else:
+                        e_cpu, e_bytes = _encode_fp16_roundtrip(e_norm_f64)
+                        payload.extend(e_bytes)
+                        cluster_e_dev = e_cpu.clamp_min(1e-4).to(dev)
 
-            if cluster_norm == "div_m":
+                if is_fp32:
+                    raw_fp32_bytes += q_meta["raw_basis_bytes"]
+                    if use_proj_mean:
+                        mu_proj = torch.einsum("kdm,kd->km", q_dev.double(), sm["mu"].to(dev)).float()
+                        mu_full = None
+                        raw_fp32_bytes += k_eff * m_s * 4
+                    else:
+                        mu_proj = None
+                        mu_full = sm["mu"].float().to(dev)
+                        raw_fp32_bytes += k_eff * d * 4
+                else:
+                    payload.extend(basis_bytes)
+                    if use_proj_mean:
+                        mu_proj_f64 = torch.einsum("kdm,kd->km", q_dev.double().cpu(), sm["mu"])
+                        mu_proj_cpu, mu_bytes = _encode_fp16_roundtrip(mu_proj_f64)
+                        payload.extend(mu_bytes)
+                        mu_proj = mu_proj_cpu.to(dev)
+                        mu_full = None
+                    else:
+                        mu_full_cpu, mu_bytes = _encode_fp16_roundtrip(sm["mu"])
+                        payload.extend(mu_bytes)
+                        mu_full = mu_full_cpu.to(dev)
+                        mu_proj = None
+                ppca_pack["ppca_w_cols_mat"] = None
+
+            if score_mode in ("ppca_nll", "ppca_maha", "ppca_specw", "ppca_specw_nll"):
+                e_scale_raw = 1.0
+            elif cluster_norm == "div_m" or score_mode in ("bounded_divm", "top2_divm"):
                 e_scale_raw = float(q_meta["scale_e_post"]) / float(max(m_s, 1))
             elif cluster_norm == "div_energy" and cluster_e_dev is not None:
                 n_w_c = sm["counts"] / sm["counts"].sum().clamp_min(1.0)
@@ -1083,9 +1390,16 @@ def encode_local_bank(
                 "m": m_s,
                 "side": "minor",
                 "cluster_norm": cluster_norm,
+                "score_mode": score_mode,
+                "bound_beta": float(bound_beta),
+                "top_k_gate": int(top_k_gate),
                 "Q": q_dev,                      # (K, D, m) fp32 on dev
                 "mu_proj": mu_proj,              # (K, m) fp32 on dev or None
                 "mu_full": mu_full,              # (K, D) fp32 on dev or None
+                "ppca_alpha": ppca_pack["ppca_alpha"],
+                "ppca_w_scalar": ppca_pack["ppca_w_scalar"],
+                "ppca_w_cols_mat": ppca_pack["ppca_w_cols_mat"],
+                "ppca_b": ppca_pack["ppca_b"],
                 "cluster_e_scales": cluster_e_dev,  # (K,) fp32 on dev or None
                 "e_scale": max(float(e_scale_16.astype(np.float32)), 1e-4),
             })
@@ -1103,6 +1417,7 @@ def encode_local_bank(
             cols_per_scale.append(int(round(float(np.mean(ms_c)))))
             clusters_out = []
             raw_e_list: list[float] = []
+            q_cpu_list_m: list[torch.Tensor] = []
             for c_i in range(k_eff):
                 s_c = sides_c[c_i]
                 m_c = ms_c[c_i]
@@ -1113,33 +1428,42 @@ def encode_local_bank(
                 sub_key = (s_idx, "local_single", int(sm["K_requested"]), c_i)
                 q_c, b_c, qm_c = quantize_bases_gptq(
                     u_c, sm["covs"][c_i : c_i + 1], sm["counts"][c_i : c_i + 1],
-                    cache, sub_key, bits=bits, sides=[s_c],
+                    cache, sub_key, bits=bits, sides=[s_c], ortho_mode=ortho_mode,
                 )
                 q_mat_c = q_c[0]  # (D, m_c)
-                use_pm_c = use_proj_mean and (s_c == "minor")
-                if is_fp32:
-                    raw_fp32_bytes += qm_c["raw_basis_bytes"]
-                    if use_pm_c:
-                        mu_p_c = (q_mat_c.double().T @ sm["mu"][c_i].to(dev)).float()
-                        mu_f_c = None
-                        raw_fp32_bytes += m_c * 4
+                q_cpu_list_m.append(q_mat_c.detach().cpu())
+                if is_ppca_family:
+                    if is_fp32:
+                        raw_fp32_bytes += qm_c["raw_basis_bytes"]
                     else:
-                        mu_p_c = None
-                        mu_f_c = sm["mu"][c_i].float().to(dev)
-                        raw_fp32_bytes += d * 4
+                        payload.extend(b_c)
+                    mu_p_c = None
+                    mu_f_c = None
                 else:
-                    payload.extend(b_c)
-                    if use_pm_c:
-                        mu_p_f64 = q_mat_c.double().cpu().T @ sm["mu"][c_i]
-                        mu_p_cpu, m_b = _encode_fp16_roundtrip(mu_p_f64)
-                        payload.extend(m_b)
-                        mu_p_c = mu_p_cpu.to(dev)
-                        mu_f_c = None
+                    use_pm_c = use_proj_mean and (s_c == "minor")
+                    if is_fp32:
+                        raw_fp32_bytes += qm_c["raw_basis_bytes"]
+                        if use_pm_c:
+                            mu_p_c = (q_mat_c.double().T @ sm["mu"][c_i].to(dev)).float()
+                            mu_f_c = None
+                            raw_fp32_bytes += m_c * 4
+                        else:
+                            mu_p_c = None
+                            mu_f_c = sm["mu"][c_i].float().to(dev)
+                            raw_fp32_bytes += d * 4
                     else:
-                        mu_f_cpu, m_b = _encode_fp16_roundtrip(sm["mu"][c_i])
-                        payload.extend(m_b)
-                        mu_f_c = mu_f_cpu.to(dev)
-                        mu_p_c = None
+                        payload.extend(b_c)
+                        if use_pm_c:
+                            mu_p_f64 = q_mat_c.double().cpu().T @ sm["mu"][c_i]
+                            mu_p_cpu, m_b = _encode_fp16_roundtrip(mu_p_f64)
+                            payload.extend(m_b)
+                            mu_p_c = mu_p_cpu.to(dev)
+                            mu_f_c = None
+                        else:
+                            mu_f_cpu, m_b = _encode_fp16_roundtrip(sm["mu"][c_i])
+                            payload.extend(m_b)
+                            mu_f_c = mu_f_cpu.to(dev)
+                            mu_p_c = None
 
                 # For top-PCA cluster, residual energy is tr(Sigma_c) - tr(Q_top^T Sigma_c Q_top)
                 if s_c == "top":
@@ -1155,6 +1479,7 @@ def encode_local_bank(
                     "Q": q_mat_c,
                     "mu_proj": mu_p_c,
                     "mu_full": mu_f_c,
+                    "w_col": None,
                     "e_scale_norm": 1.0,
                 })
                 tot_enc_ms += qm_c["encode_ms"]
@@ -1167,33 +1492,56 @@ def encode_local_bank(
                 pass_fracs.append(qm_c["prop1_bound_pass_frac"])
                 all_holds = min(all_holds, qm_c["prop1_bound_holds"])
 
-            e_post_c = torch.tensor(raw_e_list, dtype=torch.float64)
-            if cluster_norm == "div_energy":
-                med_e = float(torch.median(e_post_c).item())
-                e_norm_f64 = (e_post_c + max(0.1 * med_e, 1e-6)).clamp_min(1e-4)
+            ppca_pack_m: dict[str, Any] = {
+                "mu_full": None,
+                "ppca_alpha": None,
+                "ppca_w_scalar": None,
+                "ppca_w_cols": None,
+                "ppca_b": None,
+            }
+            if is_ppca_family:
+                ppca_pack_m, ppca_bytes_m, ppca_fp32_bm = _serialize_ppca_head_params(
+                    sm, q_cpu_list_m, score_mode=score_mode, ppca_damp=ppca_damp, is_fp32=is_fp32, dev=dev
+                )
                 if is_fp32:
-                    e_vals = e_norm_f64.float().tolist()
-                    raw_fp32_bytes += k_eff * 4
+                    raw_fp32_bytes += ppca_fp32_bm
                 else:
-                    e_cpu, e_bytes = _encode_fp16_roundtrip(e_norm_f64)
-                    payload.extend(e_bytes)
-                    e_vals = e_cpu.clamp_min(1e-4).tolist()
-                for cl, ev_c in zip(clusters_out, e_vals):
-                    cl["e_scale_norm"] = float(ev_c)
+                    payload.extend(ppca_bytes_m)
+                mu_full_m = ppca_pack_m["mu_full"]
+                for c_i, cl in enumerate(clusters_out):
+                    cl["mu_proj"] = (cl["Q"].double().T @ mu_full_m[c_i].double()).float()
+                    if ppca_pack_m["ppca_w_cols"] is not None:
+                        cl["w_col"] = ppca_pack_m["ppca_w_cols"][c_i]
+            else:
+                e_post_c = torch.tensor(raw_e_list, dtype=torch.float64)
+                if cluster_norm == "div_energy":
+                    med_e = float(torch.median(e_post_c).item())
+                    e_norm_f64 = (e_post_c + max(0.1 * med_e, 1e-6)).clamp_min(1e-4)
+                    if is_fp32:
+                        e_vals = e_norm_f64.float().tolist()
+                        raw_fp32_bytes += k_eff * 4
+                    else:
+                        e_cpu, e_bytes = _encode_fp16_roundtrip(e_norm_f64)
+                        payload.extend(e_bytes)
+                        e_vals = e_cpu.clamp_min(1e-4).tolist()
+                    for cl, ev_c in zip(clusters_out, e_vals):
+                        cl["e_scale_norm"] = float(ev_c)
 
-            scale_e_num, scale_e_den = 0.0, 0.0
-            for c_i, cl in enumerate(clusters_out):
-                cnt_ci = float(sm["counts"][c_i].item())
-                e_ci = raw_e_list[c_i]
-                if cluster_norm == "div_m":
-                    dim_eff = cl["m"] if cl["side"] == "minor" else max(d - cl["m"], 1)
-                    e_ci = e_ci / float(max(dim_eff, 1))
-                elif cluster_norm == "div_energy":
-                    e_ci = e_ci / float(cl["e_scale_norm"])
-                scale_e_num += cnt_ci * e_ci
-                scale_e_den += cnt_ci
-
-            e_scale_val = scale_e_num / max(scale_e_den, 1.0)
+            if score_mode in ("ppca_nll", "ppca_maha", "ppca_specw", "ppca_specw_nll"):
+                e_scale_val = 1.0
+            else:
+                scale_e_num, scale_e_den = 0.0, 0.0
+                for c_i, cl in enumerate(clusters_out):
+                    cnt_ci = float(sm["counts"][c_i].item())
+                    e_ci = raw_e_list[c_i]
+                    if cluster_norm == "div_m" or score_mode in ("bounded_divm", "top2_divm"):
+                        dim_eff = cl["m"] if cl["side"] == "minor" else max(d - cl["m"], 1)
+                        e_ci = e_ci / float(max(dim_eff, 1))
+                    elif cluster_norm == "div_energy":
+                        e_ci = e_ci / float(cl["e_scale_norm"])
+                    scale_e_num += cnt_ci * e_ci
+                    scale_e_den += cnt_ci
+                e_scale_val = scale_e_num / max(scale_e_den, 1.0)
             e_scale_16 = np.float16(max(e_scale_val, 1e-4))
             actual_header += struct.pack("<HHHH", s_idx, k_eff, cols_per_scale[-1], int(e_scale_16.view(np.uint16)))
             heads.append({
@@ -1203,6 +1551,13 @@ def encode_local_bank(
                 "D": d,
                 "m": cols_per_scale[-1],
                 "cluster_norm": cluster_norm,
+                "score_mode": score_mode,
+                "bound_beta": float(bound_beta),
+                "top_k_gate": int(top_k_gate),
+                "mu_full": ppca_pack_m["mu_full"],
+                "ppca_alpha": ppca_pack_m["ppca_alpha"],
+                "ppca_w_scalar": ppca_pack_m["ppca_w_scalar"],
+                "ppca_b": ppca_pack_m["ppca_b"],
                 "clusters": clusters_out,
                 "e_scale": max(float(e_scale_16.astype(np.float32)), 1e-4),
             })
@@ -1223,6 +1578,7 @@ def encode_local_bank(
         "fusion": fusion,
         "cluster_norm": cluster_norm,
         "rank_policy": rank_policy,
+        "score_mode": score_mode,
         "scale_weights": sw,
         "soft_temp": float(soft_temp),
     }
@@ -1434,10 +1790,16 @@ def _combine_cluster_scores(
     scores_nk: torch.Tensor,
     combine: str,
     tau: float,
+    *,
+    d_scale: float = 1.0,
 ) -> torch.Tensor:
-    """Combine (N_tok, K) cluster anomaly scores via 'min' or scale-invariant 'soft'."""
+    """Combine (N_tok, K) cluster anomaly scores via 'min', 'soft', or exact Gaussian mixture 'lse'."""
     if scores_nk.shape[1] == 1 or combine == "min":
         return scores_nk.amin(dim=1)
+    if combine == "lse":
+        # scores_nk holds (-2/D) * log(pi_c N(x|mu_c, Sigma_c)) + const -> exact mixture NLL (-2/D) log p(x)
+        d_eff = max(float(d_scale), 1.0)
+        return (-2.0 / d_eff) * torch.logsumexp(-0.5 * d_eff * scores_nk, dim=1)
     if combine == "soft":
         t_eff = max(float(tau), 1e-6)
         # Shift by per-token min for numerical stability in softmax
@@ -1445,6 +1807,88 @@ def _combine_cluster_scores(
         alpha = torch.softmax(-(scores_nk - s_min) / t_eff, dim=1)
         return (alpha * scores_nk).sum(dim=1)
     raise ValueError(f"Unsupported combine={combine!r}")
+
+
+def _score_ppca_family_chunk(
+    x: torch.Tensor,
+    head: dict[str, Any],
+    *,
+    dim: int,
+    combine: str,
+    tau: float,
+    q_flat: torch.Tensor | None,
+    mu_f_sq: torch.Tensor,
+    m_vec: torch.Tensor,
+) -> torch.Tensor:
+    """Vectorized Complement-PPCA / Bounded / Top-k centroid-gated scoring for one token chunk."""
+    score_mode = head["score_mode"]
+    k = int(head["K"])
+    mu_f = head["mu_full"]  # (K, D)
+    dist2_nk = (x.square().sum(dim=1, keepdim=True) + mu_f_sq - 2.0 * (x @ mu_f.T)).clamp_min(0.0)
+
+    if head["kind"] == "local_batched":
+        m = int(head["m"])
+        mu_p = head["mu_proj"]  # (K, m)
+        assert q_flat is not None
+        proj = (x @ q_flat).reshape(-1, k, m)
+        diff_sq = (proj - mu_p[None, :, :]).square()
+        if score_mode in ("ppca_specw", "ppca_specw_nll"):
+            comp_nk = (diff_sq * head["ppca_w_cols_mat"][None, :, :]).sum(dim=-1)
+        else:
+            comp_nk = diff_sq.sum(dim=-1)
+    else:
+        cols = []
+        for cl in head["clusters"]:
+            diff_sq = (x @ cl["Q"] - cl["mu_proj"]).square()
+            if score_mode in ("ppca_specw", "ppca_specw_nll"):
+                cols.append((diff_sq * cl["w_col"][None, :]).sum(dim=-1))
+            else:
+                cols.append(diff_sq.sum(dim=-1))
+        comp_nk = torch.stack(cols, dim=1)
+
+    if score_mode == "ppca_nll":
+        s_nk = (
+            head["ppca_alpha"][None, :] * dist2_nk
+            + head["ppca_w_scalar"][None, :] * comp_nk
+            + head["ppca_b"][None, :]
+        ) / float(dim)
+        return _combine_cluster_scores(s_nk, combine, tau, d_scale=float(dim))
+
+    if score_mode == "ppca_maha":
+        s_nk = (
+            head["ppca_alpha"][None, :] * dist2_nk
+            + head["ppca_w_scalar"][None, :] * comp_nk
+        ) / float(dim)
+        return _combine_cluster_scores(s_nk, combine, tau, d_scale=float(dim))
+
+    if score_mode == "ppca_specw":
+        s_nk = (head["ppca_alpha"][None, :] * dist2_nk + comp_nk) / float(dim)
+        return _combine_cluster_scores(s_nk, combine, tau, d_scale=float(dim))
+
+    if score_mode == "ppca_specw_nll":
+        s_nk = (
+            head["ppca_alpha"][None, :] * dist2_nk
+            + comp_nk
+            + head["ppca_b"][None, :]
+        ) / float(dim)
+        return _combine_cluster_scores(s_nk, combine, tau, d_scale=float(dim))
+
+    if score_mode == "bounded_divm":
+        comp_divm = comp_nk / m_vec[None, :]
+        beta = float(head.get("bound_beta", 0.25))
+        s_nk = comp_divm + beta * (head["ppca_alpha"][None, :] * dist2_nk / float(dim))
+        return _combine_cluster_scores(s_nk, combine, tau, d_scale=float(dim))
+
+    if score_mode == "top2_divm":
+        comp_divm = comp_nk / m_vec[None, :]
+        tk = min(int(head.get("top_k_gate", 2)), k)
+        if tk < k:
+            top_idx = dist2_nk.topk(k=tk, dim=1, largest=False).indices
+            s_gated = torch.gather(comp_divm, dim=1, index=top_idx)
+            return _combine_cluster_scores(s_gated, combine, tau, d_scale=float(dim))
+        return _combine_cluster_scores(comp_divm, combine, tau, d_scale=float(dim))
+
+    raise ValueError(f"Unsupported score_mode={score_mode!r}")
 
 
 @torch.no_grad()
@@ -1464,16 +1908,46 @@ def score_simple_head(
         raise ValueError(f"Non-square patch grid: {n_patches}")
 
     kind = head["kind"]
+    score_mode = head.get("score_mode", "residual")
     tau = float(soft_temp) * float(head["e_scale"])
     out_chunks = []
     max_tok_step = 8192
+
+    # Precompute loop invariants for fast PPCA/bounded scoring
+    q_flat_ppca: torch.Tensor | None = None
+    mu_f_sq_ppca: torch.Tensor | None = None
+    m_vec_ppca: torch.Tensor | None = None
+    if score_mode != "residual" and kind in ("local_batched", "local_mixed"):
+        mu_f_sq_ppca = head["mu_full"].square().sum(dim=1)[None, :]
+        if kind == "local_batched":
+            k_h, m_h = int(head["K"]), int(head["m"])
+            q_flat_ppca = head["Q"].permute(1, 0, 2).reshape(dim, k_h * m_h)
+            m_vec_ppca = torch.full((k_h,), float(max(m_h, 1)), dtype=torch.float32, device=device)
+        else:
+            m_vec_ppca = torch.tensor(
+                [float(max(int(cl["m"]), 1)) for cl in head["clusters"]],
+                dtype=torch.float32,
+                device=device,
+            )
 
     for start in range(0, n_imgs, batch_size):
         x_all = tokens[start : start + batch_size].to(device=device, dtype=torch.float32).reshape(-1, dim)
         err_parts = []
         for t0 in range(0, int(x_all.shape[0]), max_tok_step):
             x = x_all[t0 : t0 + max_tok_step]
-            if kind == "shared":
+            if score_mode != "residual" and kind in ("local_batched", "local_mixed"):
+                assert mu_f_sq_ppca is not None and m_vec_ppca is not None
+                err_t = _score_ppca_family_chunk(
+                    x,
+                    head,
+                    dim=dim,
+                    combine=combine,
+                    tau=tau,
+                    q_flat=q_flat_ppca,
+                    mu_f_sq=mu_f_sq_ppca,
+                    m_vec=m_vec_ppca,
+                )
+            elif kind == "shared":
                 y = x @ head["Q"]  # (N_tok, m)
                 mu_p = head["mu_proj"]  # (K, m)
                 w_mat = head["weights"]  # (K, m) or None
@@ -1582,8 +2056,8 @@ def score_simple_local_bank(
 
         if len(heads) > 1:
             if fus == "fuse_divm":
-                # Avoid double-dividing when score_simple_head already divided each cluster by m_c
-                if head.get("cluster_norm", "none") != "div_m":
+                # Avoid double-dividing when score_simple_head already normalized per cluster or via PPCA
+                if head.get("score_mode", "residual") == "residual" and head.get("cluster_norm", "none") != "div_m":
                     up = up / float(max(int(head["m"]), 1))
             elif fus == "fuse_eq":
                 up = (e0 / float(head["e_scale"])) * up
